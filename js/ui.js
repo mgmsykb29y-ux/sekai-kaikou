@@ -137,7 +137,7 @@ function battleView() {
     <div class="card"><h2>敵の情報</h2><div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${D.TRAITS[t]}</span> `).join('') : 'なし'}</div>
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
       <div class="sub">${n <= S.cleared ? 'クリア済み' : '初クリアで' + ic('shiori') + 'と3倍の報酬'}</div></div>
-    <div class="card"><h2>改稿（${maxR}つまで）</h2><div class="row">${D.REWRITES.map(r => r.unlock <= S.cleared
+    <div class="card"><h2>改稿（${maxR}つまで）</h2><div class="row">${D.REWRITES.filter(r => r.unlock < K.MAX_STAGE).map(r => r.unlock <= S.cleared
       ? `<button class="btn small grow ${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`
       : `<button class="btn small grow" disabled>？？？（${r.unlock}クリア）</button>`).join('')}</div>
       <div class="sub">敵の性質と合う改稿ほど効果が大きい</div></div>

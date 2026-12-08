@@ -140,11 +140,12 @@ K.stageInfo = n => {
   const ci = Math.min(D.CHAPTERS.length - 1, Math.floor((n - 1) / D.STAGES_PER_CHAPTER));
   const ch = D.CHAPTERS[ci], no = (n - 1) % D.STAGES_PER_CHAPTER + 1;
   const boss = no % 5 === 0;
-  const traitList = Object.keys(D.TRAITS);
   const traits = [];
   const open = D.REWRITES.filter(r => r.unlock <= n - 1).map(r => r.id);
   if (n >= 2) traits.push(open[(n * 7) % open.length]);
-  if (boss && n >= 10) traits.push(traitList[(traitList.indexOf(traits[0]) + 1 + n % 3) % 4]);
+  // 第1部の並びは変えない。それより先は解放済みの性質から選ぶ
+  const pool = n > 55 ? open : Object.keys(D.TRAITS).slice(0, 4);
+  if (boss && n >= 10) traits.push(pool[(pool.indexOf(traits[0]) + 1 + n % 3) % pool.length]);
   return { n, ci, ch, no, boss, traits: [...new Set(traits)], label: ch.name + ' ' + no };
 };
 K.enemyScale = n => 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
@@ -204,7 +205,12 @@ function spawn(b) {
     if (has('fast')) cd *= 0.55; if (edit('fast')) cd *= has('fast') ? 2.1 : 1.15;
     if (has('big')) hp *= 2; if (edit('big')) hp *= has('big') ? 0.45 : 0.9;
     if (has('sharp')) atk *= 1.9; if (edit('sharp')) atk *= has('sharp') ? 0.45 : 0.9;
-    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken });
+    // 治る・群れる・痛い：改稿すると打ち消せる。合わない敵に使うと少しだけ弱らせる
+    const regen = has('regen') && !edit('regen') ? 0.03 : 0, pack = has('pack') && !edit('pack') ? 0.15 : 0, thorn = has('thorn') && !edit('thorn') ? 0.04 : 0;
+    if (edit('regen')) hp *= has('regen') ? 0.85 : 0.95;
+    if (edit('pack')) atk *= has('pack') ? 0.85 : 0.95;
+    if (edit('thorn')) taken *= has('thorn') ? 1.2 : 1.05;
+    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn });
   }
 }
 K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
@@ -216,8 +222,11 @@ function hit(b, a, d, mult, ev, ult) {
   let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
   if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1);
   else v *= b.guard > 0 ? 0.45 : 1;
+  if (a.side === 1 && a.pack) v *= 1 + a.pack * (alive(b.enemies).length - 1);
   d.hp -= v;
   ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult });
+  // 痛い敵：反撃（味方の最大体力の一定割合まで。反撃では倒れない）
+  if (d.thorn && a.side === 0) a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
 }
 function target(b, side) {
   if (side === 0) { const l = alive(b.enemies); return l[Math.floor(b.rnd() * l.length)]; }
@@ -255,6 +264,7 @@ K.step = (b, dt) => {
   }
   for (const e of b.enemies) {
     if (e.hp <= 0) continue;
+    if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
     e.cd -= dt;
     if (e.cd <= 0 && alive(b.units).length) { e.cd = e.spd; hit(b, e, target(b, 1), 1, ev); }
   }

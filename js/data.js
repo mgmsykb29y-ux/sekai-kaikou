@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.4.0';
+D.VERSION = '0.4.1';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -73,12 +73,16 @@ D.BONDS = [
   { name: '夜の茶会', need: ['yoru', 'batton'], atk: 0.25, hp: 0.15 },
 ];
 // 改稿：敵の性質を書き換える。unlock は必要なクリア数
-D.TRAITS = { hard: '硬い', fast: '速い', big: '大きい', sharp: '鋭い' };
+// regen 以降は第2部（51ステージ〜）で登場する
+D.TRAITS = { hard: '硬い', fast: '速い', big: '大きい', sharp: '鋭い', regen: '治る', pack: '群れる', thorn: '痛い' };
 D.REWRITES = [
   { id: 'fast', from: '速い', to: '遅い', unlock: 0, desc: '敵の攻撃が遅くなる' },
   { id: 'hard', from: '硬い', to: '脆い', unlock: 3, desc: '敵が受ける傷が増える' },
   { id: 'big', from: '大きい', to: '小さい', unlock: 7, desc: '敵の体力が減る' },
   { id: 'sharp', from: '鋭い', to: '鈍い', unlock: 12, desc: '敵の攻撃力が下がる' },
+  { id: 'regen', from: '治る', to: '治らない', unlock: 54, desc: '敵が回復しなくなる' },
+  { id: 'pack', from: '群れる', to: 'はぐれる', unlock: 64, desc: '敵が仲間の数で強くならない' },
+  { id: 'thorn', from: '痛い', to: '痛くない', unlock: 74, desc: '攻撃しても反撃を受けない' },
 ];
 D.HERO_RANKS = [
   { name: '一文字', at: 0, mult: 1, note: '敵の性質を1つ書き換える' },

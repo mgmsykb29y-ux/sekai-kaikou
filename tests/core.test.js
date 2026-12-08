@@ -43,4 +43,12 @@ assert.strictEqual(K.cap(w.chars.poston), 160); assert(!K.canAwaken(w, 'poston')
 K.levelUp(w, 'poston', 999); assert.strictEqual(w.chars.poston.lv, 160);
 assert.strictEqual(K.importCode(K.exportCode(w), 1).chars.poston.aw, 1);
 assert.strictEqual(K.sanitize({ chars: { leo: { stage: 1, aw: 9, lv: 999 } } }, 1).chars.leo.lv, 80);
+// 第2部の性質
+assert.strictEqual(K.stageInfo(40).traits.every(t => ['hard', 'fast', 'big', 'sharp'].includes(t)), true);
+const mk = (trait, rw) => { const x = K.newState(0); x.cleared = 20; x.rewrites = rw ? [trait] : []; D.HIDDEN[0].traits = [trait]; return K.newHidden(x, 'draft', () => 0.5); };
+const keep = D.HIDDEN[0].traits;
+for (const tr of ['regen', 'pack', 'thorn']) { assert(mk(tr, false).enemies[0][tr] > 0, tr); assert.strictEqual(mk(tr, true).enemies[0][tr], 0, tr + ' は改稿で消える'); }
+const rb = mk('regen', false); rb.enemies[0].hp = rb.enemies[0].max / 2; rb.units.forEach(u => { u.cd = 99; u.gauge = 0; }); K.step(rb, 0.5); assert(rb.enemies[0].hp > rb.enemies[0].max / 2, '回復する');
+const th = mk('thorn', false); th.units.forEach(u => { u.cd = 0; }); K.step(th, 0.01); assert(th.units.some(u => u.hp < u.max) , '反撃'); assert(th.units.every(u => u.hp > 0));
+D.HIDDEN[0].traits = keep;
 console.log('ok');
