@@ -3,7 +3,10 @@ import sys
 from PIL import Image
 import numpy as np
 from scipy import ndimage
-src, cols, rows, names = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4:]
+# 光輪の内側など自動で抜けない所は --hole=中心x,中心y,半径（元画像の座標）で指定する
+boxes = [tuple(map(int, a[7:].split(','))) for a in sys.argv if a.startswith('--hole=')]
+args = [a for a in sys.argv[1:] if not a.startswith('--hole=')]
+src, cols, rows, names = args[0], int(args[1]), int(args[2]), args[3:]
 rgb = np.array(Image.open(src).convert('RGB')).astype(int)
 H, W, _ = rgb.shape
 white = (rgb.min(axis=2) >= 238) & (rgb.max(axis=2) - rgb.min(axis=2) <= 14)
@@ -15,6 +18,10 @@ idx = np.arange(1, n + 1)
 area = ndimage.sum(white, lab, idx); mean = ndimage.mean(rgb.min(axis=2), lab, idx)
 holes = idx[(area > 250) & (mean > 251)]
 bg |= np.isin(lab, holes)
+yy, xx = np.mgrid[0:H, 0:W]
+for cx, cy, r in boxes:
+    near = white & (rgb.min(axis=2) >= 244) & ((xx - cx) ** 2 + (yy - cy) ** 2 <= r * r)
+    bg |= near
 fg = ~bg
 parts, m = ndimage.label(fg, structure=np.ones((3, 3)))
 ids = np.arange(1, m + 1)
