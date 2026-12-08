@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.10.1';
+D.VERSION = '0.11.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -266,6 +266,34 @@ D.CHAPTERS = [
     outro: '女王蜘蛛の糸が切れ、物語がまた動き出した。幸せかどうかは、この先で決まる。つづく。',
     enemies: [['噛みつく菓子の家','beni','mamono','box','mob7_0'],['吊られた操り人形','shi','kijin','human','mob7_1'],['虫食いりんご','sui','mamono','jelly','mob7_2'],['時間切れの馬車','kin','kijin','box','mob7_3'],['茨の寝台','sui','mamono','box','mob7_4'],['笑う案山子','kin','mamono','human','mob7_5']],
     boss: ['めでたしの女王蜘蛛','beni','mazoku','beast','boss7_0'] },
+  { id: 'kikai', name: '機械の版', sky: ['#8a7aa8', '#f2c79a'], ground: '#8a6a58',
+    intro: [
+      '鉄の町では、昼も夜も輪転機が回っていた。',
+      '刷り上がる紙は、どれも同じ一行。「今日も何事もありませんでした」',
+      '通りの人々は、その一行のとおりに、同じ朝を繰り返している。',
+      'ポストンが一枚吐き出した。刷り損ないの隅に、手書きの小さな字。「ここにいるよ」',
+      'ナツキ「……これ、ユイの字だ。丸の閉じ方で分かる」',
+    ],
+    mid: [
+      '工場の裏に、刷り損ないが山になっていた。にじんだ紙、曲がった紙、涙で波打った紙。',
+      '輪転機は、同じにならなかった一枚を、全部ここへ捨てている。',
+      'ぷかりが山の中から一枚を引き出した。日記の頁だ。「となりの子が消しゴムを貸してくれた。うれしかった」',
+      'ナツキ「それ、わたしのことだ。……忘れてたのに、ちゃんと覚えててくれた」',
+    ],
+    pre: [
+      '鉄の節を連ねた大百足が、塔のように体を持ち上げた。',
+      '大百足「同じ版を刷り続ければ、誰も失わない。昨日と違う頁が、別れを連れてくる」',
+      'ナツキ「会えないままの昨日を何万枚刷っても、会えないよ」',
+      '一文字を選ぶのは、あなただ。止めるためではなく、次の頁をめくるために。',
+    ],
+    outro: [
+      '歯車が止まり、最後の一枚が刷り上がった。そこだけ、日付が一日進んでいた。',
+      '町の人が空を見上げる。「あれ。今日は、雨が降りそうだ」',
+      '紙の裏に、ユイの字が続いていた。「海の目録に、わたしの名前の頁があります。閉じられる前に来て」',
+      '次の版は、索引の海。つづく。',
+    ],
+    enemies: [['食いつく印刷機','kin','kijin','box','mob8_0'],['三つ首の煙鳥','sou','mamono','bat','mob8_1'],['車輪の骨影','shi','mamono','human','mob8_2'],['逆さの起重機','sui','kijin','box','mob8_3'],['縫い刃の蟷螂','beni','mamono','beast','mob8_4'],['割れ計器の釜男','beni','kijin','robot','mob8_5']],
+    boss: ['輪転の大百足','kin','kijin','beast','boss8_0'] },
 ];
 D.STAGES_PER_CHAPTER = 10;
 // 第1部の物語（章ごと：始め intro／中盤 mid（5の前）／ボス前 pre（10の前）／終わり outro）
@@ -412,11 +440,12 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat([0, 1, 2, 3].map(n => 'boss1_' + n), 'boss3_0', 'boss2_0', 'boss2_1', 'boss2_2')
   .concat(['kotoha', 'mitsuru', 'genji', 'todoro', 'ruru', 'rose', 'chris', 'kero', 'mameru', 'horo'].flatMap(id => [id + '_0', id + '_1', id + '_2']), 'kotoha_2b', 'rose_2b')
   .concat(['mob6', 'mob7'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)), 'boss6_0', 'boss7_0')
+  .concat([0, 1, 2, 3, 4, 5].map(n => 'mob8_' + n), 'boss8_0')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
 D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'jihan', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
   ['tetsu', 'nagi', 'piera', 'hyoga', 'lyle', 'riko', 'kanade', 'hajime'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
 // 背景（img/bg/）
-D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa'];
+D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa', 'kikai'];
 // 裏ボス。stage は強さと報酬の目安、mult は体力の倍率
 D.HIDDEN = [
   { id: 'draft', name: '捨てられた下書き', attr: 'shi', race: 'hito', img: 'boss2_0', bg: 'title', stage: 24, mult: 1.3, traits: ['fast'], clear: 20, chars: 0, shiori: 1000,

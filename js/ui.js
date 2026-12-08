@@ -98,7 +98,7 @@ function home() {
   <div class="dock">
     <div class="loot"><div class="grow">巡回　${INK(loot.ink)} ${PAPER(loot.paper)} ${SHIORI(loot.shiori)}<div class="sub">${Math.floor(S.bank / 3600)}時間${Math.floor(S.bank / 60) % 60}分ぶん（最大8時間）</div></div>
       <button class="btn pri small" id="claim">まとめて受取</button></div>
-    <button class="btn red giant wide" id="toBattle">出撃する　${stage}</button>
+    <button class="btn red giant wide" id="toBattle"><span class="cta">出撃する</span><small>${stage}</small></button>
   </div></div>`;
   fitTown();
   const plaza = $('#plaza');
@@ -191,7 +191,7 @@ function battleView() {
       <div class="sub">敵の性質と合う改稿ほど効果が大きい</div></div>
     <div class="card"><h2>編成　戦力 ${f(K.power(S))}</h2>${partyCards('div', () => ({ attrs: '', cls: '' }))}
       <div class="row" style="margin-top:7px"><div class="sub grow">${K.partyMods(S).list.length ? '発動中：' + K.partyMods(S).list.join('・') : '特定の組み合わせで特殊効果'}</div><button class="btn blue small" id="auto-p">おまかせ</button></div></div>
-    <button class="btn red giant wide" id="start">出撃！</button>
+    <button class="btn red giant wide" id="start"><span class="cta">出撃！</span></button>
     <label class="row" style="justify-content:center;margin-top:12px;color:#fff"><input type="checkbox" id="autonext" ${S.auto ? 'checked' : ''}> 勝ったら自動で次へ</label>
     <div class="card" style="margin-top:14px"><h2>裏の頁</h2>${D.HIDDEN.map(h => K.hiddenOpen(S, h)
       ? `<button class="btn wide secret" data-h="${h.id}"><span class="th"><img src="img/c/${h.img}.webp" alt=""></span><span class="grow">${h.name}<small>${S.beaten[h.id] ? '撃破済み（何度でも挑める）' : '初撃破で' + SHIORI(h.shiori)}<br>推奨戦力 <b class="p-${K.danger(K.power(S), K.hiddenRecommend(h.id))}">${f(K.hiddenRecommend(h.id))}</b></small></span>${orb(h.attr)}</button>`
@@ -609,7 +609,7 @@ function more() {
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
     <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}</div>
-    <div class="card"><h2>これから追加</h2><div class="sub">8章より先、装備、属性・種族の特別ステージ、転生「改訂版」</div></div>
+    <div class="card"><h2>これから追加</h2><div class="sub">9章より先、装備、属性・種族の特別ステージ、転生「改訂版」</div></div>
     <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>

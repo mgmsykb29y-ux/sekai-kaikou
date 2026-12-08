@@ -24,6 +24,7 @@ const TRACKS = {
   tajigen: T(118, 'F#m D A E F#m D Bm C#', 'c#5 - f#5 g#5 a5 - g#5 f#5|f#5 - d5 - a4 d5 f#5 -|e5 - a5 b5 c#6 - b5 a5|g#5 - - e5 b4 - e5 g#5|a5 - f#5 c#5 f#5 a5 c#6 -|d6 - - a5 f#5 - d5 -|b5 - f#5 d5 f#5 b5 d6 b5|c#6 - g#5 - f5 - g#5 -', { drum: 'x.hhs.hh', arp: '02120212' }),
   hakushi: T(84, 'Cmaj7 Am7 Fmaj7 G Cmaj7 Em7 Fmaj7 G', 'e5 . . . b4 . . .|c5 . . . g4 . . .|a4 . . e5 . . . .|d5 . . . . . . .|g5 . . . e5 . . .|d5 . . . b4 . . .|c5 . . a4 . . e5 .|d5 - - - . . . .', { lead: 'sine', leadVol: 1.2, arp: '0.1.2.3.', drum: '....h...' }),
   dowa: T(138, 'Am E Am Dm Am E F E', 'e5 - a5 - c6 -|b5 - g#5 - e5 -|a5 - c6 - e6 -|d6 - - - f6 -|e6 - c6 - a5 -|g#5 - b5 - d6 -|c6 - a5 - f5 -|e5 - g#5 - b5 -', { beats: 3, lead: 'sine', arp: '0.1.2.', drum: 'x.h.h.', leadVol: 1.1 }),
+  kikai: T(128, 'Em Em C D Em G Am B', 'e4 e5 . e4 g4 . b4 .|e4 e5 . e4 a4 . g4 .|c5 . g4 c5 e5 - c5 .|d5 . a4 d5 f#5 - d5 .|e5 e5 b4 e5 g5 - f#5 e5|g5 . d5 g5 b5 - g5 .|a5 - e5 c5 a4 c5 e5 a5|b5 - f#5 - d#5 - b4 .', { lead: 'square', leadVol: .45, bass: 'square', drum: 'x.hhs.hh', arp: '0.2.1.2.' }),
 };
 BGM.TRACKS = TRACKS;
 const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
