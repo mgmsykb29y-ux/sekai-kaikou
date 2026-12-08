@@ -302,7 +302,10 @@ function more() {
     <div class="card"><h2>これから追加</h2><div class="sub">拠点「余白堂」、特殊攻略と裏ボス、転生「改訂版」、装備、覚醒</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
+      <button class="btn small" id="gallery">絵の確認（試作用）</button>
       <div class="sub">版 ${D.VERSION}</div></div></div>`;
+  $('#gallery').onclick = () => { const o = overlay(`<div class="sub">組み込み済みの絵（ネタばれあり）</div><div class="grid" style="grid-template-columns:repeat(2,1fr)">${D.IMAGES.map(k => `<div class="card" style="padding:4px"><div style="height:150px"><img src="img/c/${k}.webp" alt="${k}"></div></div>`).join('')}</div><button class="btn pri" id="c">閉じる</button>`);
+    $('#c', o).onclick = closeOverlay; };
   $('#exp').onclick = () => { const o = overlay(`<div>このコードをメモに保存してください</div><textarea rows="8" readonly>${K.exportCode(S)}</textarea><button class="btn pri" id="cp">コピー</button><button class="btn" id="c">閉じる</button>`);
     $('#cp', o).onclick = e => { const t = $('textarea', o); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => e.target.textContent = 'コピーしました', () => e.target.textContent = '長押しでコピーしてください'); };
     $('#c', o).onclick = closeOverlay; };

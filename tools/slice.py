@@ -5,7 +5,8 @@ import numpy as np
 from scipy import ndimage
 # 光輪の内側など自動で抜けない所は --hole=中心x,中心y,半径（元画像の座標）で指定する
 boxes = [tuple(map(int, a[7:].split(','))) for a in sys.argv if a.startswith('--hole=')]
-args = [a for a in sys.argv[1:] if not a.startswith('--hole=')]
+gaps = [tuple(map(int, a[6:].split(','))) for a in sys.argv if a.startswith('--gap=')]
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
 src, cols, rows, names = args[0], int(args[1]), int(args[2]), args[3:]
 rgb = np.array(Image.open(src).convert('RGB')).astype(int)
 H, W, _ = rgb.shape
@@ -13,11 +14,10 @@ white = (rgb.min(axis=2) >= 238) & (rgb.max(axis=2) - rgb.min(axis=2) <= 14)
 lab, n = ndimage.label(white)
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 bg = np.isin(lab, list(edge))
-# 腕や武器に囲まれた背景（真っ白で広い所）も抜く
-idx = np.arange(1, n + 1)
-area = ndimage.sum(white, lab, idx); mean = ndimage.mean(rgb.min(axis=2), lab, idx)
-holes = idx[(area > 250) & (mean > 251)]
-bg |= np.isin(lab, holes)
+# 囲まれた白は白い服と区別できないので、背景だけを --gap=x,y で指定して抜く
+for gx, gy in gaps:
+    assert lab[gy, gx], f'{gx},{gy} は白ではありません'
+    bg |= lab == lab[gy, gx]
 yy, xx = np.mgrid[0:H, 0:W]
 for cx, cy, r in boxes:
     near = white & (rgb.min(axis=2) >= 244) & ((xx - cx) ** 2 + (yy - cy) ** 2 <= r * r)
