@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 30);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [14, 10, 6]);
+assert.strictEqual(D.CHARS.length, 40);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [18, 14, 8]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -51,4 +51,13 @@ for (const tr of ['regen', 'pack', 'thorn']) { assert(mk(tr, false).enemies[0][t
 const rb = mk('regen', false); rb.enemies[0].hp = rb.enemies[0].max / 2; rb.units.forEach(u => { u.cd = 99; u.gauge = 0; }); K.step(rb, 0.5); assert(rb.enemies[0].hp > rb.enemies[0].max / 2, '回復する');
 const th = mk('thorn', false); th.units.forEach(u => { u.cd = 0; }); K.step(th, 0.01); assert(th.units.some(u => u.hp < u.max) , '反撃'); assert(th.units.every(u => u.hp > 0));
 D.HIDDEN[0].traits = keep;
+// 第2部
+assert.strictEqual(K.MAX_STAGE, 70);
+D.CHARS.filter(c => c.rarity === 3).forEach(c => assert(D.BRANCH[c.id] && D.IMAGES.includes(c.id + '_2b'), c.name + ' の分岐'));
+D.CHARS.forEach(c => [0, 1, 2].forEach(i => assert(D.IMAGES.includes(c.id + '_' + i), c.id + i)));
+D.CHAPTERS.forEach(c => assert(D.BGS.includes(c.id), c.id + ' の背景'));
+D.BONDS.forEach(b => b.need.forEach(i => assert(D.charById(i), b.name)));
+for (let n = 2; n <= 70; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
+const aw = K.newState(0); aw.chars.poston = { lv: 200, stage: 2, br: 0, lb: 0, ult: 1, aw: 5 }; aw.paper = 1e9; aw.chars.poston.lv = K.cap(aw.chars.poston);
+assert(!K.canAwaken(aw, 'poston'), '6段階目は第1部の後'); aw.cleared = 50; assert(K.canAwaken(aw, 'poston'));
 console.log('ok');

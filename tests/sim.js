@@ -14,6 +14,7 @@ for (const run of [1, 2, 3]) {
     s.rewrites = info.traits.length ? info.traits.slice(0, 2) : ['fast'];
     const b = K.newBattle(s, n, rnd); const win = K.simulate(b); sec += b.t / 2 + 3;
     if (win && D.HIDDEN.some(h => h.clear === n)) { const h = D.HIDDEN.find(h => h.clear === n); const t = JSON.parse(JSON.stringify(s)); t.cleared = n; let w = 0; for (let i = 0; i < 20; i++) w += K.simulate(K.newHidden(t, h.id, rnd)) ? 1 : 0; log.push(`  解放直後 ${h.name} ${w}/20`); }
+    if (win && n === 50) log.push(`第1部まで ${(sec / 3600).toFixed(1)}時間`);
     if (win) { K.finish(s, b); if (n % 5 === 0) log.push(`${n}:${(sec / 60).toFixed(0)}分 戦力${K.fmt(K.power(s))} 戦闘${b.t.toFixed(0)}s`); }
     else {
       fails++; // 勝てないときは周回と放置10分

@@ -137,7 +137,7 @@ function battleView() {
     <div class="card"><h2>敵の情報</h2><div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${D.TRAITS[t]}</span> `).join('') : 'なし'}</div>
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
       <div class="sub">${n <= S.cleared ? 'クリア済み' : '初クリアで' + ic('shiori') + 'と3倍の報酬'}</div></div>
-    <div class="card"><h2>改稿（${maxR}つまで）</h2><div class="row">${D.REWRITES.filter(r => r.unlock < K.MAX_STAGE).map(r => r.unlock <= S.cleared
+    <div class="card"><h2>改稿（${maxR}つまで）</h2><div class="rws">${D.REWRITES.filter(r => r.unlock < K.MAX_STAGE).map(r => r.unlock <= S.cleared
       ? `<button class="btn small grow ${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`
       : `<button class="btn small grow" disabled>？？？（${r.unlock}クリア）</button>`).join('')}</div>
       <div class="sub">敵の性質と合う改稿ほど効果が大きい</div></div>
@@ -302,15 +302,15 @@ function detail(id) {
       ${row('種族', D.RACES[c.race].name, '役割', D.ROLES[c.role].name)}
       ${row('得意属性', D.ATTRS[c.attr].strong.map(a => D.ATTRS[a].name).join(''), '得意種族', D.RACES[D.RACES[c.race].strong].name)}
       ${row('限界突破', `${o.lb}/5`, '必殺Lv', o.ult)}
-      ${row('覚醒', `${o.aw}/${K.AW_MAX}`, 'Lv上限', cap)}</table>
+      ${row('覚醒', `${o.aw}/${K.awMax(S)}`, 'Lv上限', cap)}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
     <div class="card"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < 10 ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card"><h2>進化</h2>${o.stage < 2 ? `<div>必要：Lv${cap}と${PAPER(K.evoCost(S, id))}</div><div class="sub">能力が${o.stage ? 30 : 20}倍になり、姿が変わる</div>
       <button class="btn red giant wide" id="evo" style="margin-top:8px" ${K.canEvolve(S, id) ? '' : 'disabled'}>進化する</button>` : '最終進化です'}</div>
-    ${o.stage === 2 ? `<div class="card"><h2>覚醒 ${o.aw}/${K.AW_MAX}</h2>${o.aw < K.AW_MAX ? `<div>必要：Lv${cap}と${PAPER(K.awCost(S, id))}</div><div class="sub">能力が${K.AW_MULT}倍、レベル上限が+${K.AW_LV}</div>
-      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : '最大まで覚醒しました'}</div>` : ''}</div>`;
+    ${o.stage === 2 ? `<div class="card"><h2>覚醒 ${o.aw}/${K.awMax(S)}</h2>${o.aw < K.awMax(S) ? `<div>必要：Lv${cap}と${PAPER(K.awCost(S, id))}</div><div class="sub">能力が${K.AW_MULT}倍、レベル上限が+${K.AW_LV}</div>
+      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : (o.aw < K.AW_MAX ? '第1部を読み終えると、さらに覚醒できます' : '最大まで覚醒しました')}</div>` : ''}</div>`;
   $('#back').onclick = () => { sel = null; render(); };
   const lv = n => { const before = K.charPower(S, id), k = K.levelUp(S, id, n); if (!k) return; save(); render(); const p = $('#pic'); p.classList.add('jump'); pop($('#view'), $('#view').clientWidth / 2, 150, `Lv+${k} 戦力+${f(K.charPower(S, id) - before)}`, 'crit'); };
   $('#l1').onclick = () => lv(1); $('#l10').onclick = () => lv(10); $('#lmax').onclick = () => lv(999);

@@ -10,6 +10,11 @@ args = [a for a in sys.argv[1:] if not a.startswith('--')]
 src, cols, rows, names = args[0], int(args[1]), int(args[2]), args[3:]
 rgb = np.array(Image.open(src).convert('RGB')).astype(int)
 H, W, _ = rgb.shape
+# 描かない決まりの小物（提灯など）は --erase=x0,y0,x1,y1 で白く消してから切り抜く
+for a in sys.argv:
+    if a.startswith('--erase='):
+        x0, y0, x1, y1 = map(int, a[8:].split(','))
+        rgb[y0:y1, x0:x1] = 255
 white = (rgb.min(axis=2) >= 238) & (rgb.max(axis=2) - rgb.min(axis=2) <= 14)
 lab, n = ndimage.label(white)
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}

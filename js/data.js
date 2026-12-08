@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.4.2';
+D.VERSION = '0.5.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -56,12 +56,23 @@ const C = [
 ['batton','バットン',1,'shi','mamono','atk','burst',['傘コウモリ','夜会の紳士','月蝕の伯爵'],['かぷり','紳士の一撃','月蝕'],'bat'],
 ['nui','ヌイ',1,'shi','mamono','def','guard',['破れたぬいぐるみ','継ぎはぎ巨兵','思い出の守り神'],['ぎゅっ','継ぎはぎの壁','思い出の灯台'],'beast'],
 ['takosumi','タコスミ',1,'shi','mamono','sup','rally',['子ダコ','墨絵師','深淵の画伯'],['すみはき','墨絵の加勢','深淵大壁画'],'jelly'],
+['kotoha','コトハ',3,'shi','jutsu','sup','rally',['名札のない少女','名呼びの子','万の名を呼ぶ者'],['よびかけ','名呼びの声','万名の翼'],'human'],
+['mitsuru','ミツル',2,'kin','hito','atk','burst',['写真館の見習い','光の記録者','追憶の映写師'],['はいチーズ','閃光撮影','追憶映写'],'human'],
+['genji','ゲンジ',2,'sui','hito','def','guard',['将棋好きのおじいさん','駒の軍師','盤上の大名人'],['まったなし','駒の守り','盤上不落'],'human'],
+['todoro','トドロ',1,'beni','kijin','sup','rally',['太鼓ロボ','祭りの太鼓打ち','雷鼓の機神'],['とんとん','祭り囃子','雷鼓轟轟'],'robot'],
+['ruru','ルル',1,'sou','mamono','heal','heal',['雫のカタツムリ','竪琴の殻守り','螺旋殻の神獣'],['ぬめぬめ','水の調べ','大渦の恵み'],'jelly'],
+['rose','ロゼ',3,'beni','hito','atk','nova',['バレエ教室の少女','剣の舞姫','緋の鳳舞姫'],['くるくる','剣舞一閃','鳳凰乱舞'],'human'],
+['chris','クリス',2,'sou','kishi','def','guard',['硝子の兵隊人形','硝子の剣士','万華の騎士'],['気をつけ','硝子の守り','万華の城'],'human'],
+['kero','ケロ王子',2,'kin','yusha','atk','burst',['王冠の子ガエル','蛙の王子','黄金の蝦蟇王'],['ぴょん','まり蹴り','黄金大まり'],'beast'],
+['mameru','マメル',1,'sui','mamono','def','guard',['豆の芽','つるの闘士','雲突きの豆の木'],['ふたば','つるの壁','天までのびる'],'beast'],
+['horo','ホロ',1,'shi','mamono','heal','heal',['絵本の子フクロウ','語り部フクロウ','千夜の大梟'],['よみきかせ','夜の語り','千夜一夜'],'bat'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
 D.BRANCH = {
   leo: ['紅蓮の覇剣王', '覇王双牙'], mio: ['嵐の戦神', '神嵐の槍'], moko: ['悪夢の角獣', '悪夢の突進'],
   fuku: ['豊穣の大神', '五穀豊穣'], zero: ['守護天機', '天機の輪'], noir: ['夜明けの黒王', '夜明けの誓剣'],
+  kotoha: ['忘れ守り', '忘却の抱擁'], rose: ['黒鳥の舞姫', '黒鳥の一刺し'],
 };
 D.BONDS = [
   { name: '勇者と魔王', need: ['leo', 'noir'], atk: 0.3, hp: 0 },
@@ -71,6 +82,11 @@ D.BONDS = [
   { name: '放課後クラブ', need: ['natsuki', 'souta'], atk: 0.25, hp: 0.15 },
   { name: 'もふもふ同盟', need: ['kotaro', 'maneki', 'sasamaru'], atk: 0.3, hp: 0.3 },
   { name: '夜の茶会', need: ['yoru', 'batton'], atk: 0.25, hp: 0.15 },
+  { name: '思い出の記録', need: ['kotoha', 'mitsuru'], atk: 0.25, hp: 0.15 },
+  { name: '祭りだわっしょい', need: ['todoro', 'natsuki'], atk: 0.3, hp: 0 },
+  { name: 'おもちゃ箱の王宮', need: ['chris', 'kero'], atk: 0.15, hp: 0.25 },
+  { name: '読み聞かせの時間', need: ['horo', 'chloe'], atk: 0, hp: 0.3 },
+  { name: 'ゆっくり育つ', need: ['ruru', 'mameru'], atk: 0, hp: 0.3 },
 ];
 // 改稿：敵の性質を書き換える。unlock は必要なクリア数
 // regen 以降は第2部（51ステージ〜）で登場する
@@ -115,9 +131,19 @@ D.CHAPTERS = [
     boss: ['白消しの神','kin','kami','human','boss1_3'] },
   { id: 'tajigen', name: '多次元', sky: ['#0d1030', '#3b2c6b'], ground: '#2a2450',
     intro: ['無数の「別の版」が星のように浮かんでいる。', 'そのうちの一つで、あなたは消されていた。'],
-    outro: 'つづきは、まだ白紙。次の改訂で書き足される。',
+    outro: '白紙の化身がほどけ、消された名前がこぼれ落ちた。けれど、まだ足りない。残りは、紙の裏側だ。',
     enemies: [['下書きの影','shi','hito','human','mob5_0'],['星喰い虫','sou','mamono','bat','mob5_1'],['万年筆の兵','kin','kijin','robot','mob5_2'],['別版の獣','beni','mamono','beast','mob5_3'],['綴じ紐の蛇','sui','mamono','jelly','mob5_4'],['割れた鏡','sou','kami','box','mob5_5']],
     boss: ['白紙の化身','sou','kami','human','boss3_0'] },
+  { id: 'hakushi', name: '白紙の裏側', sky: ['#d8d0e8', '#f6efe2'], ground: '#cbb79c',
+    intro: ['頁の裏には、忘れられた物が静かに積もっていた。', '名札を下げた少女が言う。「ここの人はみんな、呼ばれるのを待ってる」', '誰も座っていない教室の机が、遠くで軋んだ。'],
+    outro: '空席の王が崩れると、机の一つ一つに名前が戻った。あの尋ね人の席も、あった。',
+    enemies: [['歩くブランコ','sui','kijin','box','mob6_0'],['砂嵐の画面','sou','kijin','box','mob6_1'],['覗き箪笥','shi','mamono','box','mob6_2'],['外れた木馬','kin','mamono','beast','mob6_3'],['首巡り人形','shi','mamono','human','mob6_4'],['靴の行列','beni','mamono','beast','mob6_5']],
+    boss: ['空席の王','kin','kijin','robot','boss6_0'] },
+  { id: 'dowa', name: '童話の版', sky: ['#ff8a9a', '#ffd1b0'], ground: '#9a7a5a',
+    intro: ['絵本の森では、どの話も「めでたし」の頁で止まっている。', '笑ったまま動けない者たちが、続きを怖がっていた。'],
+    outro: '女王蜘蛛の糸が切れ、物語がまた動き出した。幸せかどうかは、この先で決まる。つづく。',
+    enemies: [['噛みつく菓子の家','beni','mamono','box','mob7_0'],['吊られた操り人形','shi','kijin','human','mob7_1'],['虫食いりんご','sui','mamono','jelly','mob7_2'],['時間切れの馬車','kin','kijin','box','mob7_3'],['茨の寝台','sui','mamono','box','mob7_4'],['笑う案山子','kin','mamono','human','mob7_5']],
+    boss: ['めでたしの女王蜘蛛','beni','mazoku','beast','boss7_0'] },
 ];
 D.STAGES_PER_CHAPTER = 10;
 // 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
@@ -125,9 +151,11 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat(['gaou', 'ririka', 'chloe', 'aegis', 'hisui', 'tome', 'seira', 'kotaro', 'yoru', 'guren', 'poston', 'harimaru', 'natsuki', 'souta', 'pukari', 'penta', 'sasamaru', 'mogu', 'kamere', 'takosumi', 'maneki', 'ken', 'batton', 'nui', 'herom', 'herof'].flatMap(id => [id + '_0', id + '_1', id + '_2']))
   .concat(['mob1', 'mob2', 'mob3', 'mob4', 'mob5'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)))
   .concat([0, 1, 2, 3].map(n => 'boss1_' + n), 'boss3_0', 'boss2_0', 'boss2_1', 'boss2_2')
+  .concat(['kotoha', 'mitsuru', 'genji', 'todoro', 'ruru', 'rose', 'chris', 'kero', 'mameru', 'horo'].flatMap(id => [id + '_0', id + '_1', id + '_2']), 'kotoha_2b', 'rose_2b')
+  .concat(['mob6', 'mob7'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)), 'boss6_0', 'boss7_0')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
 // 背景（img/bg/）
-D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library'];
+D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa'];
 // 裏ボス。stage は強さと報酬の目安、mult は体力の倍率
 D.HIDDEN = [
   { id: 'draft', name: '捨てられた下書き', attr: 'shi', race: 'hito', img: 'boss2_0', bg: 'title', stage: 24, mult: 1.3, traits: ['fast'], clear: 20, chars: 0, shiori: 1000,

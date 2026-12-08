@@ -28,8 +28,8 @@ function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
 // ---- 強さ ----
 K.EVO_MULT = [1, 20, 600];
 K.LV_CAP = [30, 80, 150];
-// 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10（部を足すときは AW_MAX を上げる）
-K.AW_MAX = 5; K.AW_MULT = 2; K.AW_LV = 10;
+// 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10。6段階目からは第1部（50ステージ）を読み終えると解放
+K.AW_MAX = 10; K.AW_PART = 5; K.awMax = s => s.cleared >= 50 ? K.AW_MAX : K.AW_PART; K.AW_MULT = 2; K.AW_LV = 10;
 K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0);
 K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => s.cleared >= h.at ? i : r, 0);
 K.stats = (s, id) => {
@@ -69,8 +69,8 @@ K.levelUp = (s, id, times) => {
 };
 K.evoCost = (s, id) => { const o = s.chars[id], r = D.charById(id).rarity; return o.stage === 0 ? 60 * r : 600 * r; };
 K.canEvolve = (s, id) => { const o = s.chars[id]; return o.stage < 2 && o.lv >= K.cap(o) && s.paper >= K.evoCost(s, id); };
-K.awCost = (s, id) => 1500 * D.charById(id).rarity * Math.pow((s.chars[id].aw || 0) + 1, 2);
-K.canAwaken = (s, id) => { const o = s.chars[id]; return o.stage === 2 && o.aw < K.AW_MAX && o.lv >= K.cap(o) && s.paper >= K.awCost(s, id); };
+K.awCost = (s, id) => { const a = s.chars[id].aw || 0, r = D.charById(id).rarity; return a < K.AW_PART ? 1500 * r * Math.pow(a + 1, 2) : 8000 * r * (a - K.AW_PART + 1); };
+K.canAwaken = (s, id) => { const o = s.chars[id]; return o.stage === 2 && o.aw < K.awMax(s) && o.lv >= K.cap(o) && s.paper >= K.awCost(s, id); };
 K.awaken = (s, id) => { if (!K.canAwaken(s, id)) return false; s.paper -= K.awCost(s, id); s.chars[id].aw++; return true; };
 K.evolve = (s, id, br) => {
   if (!K.canEvolve(s, id)) return false;
@@ -148,7 +148,9 @@ K.stageInfo = n => {
   if (boss && n >= 10) traits.push(pool[(pool.indexOf(traits[0]) + 1 + n % 3) % pool.length]);
   return { n, ci, ch, no, boss, traits: [...new Set(traits)], label: ch.name + ' ' + no };
 };
-K.enemyScale = n => 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
+// 51ステージからは伸びをゆるめる（育成の中心が覚醒になるため）
+K.PART2_GROW = 1.15;
+K.enemyScale = n => n > 50 ? K.enemyScale(50) * Math.pow(K.PART2_GROW, n - 50) : 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
 K.reward = n => ({ ink: Math.floor(60 * Math.pow(1.17, n - 1) * (1 + n * 0.15)), paper: Math.floor(8 + n * n * 0.9) });
 K.idleRate = s => { // 1秒あたり
   const n = Math.max(1, s.cleared); const r = K.reward(n);
