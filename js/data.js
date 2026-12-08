@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.1.7';
+D.VERSION = '0.1.8';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -87,17 +87,17 @@ D.HERO_RANKS = [
   { name: '法則', at: 30, mult: 5, note: '味方の攻撃と体力が5倍' },
   { name: '世界', at: 45, mult: 12, note: '味方の攻撃と体力が12倍' },
 ];
-// 章。enemies: [名前, 属性, 種族, 見た目]
+// 章。enemies: [名前, 属性, 種族, 仮の見た目, 画像キー（あれば）]
 D.CHAPTERS = [
   { id: 'gendai', name: '現代', sky: ['#9ed8ff', '#e9f7ff'], ground: '#8fcf7a',
     intro: ['駅前の看板の文字が、虫のように動いた。', '見えているのは、あなただけ。一文字なら、書き換えられる。', '電柱には、名前の欄が空白の「尋ね人」の貼り紙。'],
     outro: '貼り紙の写真の人を、誰も知らないという。……母親さえも。',
-    enemies: [['誤植の自販機','beni','kijin','box'],['曲がった標識','kin','kijin','box'],['インク傘','sou','mamono','jelly'],['紙くず犬','sui','mamono','beast'],['割れ画面虫','shi','mamono','bat']],
+    enemies: [['誤植の自販機','beni','kijin','box','mob1_0'],['曲がった標識','kin','kijin','box','mob1_1'],['インク傘','sou','mamono','jelly','mob1_2'],['紙くず犬','sui','mamono','beast','mob1_3'],['割れ画面虫','shi','mamono','bat','mob1_4'],['貼り紙の幽霊','shi','mamono','bat','mob1_5']],
     boss: ['看板の主','kin','kijin','robot'] },
   { id: 'ikai', name: '異界', sky: ['#c9a9f0', '#ffe3f0'], ground: '#8aa0c8',
     intro: ['鳥居の向こうは、書きかけのまま放り出された街だった。', '白く塗られた人影が、誰かの名前を探している。'],
     outro: '司書は言った。「消したのではない。最初から居なかったことにしたのだ」',
-    enemies: [['逆さ鳥居','beni','kijin','box'],['頁の蛾','sui','mamono','bat'],['インク沼の手','shi','mamono','jelly'],['歪み時計','kin','kijin','robot'],['白塗りの影','sou','hito','human']],
+    enemies: [['逆さ鳥居','beni','kijin','box','mob2_0'],['頁の蛾','sui','mamono','bat','mob2_1'],['インク沼の手','shi','mamono','jelly','mob2_2'],['歪み時計','kin','kijin','robot','mob2_3'],['白塗りの影','sou','hito','human','mob2_4'],['角ばる目玉','beni','mamono','jelly','mob2_5']],
     boss: ['空白の司書','shi','jutsu','human'] },
   { id: 'makai', name: '魔界', sky: ['#5a2d4f', '#e0705a'], ground: '#6b4050',
     intro: ['赤インクの雨が降る。ここでは間違いは「処分」される。', '魔族たちもまた、消される側だった。'],
@@ -118,7 +118,8 @@ D.CHAPTERS = [
 D.STAGES_PER_CHAPTER = 10;
 // 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
 D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b'])
-  .concat(['gaou', 'ririka', 'chloe', 'aegis', 'hisui', 'tome', 'seira', 'kotaro', 'yoru', 'guren', 'poston', 'harimaru', 'natsuki', 'souta', 'pukari', 'penta', 'sasamaru', 'mogu', 'kamere', 'takosumi', 'maneki', 'ken', 'batton', 'nui'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
+  .concat(['gaou', 'ririka', 'chloe', 'aegis', 'hisui', 'tome', 'seira', 'kotaro', 'yoru', 'guren', 'poston', 'harimaru', 'natsuki', 'souta', 'pukari', 'penta', 'sasamaru', 'mogu', 'kamere', 'takosumi', 'maneki', 'ken', 'batton', 'nui', 'herom', 'herof'].flatMap(id => [id + '_0', id + '_1', id + '_2']))
+  .concat(['mob1', 'mob2'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)));
 D.charById = id => D.CHARS.find(c => c.id === id);
 g.D = D;
 if (typeof module !== 'undefined') module.exports = D;

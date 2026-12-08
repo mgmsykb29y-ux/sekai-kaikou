@@ -187,7 +187,7 @@ function spawn(b) {
     if (has('fast')) cd *= 0.55; if (edit('fast')) cd *= has('fast') ? 2.1 : 1.15;
     if (has('big')) hp *= 2; if (edit('big')) hp *= has('big') ? 0.45 : 0.9;
     if (has('sharp')) atk *= 1.9; if (edit('sharp')) atk *= has('sharp') ? 0.45 : 0.9;
-    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken });
+    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken });
   }
 }
 K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);

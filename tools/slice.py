@@ -40,6 +40,15 @@ mins = ndimage.minimum_position(ndimage.distance_transform_edt(seed == 0), parts
 for i, a, p in zip(ids, size, mins):
     p = tuple(int(v) for v in p)
     if a >= 12 and i not in main.values(): cells[owner[p]].append(i)
+# まとめ先を誤る浮きパーツは --to=x0,y0,x1,y1,マス番号 で指定する
+for a in sys.argv:
+    if not a.startswith('--to='): continue
+    x0, y0, x1, y1, to = map(int, a[5:].split(','))
+    for i, (y, x) in zip(ids, com):
+        if i in main.values() or not (x0 <= x <= x1 and y0 <= y <= y1): continue
+        for l in cells.values():
+            if i in l: l.remove(i)
+        cells[to].append(i)
 for k, name in enumerate(names):
     if name == '-': continue
     mask = np.isin(parts, cells[k])

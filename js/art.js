@@ -44,7 +44,9 @@ A.char = (id, stage = 0, br = 0) => {
   if (D.IMAGES.includes(key)) return `<img src="img/c/${key}.webp" alt="${c.name}" draggable="false">`;
   return A.svg(c.shape, br && stage === 2 ? '#3a2d52' : D.ATTRS[c.attr].color, stage);
 };
-A.enemy = e => A.svg(e.shape, D.ATTRS[e.attr].color, e.boss ? 1 : 0, 'class="foe"');
+A.enemy = e => D.IMAGES.includes(e.img)
+  ? `<img src="img/c/${e.img}.webp" alt="${e.name}" draggable="false">`
+  : A.svg(e.shape, D.ATTRS[e.attr].color, e.boss ? 1 : 0, 'class="foe"');
 A.hero = (gender, rank = 0) => {
   const stage = rank >= 3 ? 2 : rank >= 1 ? 1 : 0, key = 'hero' + gender + '_' + stage;
   if (D.IMAGES.includes(key)) return `<img src="img/c/${key}.webp" alt="主人公" draggable="false">`;
