@@ -44,6 +44,8 @@ A.char = (id, stage = 0, br = 0) => {
   if (D.IMAGES.includes(key)) return `<img src="img/c/${key}.webp" alt="${c.name}" draggable="false">`;
   return A.svg(c.shape, br && stage === 2 ? '#3a2d52' : D.ATTRS[c.attr].color, stage);
 };
+// まだ会っていない仲間の影絵（img/s/ は tools/silhouette.py で作る）
+A.shadow = id => `<img src="img/s/${id}.webp" alt="" draggable="false">`;
 A.enemy = e => D.IMAGES.includes(e.img)
   ? `<img src="img/c/${e.img}.webp" alt="${e.name}" draggable="false">`
   : A.svg(e.shape, D.ATTRS[e.attr].color, e.boss ? 1 : 0, 'class="foe"');
