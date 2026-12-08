@@ -54,7 +54,7 @@ const FAMILY = {
   flame: 'fire', petal: 'fire', bomb: 'blast', cannon: 'blast', ball: 'blast',
   beam: 'laser', flash: 'laser', light: 'holy', star: 'holy', cross: 'holy', orb: 'magic', moon: 'magic', dark: 'dark', ink: 'dark', chain: 'metal',
   water: 'water', bubble: 'bubble', potion: 'bubble', sound: 'song', bell: 'bell', drum: 'drum', thunder: 'thunder',
-  paper: 'paper', tag: 'paper', leaf: 'wind', vine: 'wind', coin: 'coin', time: 'tick',
+  paper: 'paper', tag: 'paper', card: 'paper', ribbon: 'wind', line: 'water', firework: 'blast', leaf: 'wind', vine: 'wind', coin: 'coin', time: 'tick',
 };
 SFX.FAMILY = FAMILY;
 const SWING = {
@@ -144,6 +144,14 @@ SFX.ultHit = (st, t = 0) => play('ult', 0.12, () => {
 });
 SFX.support = type => play('sup', 0.15, () => chime(type === 'heal' ? [523, 659, 784, 1047, 1319] : type === 'guard' ? [294, 440, 587, 880] : [392, 523, 659, 988], { step: 0.07, dur: 0.5, vol: 0.11, type: type === 'guard' ? 'square' : 'triangle' }));
 SFX.warning = () => play('warn', 0.5, () => { for (let i = 0; i < 3; i++) { tone(330, 0.22, { type: 'sawtooth', vol: 0.17, at: i * 0.3, to: 220 }); boom(0.2, i * 0.3, 0.2); } });
+SFX.page = () => play('page', 0.12, () => { noise(0.28, { vol: 0.16, from: 500, to: 4200, q: 0.8 }); noise(0.12, { vol: 0.09, at: 0.2, from: 3000, to: 900 }); });
+SFX.warp = () => play('warp', 0.5, () => { noise(1.0, { vol: 0.18, from: 200, to: 5000, q: 2, attack: 0.5 }); tone(90, 1.0, { type: 'sawtooth', vol: 0.07, to: 520, echo: 0.5 }); boom(0.3, 0.92, 0.5); });
+SFX.march = () => play('march', 0.4, () => { for (let i = 0; i < 4; i++) noise(0.06, { vol: 0.12, at: i * 0.13, from: 700, to: 160, type: 'lowpass' }); });
+SFX.fanfare = kind => play('fan', 0.3, () => {
+  if (kind === 'hidden') { boom(0.42, 0, 0.8); chime([196, 185, 147], { step: 0.2, dur: 0.6, vol: 0.14, type: 'sawtooth' }); return; }
+  const n = { chapter: [392, 523, 659, 784], clear: [523, 659, 784, 1047, 1319], part: [392, 523, 659, 784, 1047, 1319], rank: [440, 554, 659, 880, 1109], unlock: [659, 880, 1319] }[kind] || [523, 784];
+  boom(0.22, 0, 0.4); chime(n, { step: 0.11, dur: 0.7, vol: 0.15 }); sparkle(10, 0.05, 0.35);
+});
 SFX.wave = () => play('wave', 0.2, () => chime([440, 660], { step: 0.09, dur: 0.2, vol: 0.1 }));
 SFX.win = () => play('win', 0.5, () => { chime([523, 659, 784, 1047], { step: 0.11, dur: 0.3, vol: 0.14, type: 'square' }); chime([523, 659, 784, 1047, 1319], { step: 0, dur: 0.9, vol: 0.08, at: 0.46 }); sparkle(8, 0.05, 0.5); });
 SFX.lose = () => play('lose', 0.5, () => chime([392, 330, 262, 196], { step: 0.2, dur: 0.5, vol: 0.13, type: 'triangle' }));

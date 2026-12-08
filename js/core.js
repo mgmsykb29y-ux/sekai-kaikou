@@ -292,7 +292,7 @@ function hit(b, a, d, mult, ev, ult) {
   else v *= b.guard > 0 ? 0.45 : 1;
   if (a.side === 1 && a.pack) v *= 1 + a.pack * (alive(b.enemies).length - 1);
   d.hp -= v;
-  ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult });
+  ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult, hp: d.hp }); // hp はこの一撃の直後の体力（画面の反映に使う）
   // 痛い敵：反撃（味方の最大体力の一定割合まで。反撃では倒れない）
   if (d.thorn && a.side === 0) a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
 }

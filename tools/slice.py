@@ -19,10 +19,33 @@ white = (rgb.min(axis=2) >= 238) & (rgb.max(axis=2) - rgb.min(axis=2) <= 14)
 lab, n = ndimage.label(white)
 edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
 bg = np.isin(lab, list(edge))
+# 輪郭線の切れ目から白い体の中まで抜けるときは --seal=太さ で切れ目をふさぐ
+for a in sys.argv:
+    if a.startswith('--seal='):
+        n = int(a[7:])
+        core = ndimage.binary_erosion(white, iterations=n, border_value=1)
+        cl, _ = ndimage.label(core)
+        out = set(np.unique(np.concatenate([cl[0], cl[-1], cl[:, 0], cl[:, -1]]))) - {0}
+        bg = ndimage.binary_dilation(np.isin(cl, list(out)), iterations=n + 1) & white
 # 囲まれた白は白い服と区別できないので、背景だけを --gap=x,y で指定して抜く
 for gx, gy in gaps:
     assert lab[gy, gx], f'{gx},{gy} は白ではありません'
     bg |= lab == lab[gy, gx]
+# --auto：囲まれた白のうち、色みのない真っ白（背景と同じ色）をまとめて抜く。
+# 白い服まで抜けたら --keep=x,y で残す。切り抜き後は濃い色の上で必ず目で確かめる
+if '--auto' in sys.argv:
+    keep = {lab[y, x] for x, y in (tuple(map(int, a[7:].split(','))) for a in sys.argv if a.startswith('--keep='))}
+    lum = rgb.mean(axis=2)
+    for i, o in enumerate(ndimage.find_objects(lab), 1):
+        sl = tuple(slice(max(0, k.start - 5), k.stop + 5) for k in o)
+        m = lab[sl] == i
+        if i in keep or i in edge or m.sum() < 60: continue
+        inner = ndimage.binary_erosion(m, iterations=2)
+        q = rgb[sl][inner if inner.sum() > 20 else m]
+        ring = ndimage.binary_dilation(m, iterations=4) & ~ndimage.binary_dilation(m, iterations=1)
+        # 背景の穴の見分け：色みがなく、背景と同じ明るさの点が多く、濃い輪郭線に囲まれている
+        if np.ptp(q.mean(axis=0)) <= 0.8 and (np.abs(q - 254).max(axis=1) <= 1).mean() >= 0.25 and (lum[sl][ring] < 150).mean() >= 0.5:
+            bg[sl][m] = True
 yy, xx = np.mgrid[0:H, 0:W]
 for cx, cy, r in boxes:
     near = white & (rgb.min(axis=2) >= 244) & ((xx - cx) ** 2 + (yy - cy) ** 2 <= r * r)

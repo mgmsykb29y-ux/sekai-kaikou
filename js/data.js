@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.9.1';
+D.VERSION = '0.10.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -67,6 +67,76 @@ const C = [
 ['kero','ケロ王子',2,'kin','yusha','atk','burst',['王冠の子ガエル','蛙の王子','黄金の蝦蟇王'],['ぴょん','まり蹴り','黄金大まり'],'beast'],
 ['mameru','マメル',1,'sui','mamono','def','guard',['豆の芽','つるの闘士','雲突きの豆の木'],['ふたば','つるの壁','天までのびる'],'beast'],
 ['horo','ホロ',1,'shi','mamono','heal','heal',['絵本の子フクロウ','語り部フクロウ','千夜の大梟'],['よみきかせ','夜の語り','千夜一夜'],'bat'],
+// ここから v0.10.0 で追加
+['tetsu','テツ',3,'sou','hito','atk','burst',['駅員帽の少年','機関士','鉄道の闘神'],['しゅっぽ','車輪の守り','蒸気爆拳'],'human'],
+['nagi','ナギ',3,'sui','hito','atk','nova',['釣り少年','大物釣りの漁師','海神釣り'],['ぽちゃん','一本釣り','大漁天昇'],'human'],
+['piera','ピエラ',3,'shi','hito','sup','rally',['大玉の道化見習い','お手玉の道化師','大奇術の座長'],['ころころ','刃のお手玉','大奇術の終幕'],'human'],
+['hyoga','ヒョウガ',3,'sou','jutsu','atk','burst',['氷彫りの少年','氷の彫刻師','氷城の匠'],['こつこつ','氷像の一撃','氷城落とし'],'human'],
+['lyle','ライル',3,'beni','yusha','atk','nova',['絨毯の少年','砂漠の旅人','砂嵐の王子'],['ばさばさ','双刃の風','金砂の大嵐'],'human'],
+['riko','リコ',3,'kin','hito','sup','rally',['探偵ごっこ','探偵','真実の名探偵'],['じーっ','推理の一手','真実はここに'],'human'],
+['kanade','カナデ',3,'sui','jutsu','heal','heal',['紙の指揮棒の子','若き指揮者','万象の指揮者'],['ふりふり','小夜曲','万象交響'],'human'],
+['hajime','ハジメ',3,'kin','kami','atk','nova',['子麒麟','若き麒麟','天駆ける瑞獣'],['ころん','瑞雲駆け','天翔ける光'],'beast'],
+['homura','ホムラ',2,'beni','hito','def','guard',['消防団の見習い','火消し','大纏の頭'],['ほうすい','纏の守り','大纏一番'],'human'],
+['pico','ピコ',2,'sui','hito','sup','rally',['発明っ子','工具の技師','からくり博士'],['びよーん','レンチ一発','百腕からくり'],'human'],
+['karin','カリン',2,'beni','hito','atk','burst',['海賊帽の少女','鉤の女海賊','紅帆の大海賊'],['宝さがし','鉤爪斬り','紅帆の大砲撃'],'human'],
+['valve','バルブ',2,'kin','kijin','def','guard',['潜水服の子','潜水兜の騎士','深海の重騎士'],['ぶくぶく','舷窓の盾','深海の重圧'],'robot'],
+['sora','ソラ',2,'sou','hito','sup','rally',['風船の少年','風読みの旅人','雲海の航海者'],['ふわり','追い風','雲海の号令'],'human'],
+['komugi','コムギ',2,'kin','hito','heal','heal',['生地こね職人','パン職人','黄金窯の匠'],['こねこね','焼きたてどうぞ','黄金の大窯'],'human'],
+['tatara','タタラ',2,'beni','hito','atk','burst',['鍛冶屋の娘','鍛冶師','炎鍛の名匠'],['かんかん','鍛打','白熱の大槌'],'human'],
+['yuno','ユノ',2,'sui','hito','def','guard',['登山見習い','岩壁の案内人','霊峰の守り手'],['よいしょ','命綱','霊峰の盾'],'human'],
+['nefe','ネフェ',2,'kin','hito','sup','rally',['包帯っ子','包帯の舞手','王墓の女王'],['ぐるぐる','包帯の舞','王墓の戒め'],'human'],
+['rock','ロック',2,'sui','hito','heal','heal',['発掘の手伝い','考古学者','遺跡の大賢者'],['はけはけ','古文書の知恵','石板の祝福'],'human'],
+['daiya','ダイヤ',2,'beni','kijin','def','guard',['小さな金庫','金庫番','大宝物庫の守護機'],['がちゃん','鍵の守り','開かずの大扉'],'robot'],
+['silue','シルエ',2,'shi','jutsu','sup','rally',['影絵の少年','影絵師','影絵の座主'],['うさぎの影','影獣召し','百獣の影絵'],'human'],
+['type','タイプ',2,'kin','kijin','atk','nova',['小さな打鍵機','打鍵の機人','活字砲の機将'],['かたかた','連打印字','活字一斉射'],'robot'],
+['seto','セト',2,'sou','hito','heal','heal',['陶芸見習い','陶工','青磁の名工'],['泥だんご','ろくろの妙技','青磁の清水'],'human'],
+['hanabi','ハナビ',2,'beni','hito','atk','nova',['線香花火の子','花火職人','大輪の花火師'],['ぱちぱち','打ち上げ','大輪百連'],'human'],
+['mizuki','ミズキ',2,'sou','kishi','atk','burst',['剣道の子','剣士','藍の剣聖'],['面あり','中段の一本','藍染一刀'],'human'],
+['hanika','ハニカ',1,'kin','mamono','atk','burst',['子蜂','蜂の剣兵','蜂の女王将'],['ぶんぶん','針突き','女王の一刺し'],'beast'],
+['chuta','チュータ',1,'shi','mamono','heal','heal',['油差しの子ネズミ','油差しの槍兵','大工房の長'],['ちゅう','さしあぶら','大工房の恵み'],'beast'],
+['gabu','ガブ',1,'sou','mamono','atk','burst',['子ザメ','鮫の拳士','大顎の鮫将'],['がぶ','波拳','大顎砕き'],'beast'],
+['shion','シオン',1,'shi','mamono','heal','heal',['子タツノオトシゴ','ひれの舞手','海馬の神獣'],['ぷく','ひれの調べ','珊瑚の祝福'],'beast'],
+['kanizo','カニ蔵',1,'beni','mamono','def','guard',['子ガニ','盾鋏の武者','大鋏の関守'],['ちょきん','鋏の盾','関所封鎖'],'beast'],
+['namakichi','ナマ吉',1,'sui','mamono','heal','heal',['子ナマケモノ','のんびり茶人','悠久の聖獣'],['ぐでー','葉茶一服','悠久の花枝'],'beast'],
+['manmo','マンモ',1,'kin','mamono','def','guard',['子マンモス','牙の若者','黄金牙の戦象'],['ぱおん','牙の守り','黄金牙の突撃'],'beast'],
+['goma','ゴマ',1,'shi','mamono','sup','rally',['子アザラシ','氷輪の芸達者','極光のアザラシ王'],['きゅう','輪まわし','極光の外套'],'beast'],
+['oasi','オアシ',1,'sou','mamono','heal','heal',['子ラクダ','水瓶の旅ラクダ','泉を運ぶ聖獣'],['ごくん','旅の水','泉の恵み'],'beast'],
+['koro','コロ',1,'shi','mamono','atk','nova',['丸まりっ子','車輪の伝令','鋼球の戦獣'],['ころりん','車輪駆け','鋼球大回転'],'beast'],
+['hatomaru','ハト丸',1,'sou','mamono','atk','burst',['子鳩','鳩の剣士','疾翼の将'],['ぽっぽ','翼刃','疾翼連斬'],'beast'],
+['kogane','コガネ',1,'sui','mamono','def','guard',['コガネムシ','甲虫騎士','翡翠の甲王'],['こつん','羽の盾','翡翠の甲殻'],'beast'],
+['ruby','ルビー',1,'beni','mamono','sup','rally',['オウムのひな','羽扇の鼓舞鳥','極彩の霊鳥'],['まねっこ','羽扇の鼓舞','極彩の歌'],'beast'],
+['saisuke','サイ助',1,'shi','mamono','def','guard',['子サイ','角の突撃兵','黒鉄角の守将'],['どすん','角の突撃','黒鉄の守り'],'beast'],
+['haneto','ハネト',1,'sui','mamono','atk','burst',['子ウサギ','蹴り技ウサギ','月跳びの武闘獣'],['ぴょこ','回し蹴り','月跳び蹴り'],'beast'],
+['mikoto','ミコト',1,'shi','hito','heal','heal',['巫女見習い','舞う巫女','大祓の巫女'],['さっさっ','神楽舞','大祓'],'human'],
+['chun','チュン',1,'kin','mamono','atk','nova',['子スズメ','どんぐり斥候','千羽の頭領'],['ちゅん','空の偵察','千羽の舞'],'beast'],
+['kinosuke','キノ助',1,'beni','mamono','heal','heal',['芽出しキノコ','胞子の薬売り','大胞子の長老'],['ぽこ','胞子の薬','長老の胞子雲'],'beast'],
+['ganta','ガンタ',1,'sui','mamono','def','guard',['小石の子','岩拳の力士','浮遊岩の巨兵'],['ごつん','岩の張り手','浮き岩の輪'],'beast'],
+['pump','パンプ',1,'beni','mamono','sup','rally',['ころがる南瓜','蔓の番人','南瓜の大公'],['ごろん','蔓の鞭','南瓜の夜会'],'beast'],
+['nyoro','ニョロ',1,'sui','mamono','atk','burst',['子蛇','翼の蛇','翠の大蛇神'],['にょろ','翼打ち','花鱗の大渦'],'beast'],
+['ringon','リンゴン',1,'kin','kijin','def','guard',['よちよち小鐘','鐘つき','天楼の大鐘'],['ちりん','槌鳴らし','天楼の鐘声'],'robot'],
+['swan','スワン',1,'kin','mamono','heal','heal',['灰羽の子','扇羽の舞手','天湖の白鳥王'],['ぐわ','羽扇の舞','天湖の波紋'],'beast'],
+['cube','キューブ',1,'kin','mamono','atk','nova',['小さな賽','賽の勝負師','運命の大賽'],['ころり','丁半勝負','運命の出目'],'beast'],
+['stella','ステラ',1,'shi','mamono','atk','burst',['小ヒトデ','ヒトデ忍者','星海の守り手'],['ぺたん','回転手裏剣','星海大輪'],'beast'],
+['keshibo','ケシ坊',1,'shi','mamono','atk','burst',['新品の消しゴム','消し拳法家','大消去の番人'],['ごしごし','消し拳','大消去'],'beast'],
+['orizuru','オリヅル',1,'shi','mamono','atk','nova',['折りかけ鶴','紙翼の剣士','千折の霊鳥'],['ぱたぱた','紙翼斬り','千羽折り'],'beast'],
+['buta','ブータ',1,'beni','mamono','def','guard',['わらの子ぶた','板盾の大工','煉瓦城の主'],['ぶう','板の守り','煉瓦の城壁'],'beast'],
+['tipo','ティポ',1,'sui','mamono','heal','heal',['茶わんの子','湯気の給仕','大茶会の主'],['ちゃぷん','おかわり','大茶会'],'beast'],
+['jiri','ジリ',1,'beni','kijin','sup','rally',['目覚ましの子','起こし番','大時計の鬼軍曹'],['じりり','起床の合図','総員起床'],'robot'],
+['kururu','クルル',1,'sou','kijin','atk','nova',['手のひら円盤','清掃兵','大掃討機'],['くるくる','ブラシ回転','大掃討'],'robot'],
+['miu','ミウ',1,'sou','mamono','heal','heal',['小ウミウシ','ひだの帆乗り','瑠璃の海牛姫'],['もそもそ','帆走の波','瑠璃の衣'],'beast'],
+['puku','プク',1,'sou','mamono','def','guard',['子フグ','ふくれ戦士','棘球の海将'],['ぷっくり','ふくれ当て','棘球の陣'],'beast'],
+['baku','バクすけ',1,'shi','mamono','heal','heal',['枕のバク','夢泡の番人','夢喰いの聖獣'],['すやすや','夢の泡','夢喰い'],'beast'],
+['tsumiki','ツミキ',1,'sui','kijin','def','guard',['積み木の子','積み木大工','積木城の巨人'],['ことん','木槌打ち','積木の城門'],'robot'],
+['vanilla','バニラ',1,'sou','mamono','atk','burst',['棒つきの子','つらら騎士','氷菓の女王'],['ひんやり','つらら斬り','氷菓の吹雪'],'beast'],
+['okoji','オコジ',1,'sou','mamono','atk','burst',['丸まりオコジョ','雪玉の狩人','雪嶺の大鼬'],['くるん','雪玉投げ','雪嶺の渦'],'beast'],
+['meer','ミーア',1,'kin','mamono','sup','rally',['きょろきょろ子','砂の見張り兵','砂漠の物見大将'],['きょろり','敵発見','大角笛'],'beast'],
+['dogu','ドグー',1,'beni','mamono','def','guard',['土の人形','勾玉の祈り手','大土偶の守護神'],['じーっと','勾玉まわし','土偶の守り'],'beast'],
+['hanko','ハンコ',1,'shi','mamono','atk','burst',['判子の子','跳ねる書記','大印の裁き手'],['ぽん','連続捺印','大印の裁き'],'beast'],
+['arai','アライ',1,'shi','mamono','sup','rally',['葉洗いの子','二刀の洗い屋','清めの大浣熊'],['じゃぶ','布さばき','清めの大渦'],'beast'],
+['enpi','エンピ',1,'sui','mamono','atk','nova',['短い鉛筆','芯の槍兵','百色の大筆記官'],['かきかき','芯突き','百色一斉描き'],'beast'],
+['chikyu','チキュ',1,'sou','kijin','sup','rally',['小さな球','羅針の旅人','天球儀の賢者'],['くるり','羅針の導き','天球の環'],'robot'],
+['kamono','カモノ',1,'kin','mamono','def','guard',['小カモノハシ','川の番人','始まりの水獣'],['ぺちん','櫂の守り','始まりの大波'],'beast'],
+['wata','ワタ',1,'sui','mamono','heal','heal',['綿毛の子','綿毛の舞手','種まきの精霊王'],['ふうっ','綿毛飛ばし','種まきの春'],'beast'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
@@ -84,6 +154,29 @@ D.STYLE = {
   kotoha: ['tag', 'tag', 'feather', 'dark'], mitsuru: ['flash', 'flash', 'flash'], genji: ['piece', 'piece', 'piece'],
   todoro: ['drum', 'drum', 'thunder'], ruru: ['bubble', 'sound', 'water'], rose: ['dance', 'dance', 'petal', 'feather'],
   chris: ['shard', 'slash', 'spear'], kero: ['charge', 'ball', 'ball'], mameru: ['leaf', 'vine', 'vine'], horo: ['paper', 'star', 'feather'],
+  tetsu: ['charge','shield','fist','slash'], nagi: ['line','line','line','spear'], piera: ['ball','shuriken','card','dark'],
+  hyoga: ['smash','smash','shard','shard'], lyle: ['charge','twin','orb','twin'], riko: ['flash','paper','beam','flash'],
+  kanade: ['sound','sound','sound','dark'], hajime: ['charge','charge','light','slash'], homura: ['water','spear','spear'],
+  pico: ['charge','smash','drill'], karin: ['paper','claw','cannon'], valve: ['bubble','spear','drill'],
+  sora: ['bubble','feather','feather'], komugi: ['smash','smash','flame'], tatara: ['smash','smash','flame'],
+  yuno: ['smash','claw','shield'], nefe: ['ribbon','ribbon','ribbon'], rock: ['smash','paper','piece'],
+  daiya: ['charge','smash','shield'], silue: ['dark','claw','dark'], type: ['paper','paper','cannon'],
+  seto: ['ball','potion','water'], hanabi: ['firework','cannon','firework'], mizuki: ['smash','slash','slash'],
+  hanika: ['charge','spear','spike'], chuta: ['potion','spear','time'], gabu: ['claw','fist','claw'],
+  shion: ['bubble','water','petal'], kanizo: ['claw','shield','claw'], namakichi: ['claw','potion','petal'],
+  manmo: ['charge','fist','charge'], goma: ['charge','shard','light'], oasi: ['water','potion','water'],
+  koro: ['charge','charge','spike'], hatomaru: ['charge','slash','feather'], kogane: ['charge','shield','shard'],
+  ruby: ['sound','sound','feather'], saisuke: ['charge','charge','spike'], haneto: ['charge','fist','fist'],
+  mikoto: ['leaf','paper','light'], chun: ['charge','feather','feather'], kinosuke: ['ball','potion','bubble'],
+  ganta: ['charge','fist','piece'], pump: ['ball','vine','vine'], nyoro: ['claw','feather','petal'],
+  ringon: ['bell','smash','bell'], swan: ['charge','feather','water'], cube: ['charge','piece','piece'],
+  stella: ['charge','shuriken','star'], keshibo: ['charge','fist','smash'], orizuru: ['paper','slash','shard'],
+  buta: ['charge','smash','shield'], tipo: ['water','potion','potion'], jiri: ['bell','bell','time'],
+  kururu: ['charge','spike','drill'], miu: ['bubble','water','water'], puku: ['charge','charge','spike'],
+  baku: ['smash','bubble','orb'], tsumiki: ['piece','smash','shield'], vanilla: ['charge','slash','shard'],
+  okoji: ['claw','ball','shard'], meer: ['claw','sound','spear'], dogu: ['smash','orb','fist'],
+  hanko: ['smash','paper','piece'], arai: ['water','ribbon','water'], enpi: ['spike','spear','beam'],
+  chikyu: ['charge','time','star'], kamono: ['smash','smash','water'], wata: ['feather','feather','petal'],
 };
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -91,6 +184,10 @@ D.BRANCH = {
   leo: ['紅蓮の覇剣王', '覇王双牙'], mio: ['嵐の戦神', '神嵐の槍'], moko: ['悪夢の角獣', '悪夢の突進'],
   fuku: ['豊穣の大神', '五穀豊穣'], zero: ['守護天機', '天機の輪'], noir: ['夜明けの黒王', '夜明けの誓剣'],
   kotoha: ['忘れ守り', '忘却の抱擁'], rose: ['黒鳥の舞姫', '黒鳥の一刺し'],
+  tetsu: ['夜行の車掌長','星切りの大鋏'], nagi: ['大魚乗り','銛打ちの大波'],
+  piera: ['泣き笑いの影道化','影の抱擁'], hyoga: ['凍刃の彫刻鬼','凍刃乱舞'],
+  lyle: ['蜃気楼の盗賊王','蜃気楼斬り'], riko: ['影追いの捜査官','逆光の眼差し'],
+  kanade: ['沈黙の指揮者','静寂の一拍'], hajime: ['麒麟の若王','麒麟薙ぎ'],
 };
 D.BONDS = [
   { name: '勇者と魔王', need: ['leo', 'noir'], atk: 0.3, hp: 0 },
@@ -105,6 +202,12 @@ D.BONDS = [
   { name: 'おもちゃ箱の王宮', need: ['chris', 'kero'], atk: 0.15, hp: 0.25 },
   { name: '読み聞かせの時間', need: ['horo', 'chloe'], atk: 0, hp: 0.3 },
   { name: 'ゆっくり育つ', need: ['ruru', 'mameru'], atk: 0, hp: 0.3 },
+  { name: '夏の夜空', need: ['hanabi', 'sora'], atk: 0.25, hp: 0.15 },
+  { name: '職人横丁', need: ['tatara', 'komugi', 'seto'], atk: 0.3, hp: 0.3 },
+  { name: '大海原の仲間', need: ['karin', 'nagi', 'gabu'], atk: 0.3, hp: 0.3 },
+  { name: '朝を告げる', need: ['jiri', 'ringon'], atk: 0.3, hp: 0 },
+  { name: 'お茶の時間', need: ['tipo', 'namakichi'], atk: 0, hp: 0.3 },
+  { name: '森の散歩道', need: ['kinosuke', 'ganta'], atk: 0.15, hp: 0.25 },
 ];
 // 改稿：敵の性質を書き換える。unlock は必要なクリア数
 // regen 以降は第2部（51ステージ〜）で登場する
@@ -309,6 +412,8 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat(['kotoha', 'mitsuru', 'genji', 'todoro', 'ruru', 'rose', 'chris', 'kero', 'mameru', 'horo'].flatMap(id => [id + '_0', id + '_1', id + '_2']), 'kotoha_2b', 'rose_2b')
   .concat(['mob6', 'mob7'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)), 'boss6_0', 'boss7_0')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
+D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
+  ['tetsu', 'nagi', 'piera', 'hyoga', 'lyle', 'riko', 'kanade', 'hajime'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
 // 背景（img/bg/）
 D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa'];
 // 裏ボス。stage は強さと報酬の目安、mult は体力の倍率

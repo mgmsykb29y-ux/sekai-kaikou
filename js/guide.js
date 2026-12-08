@@ -52,6 +52,8 @@ const TIPS = [
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;
 let steps = null, at = 0, replay = false, onEnd = null, timer = 0, layer = null, shownStep = null, lostAt = 0, target = null, host;
+// 扉の演出が出ているあいだは待つ
+const carded = () => { const c = document.querySelector('#scard'); return !!c && !c.hidden; };
 const q = sel => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length);
 GUIDE.init = h => { host = h; };
 GUIDE.active = () => !!steps;
@@ -85,7 +87,7 @@ function update() {
   if (!usable) {
     layer.hidden = true; target = null;
     // 話や演出の途中は待つ。どこにも見当たらないまま時間がたったら先へ
-    const busy = !document.querySelector('#overlay').hidden || (document.querySelector('#show') && !document.querySelector('#show').hidden) || (s.long && document.querySelector('.battle'));
+    const busy = carded() || !document.querySelector('#overlay').hidden || (document.querySelector('#show') && !document.querySelector('#show').hidden) || (s.long && document.querySelector('.battle'));
     if (busy) lostAt = 0;
     else if (!lostAt) lostAt = Date.now();
     else if (Date.now() - lostAt > (s.optional ? 1500 : 5000)) { if (s.optional) advance(); else finish(); }
@@ -126,7 +128,7 @@ GUIDE.start = again => { replay = !!again; run(MAIN, () => { const S = host.stat
 GUIDE.stop = () => { onEnd = null; finish(); };
 // 画面を描いたあとに呼ぶ。初めての場面があれば1つだけ説明する
 GUIDE.check = () => {
-  if (steps || !host) return;
+  if (steps || !host || carded()) return;
   const S = host.state(); if (!S.hero || !S.seen.tut) return;
   if (!document.querySelector('#overlay').hidden || (document.querySelector('#show') && !document.querySelector('#show').hidden)) return;
   const tip = TIPS.find(t => !S.seen['tip_' + t.id] && t.when(S) && q(t.sel));

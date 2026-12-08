@@ -363,3 +363,50 @@ body.fighting .party{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 .shoprow .meter{height:9px}
 .flashrow{animation:flashrow .8s}
 @keyframes flashrow{20%{background:#fff7b0;scale:1.04}}
+/* 扉の演出 */
+#scard{position:fixed;inset:0;z-index:58;overflow:hidden;color:#fff;background:#0d0a22;display:flex;align-items:center;justify-content:center;text-align:center}
+#scard[hidden]{display:none}
+#scard .back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:sczoom var(--ms) ease-out both}
+#scard .shade{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#0000 25%,#0b0820bb 95%),linear-gradient(#0b082022 40%,#0b082088)}
+#scard .back.old{animation:swallow 1s .5s cubic-bezier(.6,0,.8,.4) forwards;clip-path:circle(100% at 50% 50%)}
+@keyframes swallow{to{clip-path:circle(0 at 50% 50%);transform:scale(1.6) rotate(14deg);filter:brightness(2.2) saturate(.3)}}
+#scard.shift .words>*,#scard.shift .art{animation-delay:1.35s;animation-fill-mode:both}
+#scard .rays{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;translate:-50% -50%;border-radius:50%;opacity:.16;background:repeating-conic-gradient(#ffe27a 0 6deg,#0000 6deg 18deg);animation:spin 18s linear infinite}
+#scard.hidden .rays{background:repeating-conic-gradient(#ff3b57 0 6deg,#0000 6deg 18deg)}
+#scard .art{position:absolute;left:8%;right:8%;top:6%;height:38%;animation:scart .7s .25s cubic-bezier(.2,1.4,.4,1) both}
+#scard .art img,#scard .art svg{width:100%;height:100%;object-fit:contain}
+#scard.chapter .art img{filter:brightness(.3) saturate(.5) drop-shadow(0 0 12px #ffe27a)}
+#scard .words{position:relative;width:100%;padding:0 14px;margin-top:22vh}
+#scard small{display:block;font:20px var(--m);color:#ffe27a;letter-spacing:.3em;animation:scup .5s .2s both}
+#scard b{display:block;font:34px/1.4 var(--m);paint-order:stroke fill;-webkit-text-stroke:5px var(--navy);animation:stamp .5s .35s backwards}
+#scard i{display:block;height:3px;margin:8px auto;width:82%;background:linear-gradient(90deg,#0000,#ffd964,#0000);animation:scline .6s .45s both}
+#scard p{margin:0;font:15px/1.7 var(--m);animation:scup .5s .6s both}
+#scard .leaf{position:absolute;top:0;bottom:0;width:51%;background:linear-gradient(90deg,#fff3d6,#e9d3a4);border:3px solid #b8892f;animation:leafl .55s ease-in forwards;pointer-events:none}
+#scard .leaf.l{left:0}#scard .leaf.r{right:0;animation-name:leafr}
+#scard .tapnext{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);font-size:12px;opacity:.75}
+@keyframes sczoom{from{transform:scale(1.25)}to{transform:scale(1)}}
+@keyframes scart{from{opacity:0;transform:translateY(30px) scale(.6)}}
+@keyframes scup{from{opacity:0;transform:translateY(16px)}}
+@keyframes scline{from{transform:scaleX(0)}}
+@keyframes leafl{to{transform:translateX(-102%)}}
+@keyframes leafr{to{transform:translateX(102%)}}
+/* 戦闘：開幕の頁めくり、次の敵へ走る、ボスの登場 */
+.pagewipe{position:absolute;inset:0;z-index:20;background:linear-gradient(100deg,#e9d3a4,#fff3d6 60%,#d8bd85);transform-origin:left;animation:leafoff .6s ease-in forwards;pointer-events:none}
+@keyframes leafoff{to{transform:perspective(700px) rotateY(-96deg);opacity:.2}}
+#field.march .bg img{animation:bgrun var(--ms) ease-in-out}
+#field.march .unit:not(.foeu):not(.dead){animation:run .26s ease-in-out infinite}
+@keyframes bgrun{50%{transform:scale(1.16) translateX(-5%)}}
+@keyframes run{50%{transform:translate(9px,-11px) rotate(5deg)}}
+.bossin{position:absolute;inset:0;z-index:18;pointer-events:none;overflow:hidden;background:#12001acc;animation:bossfade var(--ms) both}
+.bossin .art{position:absolute;left:6%;right:6%;top:12%;height:56%;animation:scart .5s cubic-bezier(.2,1.4,.4,1) both}
+.bossin .art img,.bossin .art svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 16px #ff3b57)}
+.bossin .txt{position:absolute;left:0;right:0;bottom:14%;text-align:center;color:#fff;background:linear-gradient(90deg,#0000,#a50f2ae8 20%,#a50f2ae8 80%,#0000);padding:6px 0}
+.bossin small{display:block;font:13px var(--m);letter-spacing:.4em;color:#ffd1d8}
+.bossin b{font:24px var(--m)}
+@keyframes bossfade{0%{opacity:0}10%,82%{opacity:1}100%{opacity:0}}
+.banner.bond{top:76px;font-size:14px;background:linear-gradient(#7a4a12ee,#3a2108ee)}
+/* 勝敗 */
+.firststamp{align-self:center;border:3px solid #ff6b7d;color:#ffdde2;border-radius:8px;padding:2px 16px;font:18px var(--m);rotate:-6deg;background:#a50f2acc;animation:stamp .5s .35s backwards}
+#overlay .loot-in{animation:scup .5s .25s both}
+#overlay .drip{position:fixed;top:-60px;width:7px;border-radius:0 0 7px 7px;background:#05040fcc;pointer-events:none;animation:drip 2.4s ease-in both}
+@keyframes drip{to{transform:translateY(55vh);opacity:0}}

@@ -244,6 +244,8 @@ FX.STYLES = {
   feather: S('羽根', 'shot', 'feather', { bit: 'feather', multi: 4, life: 220 }), flash: S('閃光', 'sky', 'light', { bit: 'frame' }),
   time: S('時の歯車', 'shot', 'gear', { bit: 'gear', size: 15, spin: 11 }), piece: S('駒', 'sky', 'piece', { bit: 'piece', size: 18 }),
   potion: S('薬びん', 'shot', 'splash', { bit: 'bubble', arc: 90, spin: 8 }), shard: S('硝子', 'shot', 'shard', { bit: 'shard', multi: 4, life: 200 }),
+  line: S('釣り糸', 'beam', 'splash'), ribbon: S('帯', 'beam', 'paper'), card: S('カード', 'shot', 'shard', { bit: 'paper', multi: 4, spin: 14, life: 220 }),
+  firework: S('花火', 'shot', 'boom', { bit: 'star5', size: 16, arc: 110, multi: 3, life: 380 }),
   petal: S('花びら', 'shot', 'burn', { bit: 'petal', multi: 5, spin: 8 }), cross: S('救急', 'shot', 'cross', { bit: 'cross', size: 12, arc: 40, spin: 6 }),
 };
 const style = id => FX.STYLES[id] || FX.STYLES.charge;

@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 40);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [18, 14, 8]);
+assert.strictEqual(D.CHARS.length, 109);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [63, 30, 16]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -24,7 +24,7 @@ D.IMAGES.forEach(k => assert(fs.existsSync(__dirname + `/../img/c/${k}.webp`), k
 D.CHAPTERS.forEach(c => c.enemies.concat([c.boss]).forEach(e => assert(D.IMAGES.includes(e[4]), e[0] + ' の絵が未登録')));
 D.CHARS.forEach(c => assert(fs.existsSync(__dirname + `/../img/s/${c.id}.webp`), c.id + ' の影絵がない（tools/silhouette.py）'));
 const have = new Set(fs.readFileSync(__dirname + '/../fonts/chars.txt', 'utf8'));
-const used = ['data', 'core', 'art', 'scene', 'ui'].map(n => fs.readFileSync(__dirname + `/../js/${n}.js`, 'utf8')).join('');
+const used = ['data', 'core', 'art', 'scene', 'ui', 'show', 'guide'].map(n => fs.readFileSync(__dirname + `/../js/${n}.js`, 'utf8')).join('');
 const lack = [...new Set([...used].filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c) && !have.has(c)))];
 assert.strictEqual(lack.join(''), '', 'フォントに無い字（tools/font.py）');
 D.BGS.forEach(k => assert(fs.existsSync(__dirname + `/../img/bg/${k}.webp`), k + ' の背景がない'));
@@ -111,4 +111,11 @@ const old = K.newState(0); delete old.shop; delete old.claimed; assert.strictEqu
 // 出現率と重なり
 assert(Math.abs([1, 2, 3].reduce((a, r) => a + D.RARITY[r].rate, 0) - 1) < 1e-9);
 assert(D.RARITY[1].base * (1 + 5 * D.RARITY[1].lb) < D.RARITY[3].base);
+// 絵の印（js/artrev.js）が、置いてある絵と一致している
+{
+  const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = path.join(__dirname, '..');
+  const self = {}; new Function('self', fs.readFileSync(path.join(root, 'js/artrev.js'), 'utf8'))(self);
+  for (const [f, h] of Object.entries(self.ART_REV)) assert.strictEqual(crypto.createHash('sha1').update(fs.readFileSync(path.join(root, f))).digest('hex').slice(0, 10), h, 'tools/artrev.py を実行: ' + f);
+  for (const d of ['c', 's', 'bg']) for (const f of fs.readdirSync(path.join(root, 'img', d))) assert.ok(self.ART_REV[`img/${d}/${f}`], 'artrev に無い: ' + f);
+}
 console.log('ok');

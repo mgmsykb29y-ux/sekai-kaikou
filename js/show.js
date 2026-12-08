@@ -149,6 +149,52 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   later(book, 1900);
 };
 
+// ---- 扉の演出（章の始まり・読了・解放など） ----
+// list: { kind: chapter|clear|part|rank|unlock|hidden, kicker, title, sub, bg, art(HTML), short }
+let card, cardTimer = [], queue = [];
+const KIND = { chapter: { th: 'kin', ms: 3000 }, clear: { th: 'kin', ms: 2600, confetti: 110 }, part: { th: 'kin', ms: 3400, confetti: 160 }, rank: { th: 'shi', ms: 3000, confetti: 80 }, unlock: { th: 'sui', ms: 2400 }, hidden: { th: 'beni', ms: 2400 } };
+SHOW.cardOpen = () => !!card && !card.hidden;
+// 表示中に呼ばれたぶんは、後ろに並べて順に見せる
+SHOW.cards = (list, done) => {
+  if (!list.length) { if (done) done(); return; }
+  const busy = SHOW.cardOpen();
+  list.forEach((c, j) => queue.push({ c, done: j === list.length - 1 ? done : null }));
+  if (!busy) nextCard();
+};
+const stopCard = () => { cardTimer.splice(0).forEach(clearTimeout); FX.clear(); };
+function nextCard() {
+    stopCard();
+    const item = queue.shift();
+    if (!item) { card.hidden = true; card.innerHTML = ''; card.onclick = null; return; }
+    if (!card) { card = document.createElement('div'); card.id = 'scard'; document.body.appendChild(card); }
+    const c = item.c;
+    const advance = () => {
+      stopCard();
+      if (!item.done) return nextCard();
+      const rest = queue.length; if (!rest) { card.hidden = true; card.innerHTML = ''; card.onclick = null; }
+      item.done(); if (rest) nextCard();
+    };
+    const k = KIND[c.kind], th = FX.THEME[k.th], ms = c.short ? 1300 : k.ms + (c.from ? 900 : 0);
+    card.hidden = false; card.className = c.kind + (c.from ? ' shift' : ''); card.style.setProperty('--ms', ms + 'ms');
+    card.innerHTML = `${c.bg ? `<img class="back" src="img/bg/${c.bg}.webp" alt="">` : ''}${c.from ? `<img class="back old" src="img/bg/${c.from}.webp" alt="">` : ''}<div class="shade"></div><div class="rays"></div>
+      ${c.art ? `<div class="art">${c.art}</div>` : ''}
+      <div class="words"><small>${c.kicker}</small><b>${c.title}</b><i></i><p>${c.sub || ''}</p></div>
+      <div class="leaf l"></div><div class="leaf r"></div><div class="tapnext">タップで進む</div>`;
+    // 世界が変わるとき：前の景色が頁の中心へ吸い込まれる
+    if (c.from) cardTimer.push(setTimeout(() => { SFX.warp(); FX.ring(innerWidth / 2, innerHeight / 2, '#fff', 300, { width: 14, life: 900 }); FX.speedlines('#fff', { x: innerWidth / 2, y: innerHeight / 2, life: 900 }); }, 500));
+    SFX.page(); cardTimer.push(setTimeout(() => SFX.fanfare(c.kind), c.from ? 1350 : 280));
+    const born = performance.now();
+    cardTimer.push(setTimeout(() => {
+      const x = innerWidth / 2, y = innerHeight * .5;
+      FX.rate = 1; FX.ring(x, y, th.c[1], 240, { width: 18, life: 800 }); FX.spark(x, y, th, 46, { speed: 480, size: 11, life: 1300 });
+      FX.spark(x, y, { c: ['#fffaf0', th.c[1], '#ffffff'], bit: 'paper', g: 160 }, 24, { speed: 380, size: 11, life: 1400, add: false });
+      if (k.confetti) FX.confetti(k.confetti);
+      if (c.kind === 'hidden') FX.flash('#d0213f', { alpha: .45, life: 600 });
+    }, c.from ? 1450 : 360));
+    cardTimer.push(setTimeout(advance, ms));
+    // 出た直後の押し間違いで飛ばないように、少し待ってから受け付ける
+    card.onclick = () => { if (performance.now() - born > 500) advance(); };
+}
 // ---- 進化 ----
 // o: { oldHtml, newHtml, name, stage, br, attr, before, after, style, oldStyle }
 SHOW.evolve = (o, fmt, done) => {
