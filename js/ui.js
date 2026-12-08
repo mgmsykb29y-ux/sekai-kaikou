@@ -643,7 +643,7 @@ function more() {
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
     <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}</div>
-    <div class="card"><h2>これから追加</h2><div class="sub">10章より先、装備、属性・種族の特別ステージ、転生「改訂版」</div></div>
+    <div class="card"><h2>これから追加</h2><div class="sub">11章より先、装備、属性・種族の特別ステージ、転生「改訂版」</div></div>
     <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>

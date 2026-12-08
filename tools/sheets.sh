@@ -52,3 +52,7 @@ python3 -I tools/slice.py stock/ch8/32_mob8.webp 3 2 mob8_0 mob8_1 mob8_2 mob8_3
 # 9章の絵（背景は境目に白線が無いので直接切る：索引の海 x0-510、余白堂 x1026-1536。夢の余白は10章で使う）
 python3 -I tools/slice.py stock/ch8/25_boss8_boss9.webp 2 1 - boss9_0
 python3 -I tools/slice.py stock/ch9_13/33_mob9.webp 3 2 mob9_0 mob9_1 mob9_2 mob9_3 mob9_4 mob9_5 --auto
+# 10章（背景の夢の余白は x513-1023 を直接切る）。大樹は四角く埋まっているので角を丸くぼかす
+python3 -I tools/slice.py stock/ch9_13/26_boss10_boss11.webp 2 1 boss10_0 - --auto
+python3 -I tools/slice.py stock/ch9_13/34_mob10.webp 3 2 mob10_0 mob10_1 mob10_2 mob10_3 mob10_4 mob10_5 --auto
+python3 -I tools/feather.py img/c/boss10_0.webp 0.14

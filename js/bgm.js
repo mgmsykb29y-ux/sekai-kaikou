@@ -25,6 +25,7 @@ const TRACKS = {
   hakushi: T(84, 'Cmaj7 Am7 Fmaj7 G Cmaj7 Em7 Fmaj7 G', 'e5 . . . b4 . . .|c5 . . . g4 . . .|a4 . . e5 . . . .|d5 . . . . . . .|g5 . . . e5 . . .|d5 . . . b4 . . .|c5 . . a4 . . e5 .|d5 - - - . . . .', { lead: 'sine', leadVol: 1.2, arp: '0.1.2.3.', drum: '....h...' }),
   dowa: T(138, 'Am E Am Dm Am E F E', 'e5 - a5 - c6 -|b5 - g#5 - e5 -|a5 - c6 - e6 -|d6 - - - f6 -|e6 - c6 - a5 -|g#5 - b5 - d6 -|c6 - a5 - f5 -|e5 - g#5 - b5 -', { beats: 3, lead: 'sine', arp: '0.1.2.', drum: 'x.h.h.', leadVol: 1.1 }),
   sakuin: T(96, 'Dm Bb F C Dm Gm A Dm', 'd5 - a4 - f5 - e5 d5|d5 - f5 - a#4 - - .|c5 - a4 c5 f5 - a5 -|g5 - - e5 c5 - - .|f5 - e5 f5 a5 - d5 -|g5 - d5 - a#4 d5 g5 -|a5 - e5 - c#5 - e5 .|d5 - - - a4 - d4 .', { lead: 'triangle', leadVol: .55, bass: 'sine', drum: 'x...h...', arp: '012.012.' }),
+  yume: T(112, 'F Am Bb C Dm Am Bb C', 'a5 - c6 - a5 -|e5 - - - a5 -|d6 - a#5 - f5 -|g5 - - - e5 -|f5 - a5 - d6 -|c6 - a5 - e5 -|d5 - f5 - a#5 -|c6 - - - . .', { beats: 3, lead: 'sine', leadVol: 1.1, bass: 'sine', arp: '012321', drum: '....h.' }),
   kikai: T(128, 'Em Em C D Em G Am B', 'e4 e5 . e4 g4 . b4 .|e4 e5 . e4 a4 . g4 .|c5 . g4 c5 e5 - c5 .|d5 . a4 d5 f#5 - d5 .|e5 e5 b4 e5 g5 - f#5 e5|g5 . d5 g5 b5 - g5 .|a5 - e5 c5 a4 c5 e5 a5|b5 - f#5 - d#5 - b4 .', { lead: 'square', leadVol: .45, bass: 'square', drum: 'x.hhs.hh', arp: '0.2.1.2.' }),
 };
 BGM.TRACKS = TRACKS;

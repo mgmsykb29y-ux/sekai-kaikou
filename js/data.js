@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.13.0';
+D.VERSION = '0.14.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -323,6 +323,37 @@ D.CHAPTERS = [
     ],
     enemies: [['藻の潜水服','sui','mamono','human','mob9_0'],['三重顎の深海魚','beni','mamono','beast','mob9_1'],['牙の古書','kin','mamono','box','mob9_2'],['這う船首像','shi','kijin','human','mob9_3'],['ペン先の黒雲丹','shi','mamono','jelly','mob9_4'],['透き骨の大魚','sou','mamono','beast','mob9_5']],
     boss: ['目録の甲冑魚','sou','mamono','beast','boss9_0'] },
+  { id: 'yume', name: '夢の余白', sky: ['#a99be0', '#fbe6f0'], ground: '#d8c8e0',
+    intro: [
+      '雲の上に、白い頁が飛び石のように敷かれていた。空には逆さの町。大きな三日月が、まばたきもせず見下ろしている。',
+      '扉はどれも開いたまま、階段はどこにも着かない。ここでは、続きを書かなくても誰も困らない。',
+      '遠くで寝息が聞こえる。寝息のするほうへ、頁が一枚ずつ並び直した。',
+      'ぷかりが大きなあくびをした。光が、いつもより眠たげにゆれる。',
+      'ナツキ「寝ちゃだめ。ここで眠ったら、起こしに来た理由まで忘れそう」',
+    ],
+    mid: [
+      '扉の一つをのぞくと、放課後の教室があった。ユイが、隣の席のナツキと笑っている。',
+      '同じ場面が、何度も何度も繰り返される。「また明日」の手前で、いつも最初に戻る。',
+      'ナツキ「……いい夢だね。わたしも、ここならずっと見ていたい」',
+      'ポストンが、扉の隙間に手紙を差し込んだ。第1部で預かった、あの一通だ。',
+      '夢の中のユイが手を止めて、こちらを見た。「あなたは、あした、わたしを覚えてる？」',
+    ],
+    pre: [
+      '逆さの町を根に抱えた大樹が、ゆっくりと目を開いた。枝には、白い繭がいくつも下がっている。',
+      '大樹「起きれば忘れられる。眠れば、いちばん良い日が終わらない。何が足りない」',
+      'いちばん低い繭の中で、ユイが丸くなって眠っていた。',
+      'ナツキ「あしたが足りないよ。約束なんてできない。でも、忘れたら何回でも聞きに行く」',
+      'しおりが震える。書き換える一文字は、「また」の次に来る言葉を開くためのものだ。',
+    ],
+    outro: [
+      '根がほどけ、繭が一つずつ開いた。眠っていた人たちが、まぶしそうに目をこする。',
+      'ユイ「……ナツキちゃん。わたし、起きるのがこわかった」',
+      'ナツキ「うん。こわいままでいいから、一緒に帰ろう」',
+      'ユイは少し迷ってから、差し出された手を取った。「じゃあ……また、あした」',
+      '三日月が薄れて、朝の色になった。',
+    ],
+    enemies: [['牙の枕','beni','mamono','box','mob10_0'],['歩く迷い階段','kin','kijin','box','mob10_1'],['瞳の扉','shi','mamono','box','mob10_2'],['風船頭の骨腕','sou','mamono','human','mob10_3'],['嗤う三日月','kin','mamono','beast','mob10_4'],['手招く湯船','sui','mamono','jelly','mob10_5']],
+    boss: ['覚めない夢の大樹','shi','kami','box','boss10_0'] },
 ];
 D.STAGES_PER_CHAPTER = 10;
 // 第1部の物語（章ごと：始め intro／中盤 mid（5の前）／ボス前 pre（10の前）／終わり outro）
@@ -461,6 +492,16 @@ D.PART_END = [{ at: 50, title: '第1部　幕', lines: [
   '母親は朝食を二人分作ってから、どうしてだろう、と泣いたそうだ。',
   'あなたのしおりが風もないのにめくれ、紙の裏側を指した。',
   '第1部　了。次の頁は「白紙の裏側」へ。',
+] }, { at: 100, title: '第2部　幕', lines: [
+  '月曜の朝、隣の席に、ユイが座っていた。少し寝ぐせがついたまま。',
+  '先生は出席を取って、一度だけ言いよどみ、それからちゃんと呼んだ。「ユイさん」。',
+  'ユイ「はい」',
+  'クラスの誰かが「久しぶりだっけ？」と首をかしげた。ユイはうつむきかけて、ナツキを見た。',
+  'ナツキ「忘れてたら、また話せばいいよ。何回でも」',
+  '放課後、ユイが小さな声で打ち明けた。「眠っているとき、聞こえたの。氷の中から、呼んでほしいって声」',
+  '「もう刷られない」「もう読まれない」。そう決められた子たちがいる。',
+  'あなたのしおりに、うっすらと霜が降りた。',
+  '第2部　了。次の頁は「絶版の氷庫」へ。',
 ] }];
 // 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
 D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b'])
@@ -471,11 +512,12 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat(['mob6', 'mob7'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)), 'boss6_0', 'boss7_0')
   .concat([0, 1, 2, 3, 4, 5].map(n => 'mob8_' + n), 'boss8_0')
   .concat([0, 1, 2, 3, 4, 5].map(n => 'mob9_' + n), 'boss9_0')
+  .concat([0, 1, 2, 3, 4, 5].map(n => 'mob10_' + n), 'boss10_0')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
 D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'jihan', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
   ['tetsu', 'nagi', 'piera', 'hyoga', 'lyle', 'riko', 'kanade', 'hajime'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
 // 背景（img/bg/）
-D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa', 'kikai', 'sakuin', 'yohaku'];
+D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa', 'kikai', 'sakuin', 'yohaku', 'yume'];
 // 裏ボス。stage は強さと報酬の目安、mult は体力の倍率
 D.HIDDEN = [
   { id: 'draft', name: '捨てられた下書き', attr: 'shi', race: 'hito', img: 'boss2_0', bg: 'title', stage: 24, mult: 1.3, traits: ['fast'], clear: 20, chars: 0, shiori: 1000,
