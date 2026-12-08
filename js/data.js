@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.2.1';
+D.VERSION = '0.3.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -120,8 +120,19 @@ D.STAGES_PER_CHAPTER = 10;
 D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b'])
   .concat(['gaou', 'ririka', 'chloe', 'aegis', 'hisui', 'tome', 'seira', 'kotaro', 'yoru', 'guren', 'poston', 'harimaru', 'natsuki', 'souta', 'pukari', 'penta', 'sasamaru', 'mogu', 'kamere', 'takosumi', 'maneki', 'ken', 'batton', 'nui', 'herom', 'herof'].flatMap(id => [id + '_0', id + '_1', id + '_2']))
   .concat(['mob1', 'mob2', 'mob3', 'mob4', 'mob5'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)))
-  .concat([0, 1, 2, 3].map(n => 'boss1_' + n), 'boss3_0')
+  .concat([0, 1, 2, 3].map(n => 'boss1_' + n), 'boss3_0', 'boss2_0', 'boss2_1', 'boss2_2')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
+// 背景（img/bg/）
+D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library'];
+// 裏ボス。stage は強さと報酬の目安、mult は体力の倍率
+D.HIDDEN = [
+  { id: 'draft', name: '捨てられた下書き', attr: 'shi', race: 'hito', img: 'boss2_0', bg: 'title', stage: 24, mult: 1.3, traits: ['fast'], clear: 20, chars: 0, shiori: 1000,
+    hint: '異界を読み終える', intro: ['帰り道に、あなたとよく似た影が座っていた。', '「書き直される前の、ぼくのほうが良かった？」'], outro: '影は小さく笑った。「じゃあ、その続きは君が書いて」' },
+  { id: 'dragon', name: '鎖の古竜', attr: 'sui', race: 'mamono', img: 'boss2_1', bg: 'makai', stage: 33, mult: 1.2, traits: ['hard', 'sharp'], clear: 30, chars: 15, shiori: 1500,
+    hint: '魔界を読み終え、仲間を15人集める', intro: ['しおりの鎖が、地の底まで伸びている。', '竜は、読みかけのまま忘れられた物語の番人だった。'], outro: '鎖がほどけた。竜は、続きを覚えていてくれる者を待っていた。' },
+  { id: 'giant', name: '万年筆の巨人', attr: 'kin', race: 'kijin', img: 'boss2_2', bg: 'tajigen', stage: 50, mult: 1.6, traits: ['big', 'hard'], clear: 50, chars: 0, shiori: 3000,
+    hint: '多次元を読み終える', intro: ['すべての版を書いてきたペンが、立ち上がる。', '「書き換える者よ。書き手になる覚悟はあるか」'], outro: '巨人は膝をつき、インクの尽きない一本をあなたに向けた。' },
+];
 D.charById = id => D.CHARS.find(c => c.id === id);
 g.D = D;
 if (typeof module !== 'undefined') module.exports = D;

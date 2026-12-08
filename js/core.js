@@ -21,7 +21,7 @@ K.newState = now => ({
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1,
-  last: now, bank: 0, seen: {}, taps: 0, pulls: 0,
+  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1 }; }
 
@@ -173,6 +173,17 @@ K.newBattle = (s, n, rnd = Math.random) => {
   spawn(b);
   return b;
 };
+// ---- 裏ボス ----
+K.hidden = id => D.HIDDEN.find(h => h.id === id);
+K.hiddenOpen = (s, h) => s.cleared >= h.clear && Object.keys(s.chars).length >= h.chars;
+K.newHidden = (s, id, rnd = Math.random) => {
+  const h = K.hidden(id), b = K.newBattle(s, h.stage, rnd);
+  b.info = { n: h.stage, boss: true, traits: h.traits, label: h.name, no: 0, ch: { id: h.bg, name: h.name, enemies: [], boss: [h.name, h.attr, h.race, 'human', h.img] } };
+  b.hidden = id; b.waves = 1; b.wave = 0;
+  spawn(b);
+  b.enemies.forEach(e => { e.hp *= h.mult; e.max *= h.mult; });
+  return b;
+};
 function spawn(b) {
   b.wave++;
   const n = b.n, sc = K.enemyScale(n), info = b.info;
@@ -250,6 +261,12 @@ K.step = (b, dt) => {
 };
 K.finish = (s, b) => {
   if (b.over !== 1) return null;
+  if (b.hidden) {
+    const h = K.hidden(b.hidden), first = !s.beaten[h.id], r = K.reward(h.stage), k = first ? 5 : 1;
+    const got = { ink: r.ink * k, paper: r.paper * k, shiori: first ? h.shiori : 0, first };
+    s.beaten[h.id] = 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
+    return got;
+  }
   const first = b.n > s.cleared, r = K.reward(b.n);
   const got = { ink: r.ink, paper: r.paper, shiori: 0, first };
   if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? 500 : 80; }
@@ -278,6 +295,7 @@ K.sanitize = (raw, now) => {
   s.party = [0, 1, 2, 3, 4].map(i => { const id = (s.party || [])[i]; if (!id || !s.chars[id] || used.has(id)) return null; used.add(id); return id; });
   if (!s.party.some(Boolean)) s.party[0] = Object.keys(s.chars)[0];
   if (!(s.last > 0) || s.last > now) s.last = now;
+  s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));
   return s;
 };

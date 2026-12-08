@@ -27,5 +27,12 @@ const have = new Set(fs.readFileSync(__dirname + '/../fonts/chars.txt', 'utf8'))
 const used = ['data', 'core', 'art', 'scene', 'ui'].map(n => fs.readFileSync(__dirname + `/../js/${n}.js`, 'utf8')).join('');
 const lack = [...new Set([...used].filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c) && !have.has(c)))];
 assert.strictEqual(lack.join(''), '', 'フォントに無い字（tools/font.py）');
-assert(fs.existsSync(__dirname + '/../img/bg/town.webp'), '町の絵がない');
+D.BGS.forEach(k => assert(fs.existsSync(__dirname + `/../img/bg/${k}.webp`), k + ' の背景がない'));
+D.HIDDEN.forEach(h => assert(D.IMAGES.includes(h.img) && D.BGS.includes(h.bg), h.name));
+const hs = K.newState(0); assert(!K.hiddenOpen(hs, D.HIDDEN[0])); hs.cleared = 20; assert(K.hiddenOpen(hs, D.HIDDEN[0]));
+const hb = K.newHidden(hs, 'draft'); assert.strictEqual(hb.enemies.length, 1); assert.strictEqual(hb.enemies[0].name, '捨てられた下書き');
+hb.over = 1; const g1 = K.finish(hs, hb); assert(g1.first && g1.shiori === 1000); assert.strictEqual(hs.cleared, 20, '裏ボスは章を進めない');
+const g2 = K.finish(hs, hb); assert(!g2.first && g2.shiori === 0);
+assert.deepStrictEqual(K.importCode(K.exportCode(hs), 1).beaten, { draft: 1 });
+assert.deepStrictEqual(K.sanitize({ beaten: { zzz: 1 } }, 1).beaten, {});
 console.log('ok');

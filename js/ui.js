@@ -25,7 +25,7 @@ const partyCards = (tag, attr) => `<div class="slots">${S.party.map((id, i) => {
 // ---- 共通 ----
 function drawTop() {
   const rank = D.HERO_RANKS[K.heroRank(S)];
-  $('#top').innerHTML = `<div class="face">${A.hero(S.hero.g, K.heroRank(S))}</div>
+  $('#top').innerHTML = `<div class="face">${A.hero(S.hero.g, 0)}</div>
     <div class="who">${esc(S.hero.name)}<small>書き換え：${rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
@@ -37,8 +37,12 @@ function drawTabs() {
 }
 function go(t) { if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; sel = null; slotSel = null; render(); $('#view').scrollTop = 0; }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); });
-function render() { drawTop(); drawTabs(); ({ home, battle: battleView, team, summon, more })[tab](); }
-function overlay(html) { const o = $('#overlay'); o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
+function setBg() {
+  const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1);
+  $('#view').className = { team: 'bg-inn', more: 'bg-library', battle: 'bg-' + K.stageInfo(n).ch.id }[tab] || '';
+}
+function render() { drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more })[tab](); }
+function overlay(html, bg = 'title') { const o = $('#overlay'); o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
 const closeOverlay = () => { $('#overlay').hidden = true; $('#overlay').innerHTML = ''; };
 function pop(parent, x, y, html, cls = '') {
   if (parent.querySelectorAll('.pop').length > 28) parent.querySelector('.pop').remove();
@@ -141,6 +145,9 @@ function battleView() {
       <div class="row" style="margin-top:7px"><div class="sub grow">${K.partyMods(S).list.length ? '発動中：' + K.partyMods(S).list.join('・') : '特定の組み合わせで特殊効果'}</div><button class="btn blue small" id="auto-p">おまかせ</button></div></div>
     <button class="btn red giant wide" id="start">出撃！</button>
     <label class="row" style="justify-content:center;margin-top:12px;color:#fff"><input type="checkbox" id="autonext" ${S.auto ? 'checked' : ''}> 勝ったら自動で次へ</label>
+    <div class="card" style="margin-top:14px"><h2>裏の頁</h2>${D.HIDDEN.map(h => K.hiddenOpen(S, h)
+      ? `<button class="btn wide secret" data-h="${h.id}"><span class="th"><img src="img/c/${h.img}.webp" alt=""></span><span class="grow">${h.name}<small>${S.beaten[h.id] ? '撃破済み（何度でも挑める）' : '初撃破で' + SHIORI(h.shiori)}</small></span>${orb(h.attr)}</button>`
+      : `<button class="btn wide secret" disabled><span class="th">？</span><span class="grow">？？？<small>${h.hint}</small></span></button>`).join('')}</div>
   </div>`;
   $('#prev').onclick = () => { stageSel = n - 1; render(); };
   $('#next').onclick = () => { stageSel = n + 1; render(); };
@@ -155,19 +162,23 @@ function battleView() {
     if (!S.seen[key]) { S.seen[key] = 1; save(); story(info.ch.name, info.ch.intro, () => startBattle(n)); } else startBattle(n);
   };
   $('#start').onclick = start;
+  $('#view').querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
+    const h = K.hidden(b.dataset.h), key = 'h_' + h.id;
+    if (!S.seen[key]) { S.seen[key] = 1; save(); story(h.name, h.intro, () => startBattle(h.stage, h.id), h.bg); } else startBattle(h.stage, h.id);
+  });
 }
-function story(title, lines, done) {
+function story(title, lines, done, bg) {
   let i = 0;
   const show = () => {
-    const o = overlay(`<div class="card"><h2>${title}</h2><div style="font:16px/2 var(--m)">${lines.slice(0, i + 1).map(l => `<p>${l}</p>`).join('')}</div></div><button class="btn pri">${i < lines.length - 1 ? 'つづき' : '進む'}</button>`);
+    const o = overlay(`<div class="card"><h2>${title}</h2><div style="font:16px/2 var(--m)">${lines.slice(0, i + 1).map(l => `<p>${l}</p>`).join('')}</div></div><button class="btn pri">${i < lines.length - 1 ? 'つづき' : '進む'}</button>`, bg);
     $('button', o).onclick = () => { if (++i < lines.length) show(); else { closeOverlay(); done && done(); } };
   };
   show();
 }
 const stopBattle = () => { clearInterval(timer); timer = null; battle = null; };
-function startBattle(n) {
+function startBattle(n, hid) {
   stopBattle();
-  battle = K.newBattle(S, n);
+  battle = hid ? K.newHidden(S, hid) : K.newBattle(S, n);
   const info = battle.info;
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   $('#view').innerHTML = `<div class="battle"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
@@ -190,7 +201,7 @@ function startBattle(n) {
     els.set(u, { d, x: x + size / 2, y, pc, hp: $('.bar i', pc || d), g: pc ? $('.bar.g i', pc) : null });
   };
   battle.units.forEach(place);
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); battle.enemies.forEach(place); $('#winfo').textContent = `${info.label}　${battle.wave}/${battle.waves}波`; };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); battle.enemies.forEach(place); $('#winfo').textContent = hid ? info.label : `${info.label}　${battle.wave}/${battle.waves}波`; };
   placeFoes();
   const say = t => { const d = document.createElement('div'); d.className = 'banner'; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   if (battle.rw.length) say('改稿：' + battle.rw.map(id => { const r = D.REWRITES.find(x => x.id === id); return r.from + '→' + r.to; }).join('　'));
@@ -229,19 +240,20 @@ function result() {
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
   if (!got) {
     const o = overlay(`<div class="big">敗北…</div><p>失うものはありません。育成、編成、改稿を見直そう。</p><button class="btn pri" id="a">まとめて育成して再挑戦</button><button class="btn" id="b">編成にもどる</button>`);
-    $('#a', o).onclick = () => { K.trainAll(S); save(); closeOverlay(); startBattle(b.n); drawTop(); };
-    $('#b', o).onclick = () => { closeOverlay(); stopBattle(); stageSel = b.n; render(); };
+    $('#a', o).onclick = () => { K.trainAll(S); save(); closeOverlay(); startBattle(b.n, b.hidden); drawTop(); };
+    $('#b', o).onclick = () => { closeOverlay(); stopBattle(); if (!b.hidden) stageSel = b.n; render(); };
     return;
   }
   const rankUp = K.heroRank(S) > rankBefore ? D.HERO_RANKS[K.heroRank(S)] : null;
-  const canNext = b.n < K.MAX_STAGE;
+  const canNext = !b.hidden && b.n < K.MAX_STAGE;
   const o = overlay(`<div class="huge reveal">勝利！</div><div class="card center"><h2>手に入れたもの</h2>${INK(got.ink)}　${PAPER(got.paper)}${got.shiori ? `　${SHIORI(got.shiori)}` : ''}</div>
     ${rankUp ? `<div class="card center"><b>能力が進化：「${rankUp.name}」</b><br>${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b></div>` : ''}
-    ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : '<div>いまの版の最後まで到達しました。</div>'}<button class="btn" id="b">もどる</button>`);
+    ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : b.hidden ? '' : '<div>いまの版の最後まで到達しました。</div>'}<button class="btn" id="b">もどる</button>`);
   $('#b', o).onclick = close;
   const next = () => { closeOverlay(); stageSel = null; startBattle(b.n + 1); drawTop(); };
   if (canNext) $('#a', o).onclick = next;
   const info = b.info;
+  if (b.hidden) { if (got.first) { const h = K.hidden(b.hidden); $('#b', o).onclick = () => { closeOverlay(); stopBattle(); render(); story(h.name, [h.outro], null, h.bg); }; } return; }
   if (got.first && info.no === D.STAGES_PER_CHAPTER) { close(); story(info.ch.name + '　幕引き', [info.ch.outro]); return; }
   if (S.auto && canNext && !rankUp && b.n % D.STAGES_PER_CHAPTER !== 0) {
     const btn = $('#a', o); let left = 3; btn.textContent = `次のステージへ（${left}）`;
@@ -340,9 +352,9 @@ function summon() {
   const doPull = n => {
     const r = K.pull(S, b, n); if (!r) return; save(); drawTop();
     const best = Math.max(...r.map(x => x.rarity));
-    const o = overlay(`<div class="reveal" style="height:130px">${A.ic('book').replace('class="ic"', '')}</div><div class="big">${best === 3 ? '<span class="star">ページが金色に輝く…！</span>' : 'ページをめくる…'}</div><button class="btn pri">めくる</button>`);
+    const o = overlay(`<div class="reveal" style="height:130px">${A.ic('book').replace('class="ic"', '')}</div><div class="big">${best === 3 ? '<span class="star">ページが金色に輝く…！</span>' : 'ページをめくる…'}</div><button class="btn pri">めくる</button>`, 'summon');
     $('button', o).onclick = () => {
-      const o2 = overlay(`<div class="grid" style="grid-template-columns:repeat(${n > 1 ? 4 : 1},1fr);${n > 1 ? '' : 'width:200px;margin:auto'}">${r.map((x, i) => card(x.id, 0, 0, { cls: 'reveal', attrs: `data-d="${i}"`, extra: `<span class="in">${x.isNew ? 'NEW' : x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span>` })).join('')}</div><button class="btn pri" id="ok">OK</button><button class="btn" id="again" ${S.shiori >= 100 * n ? '' : 'disabled'}>もう一度</button>`);
+      const o2 = overlay(`<div class="grid" style="grid-template-columns:repeat(${n > 1 ? 4 : 1},1fr);${n > 1 ? '' : 'width:200px;margin:auto'}">${r.map((x, i) => card(x.id, 0, 0, { cls: 'reveal', attrs: `data-d="${i}"`, extra: `<span class="in">${x.isNew ? 'NEW' : x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span>` })).join('')}</div><button class="btn pri" id="ok">OK</button><button class="btn" id="again" ${S.shiori >= 100 * n ? '' : 'disabled'}>もう一度</button>`, 'summon');
       o2.querySelectorAll('[data-d]').forEach(c => c.style.animationDelay = c.dataset.d * .12 + 's');
       $('#ok', o2).onclick = () => { closeOverlay(); render(); };
       $('#again', o2).onclick = () => { closeOverlay(); render(); doPull(n); };

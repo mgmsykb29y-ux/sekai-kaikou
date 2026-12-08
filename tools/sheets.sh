@@ -27,7 +27,10 @@ python3 -I tools/slice.py $U/d29fb429-image.png 3 2 mob3_0 mob3_1 mob3_2 mob3_3 
 python3 -I tools/slice.py $U/6deacb1f-image.png 3 2 mob5_0 mob5_1 mob5_2 mob5_3 mob5_4 mob5_5 --gap=1400,44 --gap=1377,174 --gap=1433,241 --gap=421,368 --gap=207,398 --gap=710,595 --gap=845,636 --gap=915,631 --gap=941,659 --gap=1128,737 --gap=611,779 --gap=906,913 --gap=858,915
 python3 -I tools/slice.py $U/dc111f77-image.png 3 2 mob4_0 mob4_1 mob4_2 mob4_3 mob4_4 mob4_5 --gap=1371,61 --gap=1473,107 --gap=1443,123 --gap=161,354 --gap=1468,193 --gap=1469,302 --gap=407,424 --gap=348,437 --gap=910,728 --gap=943,699 --gap=1194,888
 python3 -I tools/slice.py $U/7746c24f-image.png 1 1 boss3_0 --gap=535,74 --gap=420,117 --gap=321,95 --gap=395,183 --gap=747,567 --gap=829,1084 --gap=402,1104 --gap=947,1052 --gap=707,1167 --gap=394,1135
-python3 -I tools/slice.py $U/8f23d049-image.png 2 2 boss2_0 boss2_1 boss2_2 -
+python3 -I tools/slice.py $U/8f23d049-image.png 2 2 boss2_0 boss2_1 - - --gap=489,150 --gap=492,310 --gap=109,398 --gap=529,538 --gap=102,105 --gap=439,96 --gap=956,52 --gap=1042,128 --gap=879,95 --gap=1055,169 --gap=1155,62 --gap=1088,386 --gap=1171,397 --gap=679,450 --gap=746,60
 python3 -I tools/slice.py $U/f3e45934-image.png 3 2 mob5_0 mob5_3 mob1_1 aegis_2 mob1_2 boss2_2 --gap=247,179 --gap=148,341 --gap=215,367 --gap=356,427 --gap=703,363 --gap=903,412 --gap=932,389 --gap=1300,376 --gap=1356,419 --gap=1262,162 --gap=1329,259 --gap=656,930 --gap=854,929 --gap=1199,804 --gap=1304,907
 python3 -I tools/recolor.py img/c/aegis_2.webp
 python3 -I -c "from PIL import Image; Image.open('$U/4fec6096-image.png').convert('RGB').save('img/bg/town.webp', quality=82, method=6)"
+python3 -I tools/bg.py $U/9baa6fd2-image.png gendai ikai makai
+python3 -I tools/bg.py $U/e62a7d47-image.png shinkai tajigen summon
+python3 -I tools/bg.py $U/f4f7f07c-image.png title inn library

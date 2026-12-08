@@ -1,4 +1,4 @@
-// 背景とアイコンの絵（コードで描く。町は img/bg/town.webp）
+// アイコン（コードで描く）と背景の表示
 (function (g) {
 const A = g.A;
 const N = '#1b1a3a';
@@ -15,29 +15,6 @@ const IC = {
 };
 A.ic = n => `<svg class="ic" viewBox="0 0 24 24" stroke="${N}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${IC[n]}</svg>`;
 
-// 場面の背景。w390×h600 を画面に合わせて切り抜く
-const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const sky = (a, b, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".75" stop-color="${b}"/></linearGradient></defs><rect width="390" height="600" fill="url(#${id})"/>`;
-const many = (n, seed, fn) => { const r = rnd(seed); let s = ''; for (let i = 0; i < n; i++) s += fn(r, i); return s; };
-const hill = (y, c) => `<path d="M0 ${y}Q100 ${y - 44} 200 ${y}T390 ${y - 8}V600H0Z" fill="${c}"/>`;
-const cloud = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 20q2-16 18-13Q26-8 44 2q18-6 22 10 14 0 12 12H4Q-4 24 0 20Z" fill="#fff" opacity=".85"/>`;
-const ground = (y, c1, c2) => `${hill(y, c1)}<path d="M0 ${y + 60}Q200 ${y + 24} 390 ${y + 60}V600H0Z" fill="${c2}"/>`;
-const SCENE = {
-  gendai: () => sky('#5fb4f2', '#e4f6ff', 'g-gendai') + cloud(40, 60, 1) + cloud(260, 110, .8)
-    + many(11, 3, (r, i) => { const x = i * 38 - 6, h = 90 + r() * 150; let s = `<rect x="${x}" y="${330 - h}" width="34" height="${h}" fill="${['#8fa6c8', '#a9bcd8', '#7f93b8'][i % 3]}"/>`; for (let y = 340 - h; y < 316; y += 18) s += `<path d="M${x + 6} ${y}h8v9h-8ZM${x + 20} ${y}h8v9h-8Z" fill="#e9f4ff"/>`; return s; })
-    + `<path d="M40 330V120M350 330V140M40 140Q200 190 350 160" fill="none" stroke="#4a4f6a" stroke-width="5"/>` + ground(330, '#9aa3b5', '#b9bfcc') + `<path d="M0 450h390" stroke="#fff" stroke-width="6" stroke-dasharray="30 24"/>`,
-  ikai: () => sky('#4a2f86', '#f2a8c8', 'g-ikai') + many(26, 5, r => `<path d="M${r() * 390} ${r() * 260}l14 4-4 18-14-4Z" fill="#fff" opacity="${.35 + r() * .5}"/>`)
-    + `<g fill="none" stroke="#b8374a" stroke-width="10"><path d="M60 330V190M130 330V190M40 200h110M48 224h94"/><path d="M270 80v110M330 80v110M250 180h100M258 158h84" opacity=".7"/></g>` + ground(330, '#6a5c9e', '#7d6fb0'),
-  makai: () => sky('#1c0b26', '#a32638', 'g-makai') + `<circle cx="300" cy="90" r="48" fill="#ffb199"/>` + many(12, 9, (r, i) => `<path d="M${i * 36 - 20} 340L${i * 36 + 5 + r() * 14} ${130 + r() * 130}L${i * 36 + 40} 340Z" fill="#3a1630"/>`) + ground(330, '#51203a', '#6b2b3e')
-    + many(18, 2, r => `<path d="M${r() * 390} ${350 + r() * 230}l16 6-9 3 12 9" fill="none" stroke="#ff6a4d" stroke-width="2.5"/>`),
-  shinkai: () => sky('#9fc4f5', '#fff6dc', 'g-shinkai') + `<g fill="none" stroke="#e5bd55" stroke-width="5"><circle cx="195" cy="150" r="100"/><circle cx="195" cy="150" r="72" opacity=".6"/></g>`
-    + [30, 90, 300, 360].map((x, i) => `<rect x="${x - 17}" y="${110 + i % 2 * 50}" width="34" height="230" fill="#f4f1ea" stroke="#b9ae92" stroke-width="3"/><rect x="${x - 25}" y="${100 + i % 2 * 50}" width="50" height="16" fill="#e5bd55"/>`).join('') + ground(330, '#ddd6c4', '#efe9da'),
-  tajigen: () => sky('#080a24', '#4b2a7a', 'g-tajigen') + many(90, 13, r => `<circle cx="${r() * 390}" cy="${r() * 420}" r="${r() * 1.8 + .4}" fill="#fff"/>`)
-    + `<circle cx="90" cy="110" r="42" fill="#7b63d9"/><ellipse cx="90" cy="110" rx="72" ry="15" fill="none" stroke="#f0c75e" stroke-width="5"/><circle cx="320" cy="210" r="22" fill="#3fb6c9"/>`
-    + many(14, 4, r => `<path d="M${r() * 390} ${120 + r() * 200}l22 5-6 28-22-5Z" fill="#f3ecff" opacity=".7"/>`) + ground(340, '#2b2358', '#3a2f6e'),
-  summon: () => sky('#14102e', '#5a2f78', 'g-summon') + many(70, 21, r => `<circle cx="${r() * 390}" cy="${r() * 600}" r="${r() * 2 + .5}" fill="#ffe9a8" opacity="${r()}"/>`)
-    + `<g fill="none" stroke="#f0c75e" opacity=".45" stroke-width="3"><circle cx="195" cy="220" r="170"/><circle cx="195" cy="220" r="140" stroke-dasharray="14 8"/><path d="M195 50 342 305H48ZM195 390 48 135h294Z"/></g>`,
-};
-const cache = {};
-A.scene = k => cache[k] || (cache[k] = `<div class="bg"><svg viewBox="0 0 390 600" preserveAspectRatio="xMidYMid slice">${SCENE[k]()}</svg></div>`);
+// 場面の背景（img/bg/ の絵）
+A.scene = k => `<div class="bg sc-${k}"><img src="img/bg/${k}.webp" alt="" draggable="false"></div>`;
 })(window);
