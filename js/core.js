@@ -1,0 +1,299 @@
+// 画面を持たない計算部分（テストできるように分けている）
+(function (g) {
+const D = g.D || require('./data.js');
+const K = {};
+const KEY = 'sekai-kaikou-save', BAK = KEY + '-bak';
+const MAX = 1e300;
+K.num = (v, d = 0) => (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.min(v, MAX) : d;
+
+K.fmt = n => {
+  n = K.num(n);
+  if (n < 10000) return Math.floor(n).toLocaleString('en-US');
+  const U = ['', '万', '億', '兆', '京', '垓', '秭', '穣', '溝', '澗', '正', '載', '極'];
+  const i = Math.floor(Math.log10(n) / 4);
+  if (i >= U.length) return n.toExponential(2);
+  const v = n / Math.pow(10, i * 4);
+  return (v >= 1000 ? Math.floor(v) : v >= 100 ? Math.floor(v * 10) / 10 : Math.floor(v * 100) / 100) + U[i];
+};
+
+K.newState = now => ({
+  v: 1, hero: null, ink: 200, paper: 0, shiori: 1000,
+  chars: { natsuki: c0(), poston: c0(), pukari: c0() },
+  party: ['poston', null, 'natsuki', 'pukari', null],
+  cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1,
+  last: now, bank: 0, seen: {}, taps: 0, pulls: 0,
+});
+function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1 }; }
+
+// ---- 強さ ----
+K.EVO_MULT = [1, 20, 600];
+K.LV_CAP = [30, 80, 150];
+K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => s.cleared >= h.at ? i : r, 0);
+K.stats = (s, id) => {
+  const c = D.charById(id), o = s.chars[id], role = D.ROLES[c.role];
+  const lv = o.lv - 1;
+  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * (1 + 0.25 * o.lb);
+  let atk = m * role.atk, hp = m * role.hp * 9;
+  if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
+  return { atk, hp };
+};
+K.bonds = ids => D.BONDS.filter(b => b.need.every(n => ids.includes(n)));
+K.partyMods = s => {
+  const ids = s.party.filter(Boolean);
+  let atk = 0, hp = 0; const list = [];
+  K.bonds(ids).forEach(b => { atk += b.atk; hp += b.hp; list.push(b.name); });
+  const count = {};
+  ids.forEach(i => { const a = D.charById(i).attr; count[a] = (count[a] || 0) + 1; });
+  for (const a in count) if (count[a] >= 3) { atk += 0.25; list.push(D.ATTRS[a].name + 'ぞろい'); }
+  if (Object.keys(count).length === 5) { atk += 0.2; hp += 0.2; list.push('五色そろい'); }
+  const hero = D.HERO_RANKS[K.heroRank(s)].mult * (1 + 0.03 * s.cleared);
+  return { atk: (1 + atk) * hero, hp: (1 + hp) * hero, list };
+};
+K.charPower = (s, id) => { const t = K.stats(s, id); return t.atk * 6 + t.hp; };
+K.power = s => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce((a, id) => { const t = K.stats(s, id); return a + t.atk * m.atk * 6 + t.hp * m.hp; }, 0); };
+K.formName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.stage === 2 && o.br === 1 ? D.BRANCH[id][0] : c.forms[o.stage]; };
+K.ultName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.stage === 2 && o.br === 1 ? D.BRANCH[id][1] : c.ultNames[o.stage]; };
+
+// ---- 育成 ----
+K.lvCost = (lv) => Math.floor(20 * Math.pow(1.075, lv - 1) * (1 + lv * 0.1));
+K.levelUp = (s, id, times) => {
+  const o = s.chars[id]; let n = 0;
+  while (n < times && o.lv < K.LV_CAP[o.stage]) {
+    const c = K.lvCost(o.lv); if (s.ink < c) break;
+    s.ink -= c; o.lv++; n++;
+  }
+  return n;
+};
+K.evoCost = (s, id) => { const o = s.chars[id], r = D.charById(id).rarity; return o.stage === 0 ? 60 * r : 600 * r; };
+K.canEvolve = (s, id) => { const o = s.chars[id]; return o.stage < 2 && o.lv >= K.LV_CAP[o.stage] && s.paper >= K.evoCost(s, id); };
+K.evolve = (s, id, br) => {
+  if (!K.canEvolve(s, id)) return false;
+  s.paper -= K.evoCost(s, id); const o = s.chars[id]; o.stage++;
+  if (o.stage === 2) o.br = (br === 1 && D.BRANCH[id]) ? 1 : 0;
+  s.seen[id + '_' + o.stage + (o.br ? 'b' : '')] = 1;
+  return true;
+};
+K.ultCost = lv => Math.floor(30 * lv * lv);
+K.ultUp = (s, id) => { const o = s.chars[id]; if (o.ult >= 10 || s.paper < K.ultCost(o.ult)) return false; s.paper -= K.ultCost(o.ult); o.ult++; return true; };
+// 育成をまとめて：編成中の中でいちばん安いレベルから順に上げる
+K.trainAll = s => {
+  let n = 0;
+  for (let guard = 0; guard < 2000; guard++) {
+    const list = s.party.filter(id => id && s.chars[id].lv < K.LV_CAP[s.chars[id].stage]).sort((a, b) => s.chars[a].lv - s.chars[b].lv);
+    if (!list.length || !K.levelUp(s, list[0], 1)) break;
+    n++;
+  }
+  return n;
+};
+K.autoParty = s => {
+  const own = Object.keys(s.chars).sort((a, b) => K.charPower(s, b) - K.charPower(s, a));
+  const pick = [];
+  const take = f => { const x = own.find(i => !pick.includes(i) && f(D.charById(i))); if (x) pick.push(x); return x; };
+  take(c => c.role === 'def'); take(c => c.role === 'heal');
+  while (pick.length < 5 && take(() => true));
+  const front = pick.filter(i => D.charById(i).role === 'def');
+  const rest = pick.filter(i => !front.includes(i));
+  while (front.length < 2 && rest.length) front.push(rest.shift());
+  const all = front.concat(rest);
+  s.party = [0, 1, 2, 3, 4].map(i => all[i] || null);
+};
+
+// ---- 召喚 ----
+K.PULL_COST = 100; K.PITY = 60;
+K.banners = now => {
+  const stars = D.CHARS.filter(c => c.rarity === 3);
+  const pick = stars[Math.floor(now / 6048e5) % stars.length];
+  return [{ id: 'normal', name: '通常召喚' }, { id: 'pickup', name: '今週の注目：' + pick.name, pick: pick.id }]
+    .concat(Object.keys(D.ATTRS).map(a => ({ id: a, name: D.ATTRS[a].name + 'の召喚', attr: a })));
+};
+K.pull = (s, banner, n, rnd = Math.random) => {
+  const cost = K.PULL_COST * n; if (s.shiori < cost) return null;
+  s.shiori -= cost; const out = [];
+  for (let i = 0; i < n; i++) {
+    s.pity++; s.pulls++;
+    const x = rnd();
+    let r = x < 0.03 ? 3 : x < 0.2 ? 2 : 1;
+    if (s.pity >= K.PITY) r = 3;
+    if (n >= 10 && i === n - 1 && r === 1 && out.every(o => o.rarity === 1)) r = 2;
+    let pool = D.CHARS.filter(c => c.rarity === r && (!banner.attr || c.attr === banner.attr));
+    if (!pool.length) pool = D.CHARS.filter(c => c.rarity === r);
+    let c = pool[Math.floor(rnd() * pool.length)];
+    if (r === 3) { s.pity = 0; if (banner.pick && rnd() < 0.5) c = D.charById(banner.pick); }
+    const isNew = !s.chars[c.id]; let bonus = 0;
+    if (isNew) s.chars[c.id] = c0();
+    else if (s.chars[c.id].lb < 5) s.chars[c.id].lb++;
+    else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
+    out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
+  }
+  return out;
+};
+
+// ---- ステージ ----
+K.MAX_STAGE = D.CHAPTERS.length * D.STAGES_PER_CHAPTER;
+K.stageInfo = n => {
+  const ci = Math.min(D.CHAPTERS.length - 1, Math.floor((n - 1) / D.STAGES_PER_CHAPTER));
+  const ch = D.CHAPTERS[ci], no = (n - 1) % D.STAGES_PER_CHAPTER + 1;
+  const boss = no % 5 === 0;
+  const traitList = Object.keys(D.TRAITS);
+  const traits = [];
+  const open = D.REWRITES.filter(r => r.unlock <= n - 1).map(r => r.id);
+  if (n >= 2) traits.push(open[(n * 7) % open.length]);
+  if (boss && n >= 10) traits.push(traitList[(traitList.indexOf(traits[0]) + 1 + n % 3) % 4]);
+  return { n, ci, ch, no, boss, traits: [...new Set(traits)], label: ch.name + ' ' + no };
+};
+K.enemyScale = n => 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
+K.reward = n => ({ ink: Math.floor(60 * Math.pow(1.17, n - 1) * (1 + n * 0.15)), paper: Math.floor(8 + n * n * 0.9) });
+K.idleRate = s => { // 1秒あたり
+  const n = Math.max(1, s.cleared); const r = K.reward(n);
+  return { ink: r.ink / 45, paper: r.paper / 150 };
+};
+K.IDLE_CAP = 8 * 3600;
+K.accrue = (s, now) => {
+  const dt = Math.max(0, Math.min(K.IDLE_CAP, (now - s.last) / 1000));
+  s.bank = Math.min(K.IDLE_CAP, s.bank + dt); s.last = now;
+};
+K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.bank), paper: Math.floor(r.paper * s.bank) }; };
+K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.bank = 0; return l; };
+K.tap = s => { s.taps++; const v = Math.max(1, Math.floor(K.idleRate(s).ink * 1.5)); s.ink = K.num(s.ink + v); return v; };
+
+// ---- 戦闘 ----
+K.maxRewrites = s => K.heroRank(s) >= 2 ? 2 : 1;
+K.newBattle = (s, n, rnd = Math.random) => {
+  const info = K.stageInfo(n), mods = K.partyMods(s);
+  const rw = s.rewrites.slice(0, K.maxRewrites(s));
+  const units = [];
+  s.party.forEach((id, slot) => {
+    if (!id) return;
+    const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
+    units.push({ side: 0, slot, id, name: c.name, attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
+      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
+      cd: 0.4 + rnd() * 0.8, spd: c.role === 'atk' ? 1.1 : 1.35, gauge: 0 });
+  });
+  const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd };
+  spawn(b);
+  return b;
+};
+function spawn(b) {
+  b.wave++;
+  const n = b.n, sc = K.enemyScale(n), info = b.info;
+  const isBoss = info.boss && b.wave === b.waves;
+  const count = isBoss ? 1 : Math.min(6, 2 + b.wave + (n > 5 ? 1 : 0));
+  b.enemies = [];
+  for (let i = 0; i < count; i++) {
+    const e = isBoss ? info.ch.boss : info.ch.enemies[(n + i + b.wave) % info.ch.enemies.length];
+    let hp = sc * (isBoss ? 70 : 20 / Math.sqrt(count / 3)), atk = sc * (isBoss ? 2.2 : 0.75 * 3 / count), cd = isBoss ? 1.6 : 2.2, taken = 1;
+    const tr = info.traits, has = k => tr.includes(k), edit = k => b.rw.includes(k);
+    if (has('hard')) taken *= 0.5; if (edit('hard')) taken *= has('hard') ? 2.4 : 1.15;
+    if (has('fast')) cd *= 0.55; if (edit('fast')) cd *= has('fast') ? 2.1 : 1.15;
+    if (has('big')) hp *= 2; if (edit('big')) hp *= has('big') ? 0.45 : 0.9;
+    if (has('sharp')) atk *= 1.9; if (edit('sharp')) atk *= has('sharp') ? 0.45 : 0.9;
+    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken });
+  }
+}
+K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
+K.tapBattle = b => { b.units.forEach(u => { if (u.hp > 0) u.gauge = Math.min(100, u.gauge + 2.5); }); };
+const alive = l => l.filter(x => x.hp > 0);
+function hit(b, a, d, mult, ev, ult) {
+  const aff = K.affinity(a, d);
+  const crit = b.rnd() < (a.side === 0 ? 0.15 : 0.05);
+  let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
+  if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1);
+  else v *= b.guard > 0 ? 0.45 : 1;
+  d.hp -= v;
+  ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult });
+}
+function target(b, side) {
+  if (side === 0) { const l = alive(b.enemies); return l[Math.floor(b.rnd() * l.length)]; }
+  const l = alive(b.units), front = l.filter(u => u.slot < 2);
+  const pool = front.length && b.rnd() < 0.8 ? front : l;
+  return pool[Math.floor(b.rnd() * pool.length)];
+}
+function useUlt(b, u, ev) {
+  u.gauge = 0; const p = 1 + (u.ultLv - 1) * 0.12 + u.stage * 0.25;
+  ev.push({ type: 'ult', from: u, name: u.ultName });
+  if (u.ult === 'burst') { const l = alive(b.enemies).sort((x, y) => y.hp - x.hp); if (l[0]) hit(b, u, l[0], 9 * p, ev, true); }
+  if (u.ult === 'nova') alive(b.enemies).forEach(e => hit(b, u, e, 3.6 * p, ev, true));
+  if (u.ult === 'heal') alive(b.units).forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 7 * p); a.hp += v; ev.push({ type: 'heal', to: a, v }); });
+  if (u.ult === 'guard') { b.guard = 4 + p; alive(b.units).forEach(a => { a.hp = Math.min(a.max, a.hp + a.max * 0.08); }); alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
+  if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
+}
+K.step = (b, dt) => {
+  const ev = [];
+  if (b.over) return ev;
+  b.t += dt; b.guard -= dt; b.rally -= dt;
+  for (const u of b.units) {
+    if (u.hp <= 0) continue;
+    u.gauge = Math.min(100, u.gauge + dt * 9);
+    u.cd -= dt;
+    if (!alive(b.enemies).length) break;
+    if (u.gauge >= 100) useUlt(b, u, ev);
+    else if (u.cd <= 0) {
+      u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6);
+      if (u.role === 'heal') {
+        const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
+        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2); low.hp += v; ev.push({ type: 'heal', to: low, v }); continue; }
+      }
+      const t = target(b, 0); if (t) hit(b, u, t, 1, ev);
+    }
+  }
+  for (const e of b.enemies) {
+    if (e.hp <= 0) continue;
+    e.cd -= dt;
+    if (e.cd <= 0 && alive(b.units).length) { e.cd = e.spd; hit(b, e, target(b, 1), 1, ev); }
+  }
+  if (!alive(b.units).length) b.over = -1;
+  else if (!alive(b.enemies).length) {
+    if (b.wave >= b.waves) b.over = 1; else { spawn(b); ev.push({ type: 'wave' }); }
+  } else if (b.t > 90) b.over = -1;
+  if (b.over) ev.push({ type: 'end', win: b.over === 1 });
+  return ev;
+};
+K.finish = (s, b) => {
+  if (b.over !== 1) return null;
+  const first = b.n > s.cleared, r = K.reward(b.n);
+  const got = { ink: r.ink, paper: r.paper, shiori: 0, first };
+  if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? 500 : 80; }
+  s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
+  return got;
+};
+K.simulate = b => { let i = 0; while (!b.over && i++ < 3000) K.step(b, 0.1); return b.over === 1; };
+
+// ---- 保存 ----
+const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h; };
+K.encode = s => { const j = JSON.stringify(s); return JSON.stringify({ h: sum(j), d: j }); };
+K.sanitize = (raw, now) => {
+  const s = Object.assign(K.newState(now), raw);
+  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'taps', 'pulls'].forEach(k => s[k] = K.num(s[k]));
+  s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared));
+  const chars = {};
+  for (const id in s.chars) {
+    if (!D.charById(id)) continue; // 知らないキャラは読み飛ばす
+    const o = Object.assign(c0(), s.chars[id]);
+    o.stage = Math.min(2, Math.floor(K.num(o.stage))); o.lv = Math.max(1, Math.min(K.LV_CAP[o.stage], Math.floor(K.num(o.lv, 1))));
+    o.lb = Math.min(5, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(10, Math.floor(K.num(o.ult, 1))));
+    chars[id] = o;
+  }
+  s.chars = Object.keys(chars).length ? chars : K.newState(now).chars;
+  const used = new Set();
+  s.party = [0, 1, 2, 3, 4].map(i => { const id = (s.party || [])[i]; if (!id || !s.chars[id] || used.has(id)) return null; used.add(id); return id; });
+  if (!s.party.some(Boolean)) s.party[0] = Object.keys(s.chars)[0];
+  if (!(s.last > 0) || s.last > now) s.last = now;
+  s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));
+  return s;
+};
+K.decode = (text, now) => {
+  const o = JSON.parse(text);
+  if (sum(o.d) !== o.h) throw new Error('broken');
+  return K.sanitize(JSON.parse(o.d), now);
+};
+K.save = (s, st) => { try { const old = st.getItem(KEY); if (old) { try { K.decode(old, Date.now()); st.setItem(BAK, old); } catch (e) {} } st.setItem(KEY, K.encode(s)); return true; } catch (e) { return false; } };
+K.load = (st, now) => {
+  for (const k of [KEY, BAK]) { try { const t = st.getItem(k); if (t) return K.decode(t, now); } catch (e) {} }
+  return K.newState(now);
+};
+K.exportCode = s => btoa(unescape(encodeURIComponent(K.encode(s))));
+K.importCode = (code, now) => K.decode(decodeURIComponent(escape(atob(code.trim()))), now);
+
+g.K = K;
+if (typeof module !== 'undefined') module.exports = K;
+})(typeof window !== 'undefined' ? window : globalThis);

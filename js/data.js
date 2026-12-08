@@ -1,0 +1,124 @@
+// ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
+(function (g) {
+const D = {};
+D.VERSION = '0.1.0';
+D.ATTRS = {
+  beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
+  sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
+  sou:  { name: '蒼', color: '#3d8fe0', strong: ['beni'] },
+  kin:  { name: '金', color: '#e8b021', strong: ['shi'] },
+  shi:  { name: '紫', color: '#8b5bd1', strong: ['kin'] },
+};
+D.RACES = {
+  hito: { name: '人', strong: 'jutsu' }, kishi: { name: '騎士', strong: 'mamono' },
+  jutsu: { name: '術師', strong: 'kijin' }, yusha: { name: '勇者', strong: 'mazoku' },
+  mazoku: { name: '魔族', strong: 'kami' }, kami: { name: '神', strong: 'mamono' },
+  mamono: { name: '魔物', strong: 'hito' }, kijin: { name: '機人', strong: 'kishi' },
+};
+D.ROLES = {
+  atk: { name: '攻', atk: 1.3, hp: 0.8 }, def: { name: '守', atk: 0.7, hp: 1.7 },
+  heal: { name: '癒', atk: 0.7, hp: 1.1 }, sup: { name: '支', atk: 0.9, hp: 1.1 },
+};
+D.ULTS = {
+  burst: '敵1体に大ダメージ', nova: '敵全体にダメージ', heal: '味方全体を回復',
+  guard: '味方全体の被害を減らす', rally: '味方全体の攻撃を上げる',
+};
+D.RARITY = { 1: { base: 10 }, 2: { base: 12 }, 3: { base: 15 } };
+// [id, 名前, ★, 属性, 種族, 役割, 必殺の型, 進化名3つ, 必殺名3つ, 見た目の型]
+const C = [
+['leo','レオ',3,'beni','yusha','atk','burst',['ヒーロー志望の少年','聖剣の勇者','暁の英雄王'],['段ボール斬り','聖剣一閃','暁天・王道斬'],'human'],
+['gaou','ガオウ',2,'beni','kishi','def','guard',['工事の誘導員','赤鋼の騎士','城塞将軍'],['通行止め','赤鋼の大盾','不落の城塞'],'human'],
+['ririka','リリカ',2,'beni','mazoku','atk','nova',['家出した魔王の娘','小悪魔姫','紅蓮の女王'],['かんしゃく玉','小悪魔の舞','紅蓮の戴冠'],'human'],
+['poston','ポストン',1,'beni','mamono','def','guard',['歩くポスト','配達獣','要塞ポスト'],['かたい口','速達ガード','要塞投函'],'box'],
+['harimaru','ハリマル',1,'beni','mamono','atk','nova',['ハリネズミ','針玉の闘士','流星針獣'],['ちくちく','針玉乱舞','流星の雨'],'beast'],
+['natsuki','ナツキ',1,'beni','hito','sup','rally',['応援団の少女','熱唱の歌い手','戦場の歌姫'],['フレー！','熱唱ライブ','凱歌'],'human'],
+['mio','ミオ',3,'sou','kami','heal','heal',['傘の迷子','雨の使い','大海の女神'],['あまやどり','恵みの雨','大海の抱擁'],'human'],
+['chloe','クロエ',2,'sou','jutsu','sup','rally',['図書委員','時詠みの術師','時の大賢者'],['返却期限','時詠み','刻の書架'],'human'],
+['aegis','アイギス',2,'sou','kijin','def','guard',['警備ロボ','蒼盾の機兵','衛星要塞'],['警戒モード','蒼盾展開','軌道防壁'],'robot'],
+['pukari','ぷかり',1,'sou','mamono','heal','heal',['空飛ぶクラゲ','月夜クラゲ','星海クラゲ'],['ぷかぷか','月の雫','星海の揺りかご'],'jelly'],
+['penta','ペンタ',1,'sou','mamono','atk','burst',['マフラーペンギン','波乗り剣士','大海の将'],['すべりアタック','波乗り斬り','大海嘯'],'beast'],
+['souta','ソウタ',1,'sou','hito','atk','burst',['水泳部員','潮の槍使い','海流の槍聖'],['ターンキック','潮突き','海流貫'],'human'],
+['moko','モコ',3,'sui','mamono','def','guard',['眠たい子羊','雲の大羊','世界を夢見る獣'],['おひるね','雲のふとん','夢見る大地'],'beast'],
+['hisui','ヒスイ',2,'sui','kishi','atk','burst',['弓道部員','風の弓騎士','森羅の射手'],['会心の射','疾風の矢','森羅万矢'],'human'],
+['tome','トメ',2,'sui','jutsu','heal','heal',['駄菓子屋のおばあちゃん','薬草の魔女','若返りの大魔女'],['飴ちゃん','秘伝の薬湯','常若の秘薬'],'human'],
+['sasamaru','ササ丸',1,'sui','mamono','def','guard',['子パンダ','拳法パンダ','仙獣'],['ごろん','鉄壁の構え','仙気の守り'],'beast'],
+['mogu','モグ',1,'sui','mamono','atk','nova',['モグラ','ドリル職人','地核の掘削王'],['ほりほり','ドリル突撃','地核震撃'],'beast'],
+['kamere','カメレ',1,'sui','mamono','sup','rally',['カメレオン','忍びトカゲ','虹の幻竜'],['いろがえ','忍法・影分身','虹幻の舞'],'beast'],
+['fuku','フク',3,'kin','kami','sup','rally',['まんまる福の神','招福神','天秤の神'],['にこにこ','招福の鈴','天秤の裁き'],'human'],
+['zero','ゼロ',3,'kin','kijin','atk','nova',['箱型おもちゃロボ','白金の機士','星間決戦機'],['ぜんまいパンチ','白金光刃','星間主砲'],'robot'],
+['seira','セイラ',2,'kin','yusha','heal','heal',['看護学生','癒しの剣士','暁の聖女'],['応急手当','癒しの剣舞','暁の祝福'],'human'],
+['kotaro','コタロウ',2,'kin','kishi','def','guard',['柴犬の見習い','柴犬騎士','黄金の守護獣'],['おすわり','忠義の盾','黄金の咆哮'],'beast'],
+['maneki','マネキ',1,'kin','mamono','sup','rally',['招き猫','商売猫又','大判の化け猫'],['まねき手','商売繁盛','大判振る舞い'],'beast'],
+['ken','ケン',1,'kin','hito','atk','burst',['自転車配達員','疾風の走者','光速の運び屋'],['立ちこぎ','疾風蹴り','光速便'],'human'],
+['noir','ノワール',3,'shi','mazoku','atk','nova',['黒猫','夜の魔侯','終焉の魔王'],['ねこパンチ','夜会の宴','終焉の月'],'cat'],
+['yoru','ヨル',2,'shi','jutsu','sup','rally',['見習い占い師','星詠みの魔女','運命の紡ぎ手'],['今日の運勢','星詠み','運命改紡'],'human'],
+['guren','グレン',2,'shi','mazoku','def','guard',['無口な用心棒','角鎧の鬼','冥府の門番'],['にらみ','鬼の仁王立ち','冥府の門'],'human'],
+['batton','バットン',1,'shi','mamono','atk','burst',['傘コウモリ','夜会の紳士','月蝕の伯爵'],['かぷり','紳士の一撃','月蝕'],'bat'],
+['nui','ヌイ',1,'shi','mamono','def','guard',['破れたぬいぐるみ','継ぎはぎ巨兵','思い出の守り神'],['ぎゅっ','継ぎはぎの壁','思い出の灯台'],'beast'],
+['takosumi','タコスミ',1,'shi','mamono','sup','rally',['子ダコ','墨絵師','深淵の画伯'],['すみはき','墨絵の加勢','深淵大壁画'],'jelly'],
+];
+D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
+// ★3の最終進化の分岐B（分岐Aは forms[2]）
+D.BRANCH = {
+  leo: ['紅蓮の覇剣王', '覇王双牙'], mio: ['嵐の戦神', '神嵐の槍'], moko: ['悪夢の角獣', '悪夢の突進'],
+  fuku: ['豊穣の大神', '五穀豊穣'], zero: ['守護天機', '天機の輪'], noir: ['夜明けの黒王', '夜明けの誓剣'],
+};
+D.BONDS = [
+  { name: '勇者と魔王', need: ['leo', 'noir'], atk: 0.3, hp: 0 },
+  { name: '雨とひつじ雲', need: ['mio', 'moko'], atk: 0, hp: 0.3 },
+  { name: '郵便屋さん', need: ['poston', 'ken'], atk: 0.25, hp: 0.15 },
+  { name: 'ぷかぷか海中隊', need: ['pukari', 'takosumi', 'penta'], atk: 0.3, hp: 0.3 },
+  { name: '放課後クラブ', need: ['natsuki', 'souta'], atk: 0.25, hp: 0.15 },
+  { name: 'もふもふ同盟', need: ['kotaro', 'maneki', 'sasamaru'], atk: 0.3, hp: 0.3 },
+  { name: '夜の茶会', need: ['yoru', 'batton'], atk: 0.25, hp: 0.15 },
+];
+// 改稿：敵の性質を書き換える。unlock は必要なクリア数
+D.TRAITS = { hard: '硬い', fast: '速い', big: '大きい', sharp: '鋭い' };
+D.REWRITES = [
+  { id: 'fast', from: '速い', to: '遅い', unlock: 0, desc: '敵の攻撃が遅くなる' },
+  { id: 'hard', from: '硬い', to: '脆い', unlock: 3, desc: '敵が受ける傷が増える' },
+  { id: 'big', from: '大きい', to: '小さい', unlock: 7, desc: '敵の体力が減る' },
+  { id: 'sharp', from: '鋭い', to: '鈍い', unlock: 12, desc: '敵の攻撃力が下がる' },
+];
+D.HERO_RANKS = [
+  { name: '一文字', at: 0, mult: 1, note: '敵の性質を1つ書き換える' },
+  { name: '数値', at: 10, mult: 1.5, note: '味方の攻撃と体力が1.5倍' },
+  { name: '性質', at: 20, mult: 2.5, note: '改稿を2つ同時に使える' },
+  { name: '法則', at: 30, mult: 5, note: '味方の攻撃と体力が5倍' },
+  { name: '世界', at: 45, mult: 12, note: '味方の攻撃と体力が12倍' },
+];
+// 章。enemies: [名前, 属性, 種族, 見た目]
+D.CHAPTERS = [
+  { id: 'gendai', name: '現代', sky: ['#9ed8ff', '#e9f7ff'], ground: '#8fcf7a',
+    intro: ['駅前の看板の文字が、虫のように動いた。', '見えているのは、あなただけ。一文字なら、書き換えられる。', '電柱には、名前の欄が空白の「尋ね人」の貼り紙。'],
+    outro: '貼り紙の写真の人を、誰も知らないという。……母親さえも。',
+    enemies: [['誤植の自販機','beni','kijin','box'],['曲がった標識','kin','kijin','box'],['インク傘','sou','mamono','jelly'],['紙くず犬','sui','mamono','beast'],['割れ画面虫','shi','mamono','bat']],
+    boss: ['看板の主','kin','kijin','robot'] },
+  { id: 'ikai', name: '異界', sky: ['#c9a9f0', '#ffe3f0'], ground: '#8aa0c8',
+    intro: ['鳥居の向こうは、書きかけのまま放り出された街だった。', '白く塗られた人影が、誰かの名前を探している。'],
+    outro: '司書は言った。「消したのではない。最初から居なかったことにしたのだ」',
+    enemies: [['逆さ鳥居','beni','kijin','box'],['頁の蛾','sui','mamono','bat'],['インク沼の手','shi','mamono','jelly'],['歪み時計','kin','kijin','robot'],['白塗りの影','sou','hito','human']],
+    boss: ['空白の司書','shi','jutsu','human'] },
+  { id: 'makai', name: '魔界', sky: ['#5a2d4f', '#e0705a'], ground: '#6b4050',
+    intro: ['赤インクの雨が降る。ここでは間違いは「処分」される。', '魔族たちもまた、消される側だった。'],
+    outro: '校正の魔将の手帳に、あなたの名前があった。日付は、明日。',
+    enemies: [['赤字の兵','beni','mazoku','human'],['削除の蝙蝠','shi','mazoku','bat'],['訂正鬼','sui','mazoku','human'],['溶けた原稿','sou','mamono','jelly']],
+    boss: ['校正の魔将','beni','mazoku','human'] },
+  { id: 'shinkai', name: '神界', sky: ['#ffe9a8', '#fffaf0'], ground: '#d9d2b8',
+    intro: ['白く、静かで、誤りが一つもない場所。', '神は微笑む。「悲しい頁は、無いほうがいい」'],
+    outro: '消された人々は、白紙の裏側にまだ残っている。',
+    enemies: [['白の番兵','kin','kami','human'],['消し跡','sou','kami','jelly'],['整列する輪','sui','kijin','robot'],['清書の使い','shi','kami','bat']],
+    boss: ['白消しの神','kin','kami','human'] },
+  { id: 'tajigen', name: '多次元', sky: ['#0d1030', '#3b2c6b'], ground: '#2a2450',
+    intro: ['無数の「別の版」が星のように浮かんでいる。', 'そのうちの一つで、あなたは消されていた。'],
+    outro: 'つづきは、まだ白紙。次の改訂で書き足される。',
+    enemies: [['下書きの影','shi','hito','human'],['星喰い虫','sou','mamono','bat'],['万年筆の兵','kin','kijin','robot'],['別版の獣','beni','mamono','beast'],['綴じ紐の蛇','sui','mamono','jelly']],
+    boss: ['白紙の化身','sou','kami','human'] },
+];
+D.STAGES_PER_CHAPTER = 10;
+// 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
+D.IMAGES = ['leo_0', 'leo_1', 'leo_2', 'leo_2b'];
+D.charById = id => D.CHARS.find(c => c.id === id);
+g.D = D;
+if (typeof module !== 'undefined') module.exports = D;
+})(typeof window !== 'undefined' ? window : globalThis);
