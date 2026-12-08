@@ -34,6 +34,8 @@ cut $A/r1_hanabi_mizuki.webp 3 2 $(three hanabi) $(three mizuki)
 cut $A/24.webp 3 2 haneto_0 haneto_1 - $(three mikoto) --erase=231,118,309,205 --erase=221,574,293,657
 cut $A/r6_riko_haneto.webp 2 1 - haneto_2
 cut $B/a01.webp 3 2 - - - $(three chun)
+# ジハンは白い枠が抜けないよう --auto なし
+python3 -I tools/slice.py $B/r8_jihan.webp 3 1 $(three jihan)
 i=2
 for pair in "kinosuke ganta" "pump nyoro" "ringon swan" "cube stella" "keshibo orizuru" "buta tipo" "jiri kururu" "miu puku" "baku tsumiki" "vanilla okoji" "meer dogu" "hanko arai" "enpi chikyu" "kamono wata"; do
   set -- $pair

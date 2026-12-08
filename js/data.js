@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.10.0';
+D.VERSION = '0.10.1';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -108,6 +108,7 @@ const C = [
 ['saisuke','サイ助',1,'shi','mamono','def','guard',['子サイ','角の突撃兵','黒鉄角の守将'],['どすん','角の突撃','黒鉄の守り'],'beast'],
 ['haneto','ハネト',1,'sui','mamono','atk','burst',['子ウサギ','蹴り技ウサギ','月跳びの武闘獣'],['ぴょこ','回し蹴り','月跳び蹴り'],'beast'],
 ['mikoto','ミコト',1,'shi','hito','heal','heal',['巫女見習い','舞う巫女','大祓の巫女'],['さっさっ','神楽舞','大祓'],'human'],
+['jihan','ジハン',1,'sui','mamono','heal','heal',['缶の子','缶お手玉','缶の滝の主'],['ころん','缶シャワー','あふれる滝'],'box'],
 ['chun','チュン',1,'kin','mamono','atk','nova',['子スズメ','どんぐり斥候','千羽の頭領'],['ちゅん','空の偵察','千羽の舞'],'beast'],
 ['kinosuke','キノ助',1,'beni','mamono','heal','heal',['芽出しキノコ','胞子の薬売り','大胞子の長老'],['ぽこ','胞子の薬','長老の胞子雲'],'beast'],
 ['ganta','ガンタ',1,'sui','mamono','def','guard',['小石の子','岩拳の力士','浮遊岩の巨兵'],['ごつん','岩の張り手','浮き岩の輪'],'beast'],
@@ -167,7 +168,7 @@ D.STYLE = {
   manmo: ['charge','fist','charge'], goma: ['charge','shard','light'], oasi: ['water','potion','water'],
   koro: ['charge','charge','spike'], hatomaru: ['charge','slash','feather'], kogane: ['charge','shield','shard'],
   ruby: ['sound','sound','feather'], saisuke: ['charge','charge','spike'], haneto: ['charge','fist','fist'],
-  mikoto: ['leaf','paper','light'], chun: ['charge','feather','feather'], kinosuke: ['ball','potion','bubble'],
+  mikoto: ['leaf','paper','light'], jihan: ['ball','ball','water'], chun: ['charge','feather','feather'], kinosuke: ['ball','potion','bubble'],
   ganta: ['charge','fist','piece'], pump: ['ball','vine','vine'], nyoro: ['claw','feather','petal'],
   ringon: ['bell','smash','bell'], swan: ['charge','feather','water'], cube: ['charge','piece','piece'],
   stella: ['charge','shuriken','star'], keshibo: ['charge','fist','smash'], orizuru: ['paper','slash','shard'],
@@ -412,7 +413,7 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat(['kotoha', 'mitsuru', 'genji', 'todoro', 'ruru', 'rose', 'chris', 'kero', 'mameru', 'horo'].flatMap(id => [id + '_0', id + '_1', id + '_2']), 'kotoha_2b', 'rose_2b')
   .concat(['mob6', 'mob7'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)), 'boss6_0', 'boss7_0')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
-D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
+D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'jihan', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
   ['tetsu', 'nagi', 'piera', 'hyoga', 'lyle', 'riko', 'kanade', 'hajime'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
 // 背景（img/bg/）
 D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa'];
