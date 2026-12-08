@@ -30,3 +30,4 @@ python3 -I tools/slice.py $U/7746c24f-image.png 1 1 boss3_0 --gap=535,74 --gap=4
 python3 -I tools/slice.py $U/8f23d049-image.png 2 2 boss2_0 boss2_1 boss2_2 -
 python3 -I tools/slice.py $U/f3e45934-image.png 3 2 mob5_0 mob5_3 mob1_1 aegis_2 mob1_2 boss2_2 --gap=247,179 --gap=148,341 --gap=215,367 --gap=356,427 --gap=703,363 --gap=903,412 --gap=932,389 --gap=1300,376 --gap=1356,419 --gap=1262,162 --gap=1329,259 --gap=656,930 --gap=854,929 --gap=1199,804 --gap=1304,907
 python3 -I tools/recolor.py img/c/aegis_2.webp
+python3 -I -c "from PIL import Image; Image.open('$U/4fec6096-image.png').convert('RGB').save('img/bg/town.webp', quality=82, method=6)"

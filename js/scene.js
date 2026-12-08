@@ -1,4 +1,4 @@
-// 背景・建物・アイコンの絵（すべてコードで描く）
+// 背景とアイコンの絵（コードで描く。町は img/bg/town.webp）
 (function (g) {
 const A = g.A;
 const N = '#1b1a3a';
@@ -15,18 +15,6 @@ const IC = {
 };
 A.ic = n => `<svg class="ic" viewBox="0 0 24 24" stroke="${N}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${IC[n]}</svg>`;
 
-// 町の建物
-const wrap = b => `<svg viewBox="0 0 100 92" stroke="${N}" stroke-width="2.4" stroke-linejoin="round"><ellipse cx="50" cy="84" rx="46" ry="7" fill="#0003" stroke="none"/>${b}</svg>`;
-const win = (x, y) => `<path d="M${x} ${y + 12}v-7q5-9 10 0v7Z" fill="#ffe58a"/>`;
-const BLD = {
-  tower: `<path d="M32 84V36h36v48Z" fill="#8f79d6"/><path d="M24 38 50 4l26 34Z" fill="#d5455a"/><circle cx="50" cy="50" r="9" fill="#9ff0ff"/><path d="M42 84V70q8-12 16 0v14Z" fill="#4a2d6e"/>${win(36, 54)}${win(54, 54)}<path d="M50 4V0" /><circle cx="50" cy="5" r="4" fill="#ffd964"/>`,
-  gate: `<path d="M10 84V30h18v54ZM72 84V30h18v54Z" fill="#b9b3a8"/><path d="M10 30v-8h5v5h4v-5h5v8ZM72 30v-8h5v5h4v-5h5v8Z" fill="#b9b3a8"/><path d="M28 84V46q22-24 44 0v38Z" fill="#2b2352"/><path d="M36 84V52q14-14 28 0v32Z" fill="#6ad0ff"/><path d="M42 70q8-14 16 0-8 8-16 0Z" fill="#fff" stroke="none"/><path d="M4 32h92" stroke-width="5"/><path d="M42 32h16v18l-8-6-8 6Z" fill="#d5455a"/>`,
-  inn: `<path d="M18 84V44h64v40Z" fill="#f4dfb2"/><path d="M8 48 50 14l42 34Z" fill="#c9553a"/><path d="M18 62h64M34 48v36M66 48v36" stroke="#8a5a2e"/><path d="M43 84V66q7-9 14 0v18Z" fill="#7a4a22"/>${win(21, 66)}${win(69, 66)}${win(45, 30)}<path d="M72 30V14h10v24" fill="#9c8f86"/>`,
-  library: `<path d="M14 84V40h72v44Z" fill="#cfe0f2"/><path d="M8 42 50 18l42 24Z" fill="#3c63b8"/><path d="M24 46v38M38 46v38M62 46v38M76 46v38" stroke="#fff" stroke-width="5"/><path d="M43 84V62h14v22Z" fill="#35406e"/><path d="M40 33q5-4 10 0 5-4 10 0v8q-5-3-10 1-5-4-10-1Z" fill="#fffdf4"/><path d="M6 84h88" stroke-width="5"/>`,
-  forge: `<path d="M16 84V46h68v38Z" fill="#a9968a"/><path d="M10 50 34 24h40l16 26Z" fill="#4f7f55"/><path d="M62 28V8h14v26" fill="#6d5f58"/><path d="M30 84V60q16-16 32 0v24Z" fill="#33223a"/><path d="M40 84q-4-12 6-20 0 8 6 10 4-4 2-8 10 8 4 18Z" fill="#ff9d3c"/><circle cx="74" cy="64" r="8" fill="#ffd964"/>`,
-};
-A.building = k => wrap(BLD[k]);
-
 // 場面の背景。w390×h600 を画面に合わせて切り抜く
 const rnd = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const sky = (a, b, id) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".75" stop-color="${b}"/></linearGradient></defs><rect width="390" height="600" fill="url(#${id})"/>`;
@@ -35,10 +23,6 @@ const hill = (y, c) => `<path d="M0 ${y}Q100 ${y - 44} 200 ${y}T390 ${y - 8}V600
 const cloud = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 20q2-16 18-13Q26-8 44 2q18-6 22 10 14 0 12 12H4Q-4 24 0 20Z" fill="#fff" opacity=".85"/>`;
 const ground = (y, c1, c2) => `${hill(y, c1)}<path d="M0 ${y + 60}Q200 ${y + 24} 390 ${y + 60}V600H0Z" fill="${c2}"/>`;
 const SCENE = {
-  town: () => sky('#4fa8ee', '#cdeeff', 'g-town') + cloud(20, 40, 1) + cloud(290, 24, .8) + hill(130, '#7cc0a0') + hill(170, '#6fbf5b')
-    + `<path d="M170 600Q150 470 190 400T195 170" fill="none" stroke="#e8cf9a" stroke-width="46" stroke-linecap="round"/><path d="M195 290Q120 270 60 230M195 290Q280 270 330 240M185 430Q110 440 60 470M190 430Q270 440 330 470" fill="none" stroke="#e8cf9a" stroke-width="28" stroke-linecap="round"/><ellipse cx="192" cy="330" rx="70" ry="38" fill="#efdcae"/>`
-    + many(34, 7, r => { const x = r() * 390, y = 190 + r() * 400; return Math.abs(x - 190) < 60 ? '' : `<circle cx="${x}" cy="${y}" r="${5 + r() * 7}" fill="#3f9a4c"/><circle cx="${x - 3}" cy="${y - 3}" r="3" fill="#74c462"/>`; })
-    + many(40, 11, r => `<circle cx="${r() * 390}" cy="${200 + r() * 400}" r="2.2" fill="${['#fff', '#ffe066', '#ff9ab0'][Math.floor(r() * 3)]}"/>`),
   gendai: () => sky('#5fb4f2', '#e4f6ff', 'g-gendai') + cloud(40, 60, 1) + cloud(260, 110, .8)
     + many(11, 3, (r, i) => { const x = i * 38 - 6, h = 90 + r() * 150; let s = `<rect x="${x}" y="${330 - h}" width="34" height="${h}" fill="${['#8fa6c8', '#a9bcd8', '#7f93b8'][i % 3]}"/>`; for (let y = 340 - h; y < 316; y += 18) s += `<path d="M${x + 6} ${y}h8v9h-8ZM${x + 20} ${y}h8v9h-8Z" fill="#e9f4ff"/>`; return s; })
     + `<path d="M40 330V120M350 330V140M40 140Q200 190 350 160" fill="none" stroke="#4a4f6a" stroke-width="5"/>` + ground(330, '#9aa3b5', '#b9bfcc') + `<path d="M0 450h390" stroke="#fff" stroke-width="6" stroke-dasharray="30 24"/>`,

@@ -27,4 +27,5 @@ const have = new Set(fs.readFileSync(__dirname + '/../fonts/chars.txt', 'utf8'))
 const used = ['data', 'core', 'art', 'scene', 'ui'].map(n => fs.readFileSync(__dirname + `/../js/${n}.js`, 'utf8')).join('');
 const lack = [...new Set([...used].filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c) && !have.has(c)))];
 assert.strictEqual(lack.join(''), '', 'フォントに無い字（tools/font.py）');
+assert(fs.existsSync(__dirname + '/../img/bg/town.webp'), '町の絵がない');
 console.log('ok');

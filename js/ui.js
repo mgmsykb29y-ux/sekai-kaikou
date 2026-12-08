@@ -47,23 +47,44 @@ function pop(parent, x, y, html, cls = '') {
 }
 
 // ---- ホーム（町） ----
+// 町の絵 img/bg/town.webp（1024×1536）の上の位置。建物は [左, 上, 幅, 高さ]
+const MAP = { w: 1024, h: 1536, need: 1330 };
+const PLACES = {
+  tower: [335, 45, 350, 435], inn: [10, 420, 380, 330], gate: [640, 400, 378, 365],
+  library: [8, 870, 420, 385], forge: [590, 820, 425, 430],
+};
+// 足元の中心。先頭は主人公、あとは仲間
+const SPOTS = [[512, 905], [372, 800], [655, 800], [430, 1065], [598, 1065], [512, 1235]];
+const pct = (v, all) => (v / all * 100).toFixed(2) + '%';
+function fitTown() {
+  const map = $('#map'); if (!map) return;
+  const W = map.parentElement.clientWidth, H = map.parentElement.clientHeight;
+  // 画面いっぱいに敷く。低い画面では建物が切れないように縮める
+  const k = Math.min(Math.max(W / MAP.w, H / MAP.h), H / MAP.need);
+  const w = MAP.w * k, h = MAP.h * k;
+  map.style.cssText = `width:${w}px;height:${h}px;left:${(W - w) / 2}px;top:${Math.min(0, Math.max(H - h, H / 2 - 690 * k))}px`;
+}
+window.addEventListener('resize', fitTown);
 function home() {
   const ids = S.party.filter(Boolean), dot = alerts();
-  // [x%, y%]。建物のあいだの道に立たせる
-  const pos = [[31, 32], [51, 32], [27, 72], [55, 72], [41, 82]];
   const loot = K.idleLoot(S), next = D.HERO_RANKS[K.heroRank(S) + 1], rank = D.HERO_RANKS[K.heroRank(S)];
   const stage = K.stageInfo(Math.min(K.MAX_STAGE, S.cleared + 1)).label;
-  const bld = (kind, label, x, y, attrs, isNew) => `<button class="bld ${isNew ? 'new' : ''}" style="left:${x}%;top:${y}%" ${attrs}>${A.building(kind)}<span>${label}</span></button>`;
+  const bld = (kind, label, attrs, isNew) => { const [x, y, w, h] = PLACES[kind];
+    return `<button class="bld ${isNew ? 'new' : ''}" style="left:${pct(x, MAP.w)};top:${pct(y, MAP.h)};width:${pct(w, MAP.w)};height:${pct(h, MAP.h)}" ${attrs}><span>${label}</span></button>`; };
+  const actor = (i, size, attrs, html) => { const [x, y] = SPOTS[i];
+    return `<div class="actor bob" ${attrs} style="left:${pct(x - size / 2, MAP.w)};top:${pct(y - size, MAP.h)};width:${pct(size, MAP.w)};height:${pct(size, MAP.h)};z-index:${3 + Math.round(y / 100)};animation-delay:-${i * .33}s">${html}</div>`; };
   $('#view').innerHTML = `<div class="town">
-  <div id="plaza">${A.scene('town')}
-    ${bld('tower', '召喚の塔', 34.5, 5, 'data-go="summon"', dot.summon)}
-    ${bld('inn', '仲間の宿', 2, 24, 'data-go="team"', dot.team)}
-    ${bld('gate', '出撃の門', 67, 24, 'data-go="battle"')}
-    ${bld('library', '改稿の書庫', 2, 57, 'data-go="more"')}
-    ${bld('forge', '育成の工房', 67, 57, 'id="train"')}
+  <div id="plaza"><img class="blur" src="img/bg/town.webp" alt="">
+    <div id="map"><img src="img/bg/town.webp" alt="町" draggable="false">
+      ${bld('tower', '召喚の塔', 'data-go="summon"', dot.summon)}
+      ${bld('inn', '仲間の宿', 'data-go="team"', dot.team)}
+      ${bld('gate', '出撃の門', 'data-go="battle"')}
+      ${bld('library', '改稿の書庫', 'data-go="more"')}
+      ${bld('forge', '育成の工房', 'id="train"')}
+      ${actor(0, 220, 'data-hero', A.hero(S.hero.g, K.heroRank(S)))}
+      ${ids.map((id, i) => actor(i + 1, 180, `data-c="${id}"`, A.char(id, S.chars[id].stage, S.chars[id].br))).join('')}
+    </div>
     <button class="badge" id="ability">能力<b>${rank.name}</b></button>
-    <div class="actor bob" data-hero style="left:calc(50% - 43px);top:53%;width:86px;height:86px">${A.hero(S.hero.g, K.heroRank(S))}</div>
-    ${ids.map((id, i) => `<div class="actor bob" data-c="${id}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;animation-delay:-${i * .33}s">${A.char(id, S.chars[id].stage, S.chars[id].br)}</div>`).join('')}
     <div class="tip">町をタップでインク集め</div>
   </div>
   <div class="dock">
@@ -71,6 +92,7 @@ function home() {
       <button class="btn pri small" id="claim">まとめて受取</button></div>
     <button class="btn red giant wide" id="toBattle">出撃する　${stage}</button>
   </div></div>`;
+  fitTown();
   const plaza = $('#plaza');
   plaza.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
@@ -79,7 +101,7 @@ function home() {
     const a = e.target.closest('.actor');
     if (a) { a.classList.remove('jump'); void a.offsetWidth; a.classList.add('jump');
       const id = a.dataset.c; const lines = ['！', 'やるぞ！', 'えへへ', 'まかせて', 'なでた？', '今日もがんばる'];
-      pop(plaza, plaza.clientWidth / 2, a.offsetTop - 12, (id ? D.charById(id).name : esc(S.hero.name)) + '「' + lines[Math.floor(Math.random() * lines.length)] + '」'); }
+      pop(plaza, plaza.clientWidth / 2, a.getBoundingClientRect().top - r.top - 12, (id ? D.charById(id).name : esc(S.hero.name)) + '「' + lines[Math.floor(Math.random() * lines.length)] + '」'); }
     drawTop();
   });
   plaza.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
