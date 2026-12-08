@@ -30,7 +30,7 @@ function drawTop() {
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
 const TABS = [['home', 'ホーム', 'home'], ['battle', '戦闘', 'battle'], ['team', '仲間', 'team'], ['summon', '召喚', 'summon'], ['more', '図鑑・他', 'book']];
-const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id)), summon: S.shiori >= 1000 });
+const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id)), summon: S.shiori >= 1000 });
 function drawTabs() {
   const dot = alerts();
   $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''} ${dot[k] && tab !== k ? 'dot' : ''}">${ic(i)}${n}</button>`).join('');
@@ -267,7 +267,7 @@ function team() {
   if (sel) return detail(sel);
   const own = Object.keys(S.chars).filter(id => filter === 'all' || D.charById(id).attr === filter).sort((a, b) => K.charPower(S, b) - K.charPower(S, a));
   const cell = id => { const o = S.chars[id]; return card(id, o.stage, o.br, { tag: 'button', attrs: `data-id="${id}"`,
-    extra: (S.party.includes(id) ? '<span class="in">出撃中</span>' : '') + (K.canEvolve(S, id) ? '<span class="up">進化できる</span>' : ''), name: `${D.charById(id).name} Lv${o.lv}` }); };
+    extra: (S.party.includes(id) ? '<span class="in">出撃中</span>' : '') + (K.canEvolve(S, id) ? '<span class="up">進化できる</span>' : K.canAwaken(S, id) ? '<span class="up">覚醒できる</span>' : ''), name: `${D.charById(id).name} Lv${o.lv}` }); };
   $('#view').innerHTML = `<div class="pad">
     <div class="card"><h2>編成</h2>${partyCards('button', i => ({ attrs: `data-slot="${i}"`, cls: slotSel === i ? 'sel' : '' }))}
       <div class="row" style="margin-top:9px"><button class="btn blue small grow" id="auto-p">おまかせ編成</button><button class="btn pri small grow" id="train">まとめて育成</button>${slotSel !== null && S.party[slotSel] ? '<button class="btn small" id="off">外す</button>' : ''}</div>
@@ -289,29 +289,37 @@ function team() {
   const off = $('#off'); if (off) off.onclick = () => { if (S.party.filter(Boolean).length > 1) S.party[slotSel] = null; slotSel = null; save(); render(); };
 }
 function detail(id) {
-  const c = D.charById(id), o = S.chars[id], t = K.stats(S, id), cap = K.LV_CAP[o.stage];
+  const c = D.charById(id), o = S.chars[id], t = K.stats(S, id), cap = K.cap(o);
   const up = n => { let ink = S.ink, c = 0; for (let l = o.lv; l < cap && c < n; l++, c++) { const x = K.lvCost(l); if (ink < x) break; ink -= x; } return c; };
   const row = (a, b, x, y) => `<tr><th>${a}</th><td>${b}</td><th>${x}</th><td>${y}</td></tr>`;
   $('#view').innerHTML = `<div class="pad">
     <div class="show" style="--a:${D.ATTRS[c.attr].color}"><div id="pic" class="bob">${A.char(id, o.stage, o.br)}</div>
       <button class="btn small corner" id="back">◀ 一覧</button>
-      <div class="plate"><small>${K.formName(S, id)}（進化${o.stage + 1}/3）</small><b>${c.name}</b>${stars(c.rarity)} ${orb(c.attr)}</div></div>
+      <div class="plate"><small>${K.formName(S, id)}（進化${o.stage + 1}/3${o.aw ? '・覚醒' + o.aw : ''}）</small><b>${c.name}</b>${stars(c.rarity)} ${orb(c.attr)}</div></div>
     <table class="stats" style="margin-bottom:12px">
       ${row('レベル', `${o.lv}/${cap}`, '戦力', f(K.charPower(S, id)))}
       ${row('攻撃', f(t.atk), '体力', f(t.hp))}
       ${row('種族', D.RACES[c.race].name, '役割', D.ROLES[c.role].name)}
       ${row('得意属性', D.ATTRS[c.attr].strong.map(a => D.ATTRS[a].name).join(''), '得意種族', D.RACES[D.RACES[c.race].strong].name)}
-      ${row('限界突破', `${o.lb}/5`, '必殺Lv', o.ult)}</table>
+      ${row('限界突破', `${o.lb}/5`, '必殺Lv', o.ult)}
+      ${row('覚醒', `${o.aw}/${K.AW_MAX}`, 'Lv上限', cap)}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
     <div class="card"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < 10 ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card"><h2>進化</h2>${o.stage < 2 ? `<div>必要：Lv${cap}と${PAPER(K.evoCost(S, id))}</div><div class="sub">能力が${o.stage ? 30 : 20}倍になり、姿が変わる</div>
-      <button class="btn red giant wide" id="evo" style="margin-top:8px" ${K.canEvolve(S, id) ? '' : 'disabled'}>進化する</button>` : '最終進化です'}</div></div>`;
+      <button class="btn red giant wide" id="evo" style="margin-top:8px" ${K.canEvolve(S, id) ? '' : 'disabled'}>進化する</button>` : '最終進化です'}</div>
+    ${o.stage === 2 ? `<div class="card"><h2>覚醒 ${o.aw}/${K.AW_MAX}</h2>${o.aw < K.AW_MAX ? `<div>必要：Lv${cap}と${PAPER(K.awCost(S, id))}</div><div class="sub">能力が${K.AW_MULT}倍、レベル上限が+${K.AW_LV}</div>
+      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : '最大まで覚醒しました'}</div>` : ''}</div>`;
   $('#back').onclick = () => { sel = null; render(); };
   const lv = n => { const before = K.charPower(S, id), k = K.levelUp(S, id, n); if (!k) return; save(); render(); const p = $('#pic'); p.classList.add('jump'); pop($('#view'), $('#view').clientWidth / 2, 150, `Lv+${k} 戦力+${f(K.charPower(S, id) - before)}`, 'crit'); };
   $('#l1').onclick = () => lv(1); $('#l10').onclick = () => lv(10); $('#lmax').onclick = () => lv(999);
   const ub = $('#ult'); if (ub) ub.onclick = () => { K.ultUp(S, id); save(); render(); };
+  const ab = $('#aw'); if (ab) ab.onclick = () => {
+    const before = K.charPower(S, id); if (!K.awaken(S, id)) return; save(); render();
+    const ov = overlay(`<div class="sub">覚醒</div><div style="height:240px" class="burst">${A.char(id, o.stage, o.br)}</div><div class="huge">覚醒 ${S.chars[id].aw}</div><div class="big" style="font-size:20px">戦力 ${f(before)} → ${f(K.charPower(S, id))}</div><button class="btn pri" id="ok">OK</button>`);
+    $('#ok', ov).onclick = closeOverlay;
+  };
   const eb = $('#evo'); if (eb) eb.onclick = () => {
     if (o.stage === 1 && D.BRANCH[id]) {
       const ov = overlay(`<div class="big">進化先を選ぶ</div><div class="sub">一度選ぶと変えられません</div>

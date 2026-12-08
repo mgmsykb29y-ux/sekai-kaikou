@@ -35,4 +35,12 @@ hb.over = 1; const g1 = K.finish(hs, hb); assert(g1.first && g1.shiori === 1000)
 const g2 = K.finish(hs, hb); assert(!g2.first && g2.shiori === 0);
 assert.deepStrictEqual(K.importCode(K.exportCode(hs), 1).beaten, { draft: 1 });
 assert.deepStrictEqual(K.sanitize({ beaten: { zzz: 1 } }, 1).beaten, {});
+const w = K.newState(0); w.ink = 1e15; w.paper = 1e9;
+assert(!K.canAwaken(w, 'poston'), '最終進化の前は覚醒できない');
+K.levelUp(w, 'poston', 999); K.evolve(w, 'poston', 0); K.levelUp(w, 'poston', 999); K.evolve(w, 'poston', 0); K.levelUp(w, 'poston', 999);
+const p0 = K.stats(w, 'poston').atk; assert(K.awaken(w, 'poston')); assert(Math.abs(K.stats(w, 'poston').atk / p0 - 2) < 1e-9);
+assert.strictEqual(K.cap(w.chars.poston), 160); assert(!K.canAwaken(w, 'poston'), '上限まで上げ直す');
+K.levelUp(w, 'poston', 999); assert.strictEqual(w.chars.poston.lv, 160);
+assert.strictEqual(K.importCode(K.exportCode(w), 1).chars.poston.aw, 1);
+assert.strictEqual(K.sanitize({ chars: { leo: { stage: 1, aw: 9, lv: 999 } } }, 1).chars.leo.lv, 80);
 console.log('ok');

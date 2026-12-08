@@ -23,16 +23,19 @@ K.newState = now => ({
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1,
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0,
 });
-function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1 }; }
+function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
 
 // ---- 強さ ----
 K.EVO_MULT = [1, 20, 600];
 K.LV_CAP = [30, 80, 150];
+// 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10（部を足すときは AW_MAX を上げる）
+K.AW_MAX = 5; K.AW_MULT = 2; K.AW_LV = 10;
+K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0);
 K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => s.cleared >= h.at ? i : r, 0);
 K.stats = (s, id) => {
   const c = D.charById(id), o = s.chars[id], role = D.ROLES[c.role];
   const lv = o.lv - 1;
-  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * (1 + 0.25 * o.lb);
+  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + 0.25 * o.lb);
   let atk = m * role.atk, hp = m * role.hp * 9;
   if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
   return { atk, hp };
@@ -58,14 +61,17 @@ K.ultName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.sta
 K.lvCost = (lv) => Math.floor(20 * Math.pow(1.075, lv - 1) * (1 + lv * 0.1));
 K.levelUp = (s, id, times) => {
   const o = s.chars[id]; let n = 0;
-  while (n < times && o.lv < K.LV_CAP[o.stage]) {
+  while (n < times && o.lv < K.cap(o)) {
     const c = K.lvCost(o.lv); if (s.ink < c) break;
     s.ink -= c; o.lv++; n++;
   }
   return n;
 };
 K.evoCost = (s, id) => { const o = s.chars[id], r = D.charById(id).rarity; return o.stage === 0 ? 60 * r : 600 * r; };
-K.canEvolve = (s, id) => { const o = s.chars[id]; return o.stage < 2 && o.lv >= K.LV_CAP[o.stage] && s.paper >= K.evoCost(s, id); };
+K.canEvolve = (s, id) => { const o = s.chars[id]; return o.stage < 2 && o.lv >= K.cap(o) && s.paper >= K.evoCost(s, id); };
+K.awCost = (s, id) => 1500 * D.charById(id).rarity * Math.pow((s.chars[id].aw || 0) + 1, 2);
+K.canAwaken = (s, id) => { const o = s.chars[id]; return o.stage === 2 && o.aw < K.AW_MAX && o.lv >= K.cap(o) && s.paper >= K.awCost(s, id); };
+K.awaken = (s, id) => { if (!K.canAwaken(s, id)) return false; s.paper -= K.awCost(s, id); s.chars[id].aw++; return true; };
 K.evolve = (s, id, br) => {
   if (!K.canEvolve(s, id)) return false;
   s.paper -= K.evoCost(s, id); const o = s.chars[id]; o.stage++;
@@ -79,7 +85,7 @@ K.ultUp = (s, id) => { const o = s.chars[id]; if (o.ult >= 10 || s.paper < K.ult
 K.trainAll = s => {
   let n = 0;
   for (let guard = 0; guard < 2000; guard++) {
-    const list = s.party.filter(id => id && s.chars[id].lv < K.LV_CAP[s.chars[id].stage]).sort((a, b) => s.chars[a].lv - s.chars[b].lv);
+    const list = s.party.filter(id => id && s.chars[id].lv < K.cap(s.chars[id])).sort((a, b) => s.chars[a].lv - s.chars[b].lv);
     if (!list.length || !K.levelUp(s, list[0], 1)) break;
     n++;
   }
@@ -286,7 +292,8 @@ K.sanitize = (raw, now) => {
   for (const id in s.chars) {
     if (!D.charById(id)) continue; // 知らないキャラは読み飛ばす
     const o = Object.assign(c0(), s.chars[id]);
-    o.stage = Math.min(2, Math.floor(K.num(o.stage))); o.lv = Math.max(1, Math.min(K.LV_CAP[o.stage], Math.floor(K.num(o.lv, 1))));
+    o.stage = Math.min(2, Math.floor(K.num(o.stage))); o.aw = o.stage === 2 ? Math.min(K.AW_MAX, Math.floor(K.num(o.aw))) : 0;
+    o.lv = Math.max(1, Math.min(K.cap(o), Math.floor(K.num(o.lv, 1))));
     o.lb = Math.min(5, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(10, Math.floor(K.num(o.ult, 1))));
     chars[id] = o;
   }

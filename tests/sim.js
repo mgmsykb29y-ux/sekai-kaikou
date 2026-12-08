@@ -8,6 +8,7 @@ for (const run of [1, 2, 3]) {
     while (s.shiori >= 1000) K.pull(s, K.banners(0)[0], 10, rnd);
     K.autoParty(s);
     s.party.forEach(id => id && K.canEvolve(s, id) && K.evolve(s, id, 0));
+    s.party.forEach(id => id && K.awaken(s, id));
     K.autoParty(s); K.trainAll(s);
     const n = s.cleared + 1, info = K.stageInfo(n);
     s.rewrites = info.traits.length ? info.traits.slice(0, 2) : ['fast'];
