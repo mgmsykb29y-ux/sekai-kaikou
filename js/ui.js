@@ -15,7 +15,7 @@ const attrColor = id => D.ATTRS[D.charById(id).attr].color;
 // キャラの札。tag は <div> か <button>
 function card(id, stage, br, { tag = 'div', attrs = '', cls = '', extra = '', name } = {}) {
   const c = D.charById(id);
-  return `<${tag} class="cell r${c.rarity} ${cls}" style="--a:${D.ATTRS[c.attr].color}" ${attrs}><div class="pic">${A.char(id, stage, br)}</div>${orb(c.attr)}<span class="st">${stars(c.rarity)}</span><span class="nm">${name || c.name}</span>${extra}</${tag}>`;
+  return `<${tag} class="cell r${c.rarity} ${cls}" style="--a:${D.ATTRS[c.attr].color}" ${attrs}><div class="pic">${A.char(id, stage, br)}</div>${orb(c.attr)}<span class="st">${stars(c.rarity)}</span><span class="nm">${name || c.name}</span>${extra}${S.fresh[id] ? '<span class="newbadge">NEW</span>' : ''}</${tag}>`;
 }
 const partyCards = (tag, attr) => `<div class="slots">${S.party.map((id, i) => {
   const pos = `<span class="pos">${i < 2 ? '前' : '後'}</span>`, a = attr(i);
@@ -530,7 +530,10 @@ function team() {
   $('#train').onclick = () => { const n = K.trainAll(S); save(); render(); if (n) { SFX.levelUp(); $('#view').querySelectorAll('.slots .cell:not(.empty)').forEach(x => sparkle(x, FX.THEME.sui)); } pop($('#view'), $('#view').clientWidth / 2, 200, n ? `Lv+${n}！` : 'インクが足りないか、上限です', 'crit'); };
   const off = $('#off'); if (off) off.onclick = () => { if (S.party.filter(Boolean).length > 1) S.party[slotSel] = null; slotSel = null; save(); render(); };
 }
+// 開いて見たら NEW の印を外す
+const seenNew = id => { if (S.fresh[id]) { delete S.fresh[id]; save(); } };
 function detail(id) {
+  seenNew(id);
   const c = D.charById(id), o = S.chars[id], t = K.stats(S, id), cap = K.cap(o);
   const up = n => { let ink = S.ink, c = 0; for (let l = o.lv; l < cap && c < n; l++, c++) { const x = K.lvCost(l); if (ink < x) break; ink -= x; } return c; };
   const row = (a, b, x, y) => `<tr><th>${a}</th><td>${b}</td><th>${x}</th><td>${y}</td></tr>`;
@@ -609,6 +612,8 @@ function profile(id) {
   const [voice, ...texts] = D.LORE[id];
   const formName = i => i === 2 && own.br === 1 && D.BRANCH[id] ? D.BRANCH[id][0] : c.forms[i];
   const friends = D.BONDS.filter(b => b.need.includes(id)).map(b => `<p><b>${b.name}</b>　${b.need.filter(n => n !== id).map(n => S.chars[n] ? D.charById(n).name : '？？？').join('・')}</p>`).join('');
+  const first = !!S.fresh[id];
+  seenNew(id); if (first) document.querySelectorAll(`[data-prof="${id}"] .newbadge`).forEach(x => x.remove());
   SFX.unlock(); SFX.page();
   const o = overlay(`<div class="profile">
     <div class="show" style="--a:${D.ATTRS[c.attr].color}"><button id="ppic" class="bob" aria-label="${c.name}にふれる"></button><button class="btn small corner" id="pback">◀ 戻る</button>

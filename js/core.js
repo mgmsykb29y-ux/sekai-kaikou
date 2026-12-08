@@ -21,7 +21,7 @@ K.newState = now => ({
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
-  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0,
+  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {},
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
 
@@ -126,7 +126,7 @@ K.pull = (s, banner, n, rnd = Math.random) => {
     let c = pool[Math.floor(rnd() * pool.length)];
     if (r === 3) { s.pity = 0; if (banner.pick && rnd() < 0.5) c = D.charById(banner.pick); }
     const isNew = !s.chars[c.id]; let bonus = 0;
-    if (isNew) s.chars[c.id] = c0();
+    if (isNew) { s.chars[c.id] = c0(); s.fresh[c.id] = 1; } // fresh：まだ開いて見ていない仲間（NEWの印）
     else if (s.chars[c.id].lb < 5) s.chars[c.id].lb++;
     else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
     out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
@@ -391,6 +391,7 @@ K.sanitize = (raw, now) => {
   s.party = [0, 1, 2, 3, 4].map(i => { const id = (s.party || [])[i]; if (!id || !s.chars[id] || used.has(id)) return null; used.add(id); return id; });
   if (!s.party.some(Boolean)) s.party[0] = Object.keys(s.chars)[0];
   if (!(s.last > 0) || s.last > now) s.last = now;
+  s.fresh = Object.fromEntries(Object.keys(s.fresh || {}).filter(id => s.chars[id]).map(id => [id, 1]));
   s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));
   s.shop = Object.fromEntries(D.SHOP.map(x => [x.id, Math.max(0, Math.min(K.SHOP_MAX, Math.floor(K.num(raw.shop && raw.shop[x.id]))))]));

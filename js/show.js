@@ -18,6 +18,8 @@ const stars = n => `<div class="stars">${Array.from({ length: n }, (_, i) => `<s
 const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const BOOK = `<svg viewBox="0 0 200 220"><path d="M30 22 Q30 10 44 10 H168 Q176 10 176 20 V186 Q176 194 168 194 H44 Q30 194 30 208 Z" fill="#3a2766" stroke="#f2c75a" stroke-width="6"/><path d="M30 208 Q30 196 44 196 H176 V212 H44 Q30 212 30 208 Z" fill="#fff3d6" stroke="#8a5f17" stroke-width="4"/><circle cx="103" cy="100" r="46" fill="none" stroke="#f2c75a" stroke-width="4"/><circle cx="103" cy="100" r="34" fill="none" stroke="#f2c75a" stroke-width="2" stroke-dasharray="6 5"/><path class="gem" d="M103 70 L112 91 L134 100 L112 109 L103 130 L94 109 L72 100 L94 91 Z"/><path d="M48 12 V194" stroke="#f2c75a" stroke-width="3"/><path class="mark" d="M132 194 h18 v24 l-9 -8 -9 8 Z"/></svg>`;
 
+const CIRCLE = `<svg viewBox="-100 -100 200 200" fill="none" stroke="#ffe9a0"><circle r="96" stroke-width="2.5"/><circle r="86" stroke-width="1" stroke-dasharray="2 5"/><circle r="64" stroke-width="2"/><circle r="30" stroke-width="1.5"/><path d="M0 -86 L74 43 L-74 43 Z M0 86 L-74 -43 L74 -43 Z" stroke-width="1.6"/><g stroke-width="1.2">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M0 -96 L5 -80 L0 -64 L-5 -80 Z"/>`).join('')}</g></svg>`;
+
 // ---- 召喚 ----
 // out: K.pull の結果、plan: K.showPlan の結果。終わると結果一覧を出し、done(again) を呼ぶ
 SHOW.summon = (out, plan, { again, againOk, done }) => {
@@ -28,7 +30,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   const results = () => {
     stopAll();
     stage(`<div class="title">召喚の結果</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
-      return `<div class="cell r${x.rarity} reveal" style="--a:${D.ATTRS[c.attr].color};animation-delay:${i * .04}s"><div class="pic">${A.char(x.id, 0, 0)}</div>${orb(c.attr)}<span class="st"><span class="star">${'★'.repeat(x.rarity)}</span></span><span class="nm">${c.name}</span><span class="in ${x.isNew ? 'isnew' : ''}">${x.isNew ? 'NEW' : x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span></div>`; }).join('')}</div>
+      return `<div class="cell r${x.rarity} reveal" style="--a:${D.ATTRS[c.attr].color};animation-delay:${i * .04}s"><div class="pic">${A.char(x.id, 0, 0)}</div>${orb(c.attr)}<span class="st"><span class="star">${'★'.repeat(x.rarity)}</span></span><span class="nm">${c.name}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : `<span class="in">${x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span>`}</div>`; }).join('')}</div>
       <button class="btn pri wide" id="gok">OK</button><button class="btn wide" id="gagain" ${againOk ? '' : 'disabled'}>もう一度</button>`, 'sum result');
     $('#gok').onclick = () => { SHOW.close(); done(); };
     $('#gagain').onclick = () => { SHOW.close(); done(); again(); };
@@ -36,6 +38,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   // 1体ずつの登場
   const showcase = (i, next) => {
     shown.add(i);
+    if (out[i].rarity === 3) return epic(i, next);
     const x = out[i], c = D.charById(x.id), t = TIER[x.rarity], th = FX.THEME[c.attr], style = D.styleOf(c.id, 0, 0);
     stopAll();
     stage(`<div class="sunburst ${x.rarity === 3 ? 'rainbow' : ''}" style="--c:${t.c}"></div>
@@ -64,12 +67,67 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     later(() => { ready = true; }, x.rarity === 3 ? 1900 : 1300);
     el.onclick = () => { if (ready) next(); };
   };
+  // ★3だけの大登場：暗転と鼓動 → 影の大写し → 光の爆発 → 名乗り。途中で押すと爆発まで進む
+  const epic = (i, next) => {
+    const x = out[i], c = D.charById(x.id), t = TIER[3], th = FX.THEME[c.attr], style = D.styleOf(c.id, 0, 0);
+    stopAll();
+    stage(`<div class="e-dark"></div><div class="sunburst rainbow off" id="sb"></div>
+      <div class="e-circle" id="ec">${CIRCLE}</div>
+      <div class="e-final" id="ef">${A.char(x.id, 2, 0)}</div>
+      <div class="e-cut" id="cut" style="--a:${D.ATTRS[c.attr].color}"><div class="e-sil">${A.char(x.id, 0, 0)}</div><b>この頁は、まだ誰も知らない</b></div>
+      <div class="band wait" id="bd">改稿確定　★★★</div>
+      <div class="hero-pic dark wait" id="hp">${A.char(x.id, 0, 0)}</div>
+      <div class="plate2 wait" id="pl">${x.isNew ? '<span class="newtag">NEW!</span>' : `<span class="newtag old">${x.bonus ? '紙+' + x.bonus : '限界突破 ' + x.lb}</span>`}
+        ${stars(3)}<div class="nm2">${orb(c.attr)} ${c.name}</div><div class="form">${c.forms[0]}　／　攻撃：${FX.STYLES[style].name}</div>
+        <div class="e-voice">${D.LORE[c.id][0]}</div></div>
+      <div class="tapnext wait" id="tn">タップで次へ</div>`, `sum showcase r3 epic${FX.lite ? ' lite' : ''}`);
+    const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .42;
+    let burst = false, ready = false;
+    const born = performance.now();
+    const quake = k => { if (FX.lite) return; el.classList.remove('quake'); void el.offsetWidth; el.classList.add('quake'); };
+    // 1. 鼓動と魔法陣
+    SFX.heartbeat();
+    [0, 420, 780].forEach((ms, k) => later(() => { FX.ring(cx, cy, '#ffffff', 90 + k * 70, { width: 6 + k * 4, life: 600 }); FX.gather(cx, cy, t.th, 24 + k * 14, { r: 260, life: 520 }); quake(); }, ms));
+    // 2. 影の大写し
+    later(() => { $('#cut').classList.add('on'); SFX.cutin(3); FX.speedlines('#fff', { x: cx, y: cy, life: 1000 }); }, 1100);
+    later(() => { FX.pillar(cx, H, t.th, { w: 150, h: H, life: 1100 }); SFX.gather(3); }, 1850);
+    // 3. 爆発
+    const explode = () => {
+      if (burst) return; burst = true; stopAll();
+      el.classList.add('burst');
+      $('#sb').classList.remove('off'); $('#cut').classList.remove('on'); $('#bd').classList.remove('wait');
+      const pic = $('#hp'); pic.classList.remove('wait', 'dark'); pic.classList.add('pop-in');
+      SFX.reveal(3); SFX.epic(); quake();
+      FX.flash('#ffffff', { alpha: .95, life: 600 });
+      const p = mid(pic);
+      FX.rays(p.x, p.y, '#fff4c0', { n: 18, r: Math.max(W, H), life: 2600, rainbow: true });
+      FX.sigil(p.x, p.y + pic.clientHeight * .42, t.th, 170, { life: 2600 });
+      [0, 160, 320, 480].forEach((d, k) => FX.ring(p.x, p.y, ['#ffffff', '#ffe65a', '#ff4fa8', '#5fd8ff'][k], 240 + k * 80, { delay: d, width: 22 - k * 3, life: 900 }));
+      FX.spark(p.x, p.y, t.th, 120, { speed: 720, size: 14, life: 1500 });
+      FX.spark(p.x, p.y, { c: ['#fffaf0', '#ffe65a', '#ffffff'], bit: 'paper', g: 190 }, 46, { speed: 560, size: 13, life: 1800, add: false });
+      FX.confetti(180); FX.speedlines('#fff', { x: p.x, y: p.y, life: 900 });
+      // 左右と下から花火
+      [[.16, .24, 350], [.84, .3, 620], [.22, .62, 900], [.8, .66, 1150], [.5, .14, 1400]].forEach(([a, b, d]) => later(() => { FX.spark(W * a, H * b, t.th, 36, { speed: 360, size: 9, life: 900 }); FX.glow(W * a, H * b, t.c, 90); SFX.star(2); }, d));
+      later(() => FX.confetti(100), 1200);
+      // 4. 名乗り
+      later(() => {
+        ['#pl', '#tn'].forEach(k => $(k).classList.remove('wait'));
+        for (let k = 0; k < 3; k++) later(() => { SFX.star(k); quake(); }, 330 + k * 220);
+      }, 650);
+      later(() => FX.attack(style, { x: p.x - 140, y: p.y + 70 }, { x: p.x + 100, y: p.y - 50 }, th, 2), 1500);
+      later(() => { ready = true; }, 2000);
+      const drift = () => { FX.spark(Math.random() * W, H * (.55 + Math.random() * .35), t.th, 5, { speed: 60, size: 8, life: 1600, grav: -140 }); later(drift, 260); };
+      later(drift, 1600);
+    };
+    later(explode, 2350);
+    el.onclick = () => { if (!burst) { if (performance.now() - born > 500) explode(); } else if (ready) next(); };
+  };
   // 裏向きの札を順にめくる。★3と初めての仲間は大きく登場
   const cards = () => {
     stopAll();
     if (out.length === 1) return showcase(0, results);
     const board = () => stage(`<div class="title">ページから仲間が現れる</div><div class="grid">${out.map((x, i) => { const c = D.charById(x.id);
-      return `<div class="flip r${x.rarity}" id="f${i}" style="--c:${TIER[x.rarity].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span></div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
+      return `<div class="flip r${x.rarity}" id="f${i}" style="--c:${TIER[x.rarity].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : ''}</div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
     const bind = () => { $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); }; };
     const flip = i => {
       const x = out[i], card = $('#f' + i);

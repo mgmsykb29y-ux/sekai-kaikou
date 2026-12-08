@@ -102,6 +102,8 @@ for (const [id, t] of Object.entries(BGM.TRACKS)) {
   assert.strictEqual(t.mel.length, 8, id); t.chords.forEach(c => assert(BGM.chord(c), id + ' ' + c)); assert.strictEqual(t.chords.length, 8, id);
   t.mel.forEach((bar, i) => { assert.strictEqual(bar.length, t.beats * 2, id + ' ' + i + ' ' + bar.join(' ')); bar.forEach(n => assert(n === '.' || n === '-' || BGM.freq(n) > 0, id + ' ' + n)); });
 }
+// 初めての仲間には NEW の印（fresh）が付き、保存にも残る
+{ const fr = K.newState(0); fr.shiori = 1000; const r = K.pull(fr, K.banners(0)[0], 10); assert(r && r.filter(x => x.isNew).every(x => fr.fresh[x.id])); assert.deepStrictEqual(Object.keys(K.sanitize(Object.assign({}, fr, { fresh: { zzz: 1 } }), 1).fresh), []); }
 // 余白堂
 const sh = K.newState(0); assert(!K.shopUp(sh, 'shelf')); sh.cleared = 14; sh.paper = 1e6;
 const sp0 = K.power(sh); assert(K.shopUp(sh, 'shelf') && K.shopUp(sh, 'tea')); assert(K.power(sh) > sp0);
