@@ -52,12 +52,14 @@ const rb = mk('regen', false); rb.enemies[0].hp = rb.enemies[0].max / 2; rb.unit
 const th = mk('thorn', false); th.units.forEach(u => { u.cd = 0; }); K.step(th, 0.01); assert(th.units.some(u => u.hp < u.max) , '反撃'); assert(th.units.every(u => u.hp > 0));
 D.HIDDEN[0].traits = keep;
 // 第2部
-assert.strictEqual(K.MAX_STAGE, 80);
+assert.strictEqual(K.MAX_STAGE, 90);
+// 人物帳は全員分
+const LORE = require('../js/lore.js'); D.CHARS.forEach(c => assert(LORE[c.id] && LORE[c.id].length === 7 && LORE[c.id].every(Boolean), c.id + ' の人物帳'));
 D.CHARS.filter(c => c.rarity === 3).forEach(c => assert(D.BRANCH[c.id] && D.IMAGES.includes(c.id + '_2b'), c.name + ' の分岐'));
 D.CHARS.forEach(c => [0, 1, 2].forEach(i => assert(D.IMAGES.includes(c.id + '_' + i), c.id + i)));
 D.CHAPTERS.forEach(c => assert(D.BGS.includes(c.id), c.id + ' の背景'));
 D.BONDS.forEach(b => b.need.forEach(i => assert(D.charById(i), b.name)));
-for (let n = 2; n <= 80; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
+for (let n = 2; n <= 90; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
 const aw = K.newState(0); aw.chars.poston = { lv: 200, stage: 2, br: 0, lb: 0, ult: 1, aw: 5 }; aw.paper = 1e9; aw.chars.poston.lv = K.cap(aw.chars.poston);
 assert(!K.canAwaken(aw, 'poston'), '6段階目は第1部の後'); aw.cleared = 50; assert(K.canAwaken(aw, 'poston'));
 // 物語
@@ -67,7 +69,7 @@ ss.cleared = 4; ss.seen.ch0 = 1; assert.deepStrictEqual(K.scenesBefore(ss, 5).ma
 ss.cleared = 9; assert.deepStrictEqual(K.scenesBefore(ss, 10).map(x => x.key), ['pre0']);
 ss.cleared = 20; assert.deepStrictEqual(K.scenesBefore(ss, 10), [], '読み終えた所は出さない');
 assert.deepStrictEqual(K.library(ss).map(c => c.list.length), [4, 4]);
-ss.cleared = 80; assert.strictEqual(K.library(ss).length, 8); assert.strictEqual(K.library(ss)[7].list.length, 4); assert.strictEqual(K.library(ss)[4].list.length, 5);
+ss.cleared = 90; assert.strictEqual(K.library(ss).length, 9); assert.strictEqual(K.library(ss)[8].list.length, 4); assert.strictEqual(K.library(ss)[4].list.length, 5);
 assert.deepStrictEqual(K.library(K.newState(0)), []);
 // 演出：全キャラに攻撃の型があること（キャラを足すときの決まり）
 const FX = require('../js/fx.js');

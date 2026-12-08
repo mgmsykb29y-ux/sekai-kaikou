@@ -40,7 +40,7 @@ $('#tabs').addEventListener('click', e => { const b = e.target.closest('button')
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.tap(); });
 function setBg() {
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1);
-  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-library', battle: 'bg-' + K.stageInfo(n).ch.id }[tab] || '';
+  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', battle: 'bg-' + K.stageInfo(n).ch.id }[tab] || '';
 }
 function render() { drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop })[tab](); syncBgm(); setTimeout(() => GUIDE.check(), 250); }
 function overlay(html, bg = 'title') { const o = $('#overlay'); o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
@@ -481,7 +481,7 @@ function result() {
   const news = [];
   if (rankUp) news.push({ kind: 'rank', kicker: '能力が進化', title: '書き換え：' + rankUp.name, sub: `${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b>`, art: A.hero(S.hero.g, K.heroRank(S)) });
   if (got.first && !b.hidden) {
-    if (b.n === D.SHOP_OPEN) news.push({ kind: 'unlock', kicker: '新しい場所', title: '古書店「余白堂」', sub: '町の右上「拠点」から入れます', bg: 'library' });
+    if (b.n === D.SHOP_OPEN) news.push({ kind: 'unlock', kicker: '新しい場所', title: '古書店「余白堂」', sub: '町の右上「拠点」から入れます', bg: 'yohaku' });
     D.REWRITES.filter(r => r.unlock === b.n && r.unlock > 0).forEach(r => news.push({ kind: 'unlock', kicker: '新しい改稿', title: `${r.from} → ${r.to}`, sub: r.desc }));
     if (b.n === 50) news.push({ kind: 'unlock', kicker: '解放', title: '覚醒の先へ', sub: '覚醒が10段階目まで進められます' });
   }
@@ -538,6 +538,7 @@ function detail(id) {
     <div class="show" style="--a:${D.ATTRS[c.attr].color}"><div id="pic" class="bob">${A.char(id, o.stage, o.br)}</div>
       <button class="btn small corner" id="back">◀ 一覧</button>
       <div class="plate"><small>${K.formName(S, id)}（進化${o.stage + 1}/3${o.aw ? '・覚醒' + o.aw : ''}）</small><b>${c.name}</b>${stars(c.rarity)} ${orb(c.attr)}</div></div>
+    <button class="btn wide" id="prof" style="margin-bottom:10px">人物帳を読む</button>
     <table class="stats" style="margin-bottom:12px">
       ${row('レベル', `${o.lv}/${cap}`, '戦力', f(K.charPower(S, id)))}
       ${row('攻撃', f(t.atk), '体力', f(t.hp))}
@@ -555,6 +556,7 @@ function detail(id) {
     ${o.stage === 2 ? `<div class="card"><h2>覚醒 ${o.aw}/${K.awMax(S)}</h2>${o.aw < K.awMax(S) ? `<div>必要：Lv${cap}と${PAPER(K.awCost(S, id))}</div><div class="sub">能力が${K.AW_MULT}倍、レベル上限が+${K.AW_LV}</div>
       <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : (o.aw < K.AW_MAX ? '第1部を読み終えると、さらに覚醒できます' : '最大まで覚醒しました')}</div>` : ''}</div>`;
   $('#back').onclick = () => { sel = null; render(); };
+  $('#prof').onclick = () => profile(id);
   const lv = n => { const before = K.charPower(S, id), k = K.levelUp(S, id, n); if (!k) return; SFX.levelUp(); save(); render(); const p = $('#pic'); p.classList.add('jump'); sparkle(p, FX.THEME[c.attr], k >= 10); pop($('#view'), $('#view').clientWidth / 2, 150, `Lv+${k} 戦力+${f(K.charPower(S, id) - before)}`, 'crit'); };
   $('#l1').onclick = () => lv(1); $('#l10').onclick = () => lv(10); $('#lmax').onclick = () => lv(999);
   const ub = $('#ult'); if (ub) ub.onclick = () => { const ok = K.ultUp(S, id); save(); render(); if (!ok) return; SFX.levelUp(); SFX.gather(2); sparkle($('#pic'), FX.THEME.kin, true); pop($('#view'), $('#view').clientWidth / 2, 150, `必殺Lv${S.chars[id].ult}！`, 'crit'); };
@@ -600,21 +602,49 @@ function summon() {
   $('#p1').onclick = () => doPull(1); $('#p10').onclick = () => doPull(10);
 }
 
+// ---- 人物帳（入手した仲間だけ） ----
+const LORE_HEADS = ['生い立ち', '夢', '好きなもの', '苦手なもの', 'くせ', 'ないしょの話'];
+function profile(id) {
+  const c = D.charById(id), own = S.chars[id]; if (!own) return;
+  const [voice, ...texts] = D.LORE[id];
+  const formName = i => i === 2 && own.br === 1 && D.BRANCH[id] ? D.BRANCH[id][0] : c.forms[i];
+  const friends = D.BONDS.filter(b => b.need.includes(id)).map(b => `<p><b>${b.name}</b>　${b.need.filter(n => n !== id).map(n => S.chars[n] ? D.charById(n).name : '？？？').join('・')}</p>`).join('');
+  SFX.unlock(); SFX.page();
+  const o = overlay(`<div class="profile">
+    <div class="show" style="--a:${D.ATTRS[c.attr].color}"><button id="ppic" class="bob" aria-label="${c.name}にふれる"></button><button class="btn small corner" id="pback">◀ 戻る</button>
+      <div class="plate"><small id="pform"></small><b>${c.name}</b>${stars(c.rarity)} ${orb(c.attr)}</div></div>
+    ${own.stage ? `<div class="row forms">${c.forms.slice(0, own.stage + 1).map((x, i) => `<button class="btn small grow" data-form="${i}">姿${i + 1}</button>`).join('')}</div>` : ''}
+    <div class="voice">${voice}</div>
+    ${texts.map((t, i) => `<div class="card"><h2>${LORE_HEADS[i]}</h2><p>${t}</p></div>`).join('')}
+    ${friends ? `<div class="card"><h2>仲良し</h2>${friends}</div>` : ''}
+    <div class="card"><h2>戦いの記録</h2><p>${D.RACES[c.race].name}・${D.ROLES[c.role].name}　必殺「${K.ultName(S, id)}」</p><p>Lv${own.lv}　限界突破${own.lb}${own.aw ? '　覚醒' + own.aw : ''}</p></div>
+    <button class="btn pri" id="pclose">閉じる</button></div>`, 'yohaku');
+  const show = i => {
+    $('#ppic', o).innerHTML = A.char(id, i, own.br); $('#pform', o).textContent = formName(i);
+    o.querySelectorAll('[data-form]').forEach(b => b.classList.toggle('on', +b.dataset.form === i));
+  };
+  o.querySelectorAll('[data-form]').forEach(b => b.onclick = () => show(+b.dataset.form));
+  $('#ppic', o).onclick = () => { const p = $('#ppic', o); p.classList.remove('jump'); void p.offsetWidth; p.classList.add('jump'); SFX.levelUp(); sparkle(p, FX.THEME[c.attr]); };
+  $('#pclose', o).onclick = $('#pback', o).onclick = closeOverlay;
+  show(own.stage);
+}
+
 // ---- 図鑑・他 ----
 function more() {
   const own = Object.keys(S.chars).length;
   $('#view').innerHTML = `<div class="pad">
-    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="grid">${lazy(D.CHARS.map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br)
+    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="grid">${lazy(D.CHARS.map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
       : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
     <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}</div>
-    <div class="card"><h2>これから追加</h2><div class="sub">9章より先、装備、属性・種族の特別ステージ、転生「改訂版」</div></div>
+    <div class="card"><h2>これから追加</h2><div class="sub">10章より先、装備、属性・種族の特別ステージ、転生「改訂版」</div></div>
     <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
       <div class="sub">版 ${D.VERSION}</div></div></div>`;
+  $('#view').querySelectorAll('[data-prof]').forEach(b => b.onclick = () => profile(b.dataset.prof));
   const lib = K.library(S);
   $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
   $('#replay').onclick = () => { go('home'); GUIDE.start(true); };

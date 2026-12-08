@@ -48,6 +48,7 @@ const TIPS = [
   { id: 'aw', sel: '#aw', when: () => true, text: '最終進化のあとは<b>覚醒</b>。能力が2倍になり、レベル上限も上がります。覚醒5からは攻撃がさらに派手になります。' },
   { id: 'lb', sel: '#view .slots', when: s => Object.values(s.chars).some(o => o.lb > 0), text: '同じ仲間が重なると<b>限界突破</b>。能力が上がります（★が高いほど大きく伸びます）。' },
   { id: 'pity', sel: '.meter', when: s => s.pity >= 10, text: 'この数だけ召喚すると★3が必ず出ます。本の色は銀→金→虹の順に期待大。虹なら★3確定です。' },
+  { id: 'prof', sel: '[data-prof]', when: () => true, text: '図鑑の仲間を押すと<b>人物帳</b>。生い立ちや夢、ないしょの話が読めます。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;

@@ -9,7 +9,7 @@ cut $A/01.webp 2 2 $(four tetsu)
 cut $A/02.webp 3 2 $(three homura) $(three pico)
 cut $A/03.webp 3 2 $(three hanika) - - -
 cut $A/r3_yuno_chuta.webp 3 2 $(three yuno) $(three chuta)
-cut $A/04.webp 2 2 $(four nagi)
+cut $A/04.webp 2 2 $(four nagi) --gap=1162,49 --gap=1101,67 --gap=1080,34 --gap=492,75 --gap=992,66 --gap=432,152 --gap=833,159 --gap=831,227 --gap=1014,242 --gap=811,286 --gap=787,295 --gap=257,735 --gap=287,813 --gap=230,716 --gap=159,833 --gap=136,903 --gap=106,1042 --gap=952,896 --gap=876,946 --gap=1085,705 --gap=1065,727 --gap=811,709
 cut $A/05.webp 3 2 $(three karin) $(three valve)
 cut $A/06.webp 3 2 $(three gabu) $(three shion)
 cut $A/r5_piera.webp 2 2 $(four piera)

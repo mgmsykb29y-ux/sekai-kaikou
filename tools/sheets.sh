@@ -49,3 +49,6 @@ python3 -I tools/bg.py $U/43b90108-image.png hakushi dowa kikai
 # 8章の敵とボス（元絵は stock/ch8。25 の右は9章のボスで未使用）
 python3 -I tools/slice.py stock/ch8/25_boss8_boss9.webp 2 1 boss8_0 -
 python3 -I tools/slice.py stock/ch8/32_mob8.webp 3 2 mob8_0 mob8_1 mob8_2 mob8_3 mob8_4 mob8_5 --auto
+# 9章の絵（背景は境目に白線が無いので直接切る：索引の海 x0-510、余白堂 x1026-1536。夢の余白は10章で使う）
+python3 -I tools/slice.py stock/ch8/25_boss8_boss9.webp 2 1 - boss9_0
+python3 -I tools/slice.py stock/ch9_13/33_mob9.webp 3 2 mob9_0 mob9_1 mob9_2 mob9_3 mob9_4 mob9_5 --auto
