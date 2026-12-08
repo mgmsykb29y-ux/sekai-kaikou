@@ -75,3 +75,5 @@ svg,img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:
 .actor img,.pic img{filter:drop-shadow(0 2px 1px rgba(29,27,58,.25))}
 .actor img{scale:1.15;transform-origin:50% 100%}
 .unit img{scale:1.3;transform-origin:50% 100%}
+
+.unit.bossu img{scale:1.15}

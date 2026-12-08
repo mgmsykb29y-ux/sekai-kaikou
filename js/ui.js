@@ -128,7 +128,7 @@ function startBattle(n) {
   const els = new Map();
   const W = field.clientWidth, H = field.clientHeight;
   const place = (u) => {
-    const d = document.createElement('div'); d.className = 'unit' + (u.side ? ' foeu' : '');
+    const d = document.createElement('div'); d.className = 'unit' + (u.side ? ' foeu' : '') + (u.boss ? ' bossu' : '');
     let x, y, size = 74;
     if (u.side === 0) { x = u.slot < 2 ? W * .27 : W * .04; y = u.slot < 2 ? H * (.34 + u.slot * .24) : H * (.22 + (u.slot - 2) * .22); }
     else if (u.boss) { size = Math.min(170, W * .42); x = W - size - 12; y = H * .34; }

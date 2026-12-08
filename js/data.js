@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.1.8';
+D.VERSION = '0.1.9';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -93,22 +93,22 @@ D.CHAPTERS = [
     intro: ['駅前の看板の文字が、虫のように動いた。', '見えているのは、あなただけ。一文字なら、書き換えられる。', '電柱には、名前の欄が空白の「尋ね人」の貼り紙。'],
     outro: '貼り紙の写真の人を、誰も知らないという。……母親さえも。',
     enemies: [['誤植の自販機','beni','kijin','box','mob1_0'],['曲がった標識','kin','kijin','box','mob1_1'],['インク傘','sou','mamono','jelly','mob1_2'],['紙くず犬','sui','mamono','beast','mob1_3'],['割れ画面虫','shi','mamono','bat','mob1_4'],['貼り紙の幽霊','shi','mamono','bat','mob1_5']],
-    boss: ['看板の主','kin','kijin','robot'] },
+    boss: ['看板の主','kin','kijin','robot','boss1_0'] },
   { id: 'ikai', name: '異界', sky: ['#c9a9f0', '#ffe3f0'], ground: '#8aa0c8',
     intro: ['鳥居の向こうは、書きかけのまま放り出された街だった。', '白く塗られた人影が、誰かの名前を探している。'],
     outro: '司書は言った。「消したのではない。最初から居なかったことにしたのだ」',
     enemies: [['逆さ鳥居','beni','kijin','box','mob2_0'],['頁の蛾','sui','mamono','bat','mob2_1'],['インク沼の手','shi','mamono','jelly','mob2_2'],['歪み時計','kin','kijin','robot','mob2_3'],['白塗りの影','sou','hito','human','mob2_4'],['角ばる目玉','beni','mamono','jelly','mob2_5']],
-    boss: ['空白の司書','shi','jutsu','human'] },
+    boss: ['空白の司書','shi','jutsu','human','boss1_1'] },
   { id: 'makai', name: '魔界', sky: ['#5a2d4f', '#e0705a'], ground: '#6b4050',
     intro: ['赤インクの雨が降る。ここでは間違いは「処分」される。', '魔族たちもまた、消される側だった。'],
     outro: '校正の魔将の手帳に、あなたの名前があった。日付は、明日。',
     enemies: [['赤字の兵','beni','mazoku','human'],['削除の蝙蝠','shi','mazoku','bat'],['訂正鬼','sui','mazoku','human'],['溶けた原稿','sou','mamono','jelly']],
-    boss: ['校正の魔将','beni','mazoku','human'] },
+    boss: ['校正の魔将','beni','mazoku','human','boss1_2'] },
   { id: 'shinkai', name: '神界', sky: ['#ffe9a8', '#fffaf0'], ground: '#d9d2b8',
     intro: ['白く、静かで、誤りが一つもない場所。', '神は微笑む。「悲しい頁は、無いほうがいい」'],
     outro: '消された人々は、白紙の裏側にまだ残っている。',
     enemies: [['白の番兵','kin','kami','human'],['消し跡','sou','kami','jelly'],['整列する輪','sui','kijin','robot'],['清書の使い','shi','kami','bat']],
-    boss: ['白消しの神','kin','kami','human'] },
+    boss: ['白消しの神','kin','kami','human','boss1_3'] },
   { id: 'tajigen', name: '多次元', sky: ['#0d1030', '#3b2c6b'], ground: '#2a2450',
     intro: ['無数の「別の版」が星のように浮かんでいる。', 'そのうちの一つで、あなたは消されていた。'],
     outro: 'つづきは、まだ白紙。次の改訂で書き足される。',
@@ -119,7 +119,8 @@ D.STAGES_PER_CHAPTER = 10;
 // 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
 D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b'])
   .concat(['gaou', 'ririka', 'chloe', 'aegis', 'hisui', 'tome', 'seira', 'kotaro', 'yoru', 'guren', 'poston', 'harimaru', 'natsuki', 'souta', 'pukari', 'penta', 'sasamaru', 'mogu', 'kamere', 'takosumi', 'maneki', 'ken', 'batton', 'nui', 'herom', 'herof'].flatMap(id => [id + '_0', id + '_1', id + '_2']))
-  .concat(['mob1', 'mob2'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)));
+  .concat(['mob1', 'mob2'].flatMap(id => [0, 1, 2, 3, 4, 5].map(n => id + '_' + n)))
+  .concat([0, 1, 2, 3].map(n => 'boss1_' + n));
 D.charById = id => D.CHARS.find(c => c.id === id);
 g.D = D;
 if (typeof module !== 'undefined') module.exports = D;
