@@ -36,3 +36,7 @@ python3 -I tools/bg.py $U/e62a7d47-image.png shinkai tajigen summon
 python3 -I tools/bg.py $U/f4f7f07c-image.png title inn library
 python3 -I tools/slice.py $U/7e677cd4-image.png 2 2 fuku_0 fuku_1 fuku_2 fuku_2b --gap=820,187 --gap=460,796 --gap=519,868 --gap=552,961 --gap=761,892 --gap=743,919 --gap=853,811 --gap=1196,844 --gap=1185,951 --gap=694,995
 python3 -I tools/slice.py $U/d78b5b62-image.png 2 2 pukari_0 pukari_1 pukari_2 penta_2 --gap=1061,854 --gap=691,974 --gap=1191,1007 --gap=753,1138 --gap=1118,1134
+python3 -I tools/slice.py $U/92967b74-image.png 2 2 kotoha_0 kotoha_1 kotoha_2 kotoha_2b --gap=1013,640 --gap=932,670 --gap=870,692 --gap=1175,740 --gap=506,922 --gap=112,945 --gap=847,951 --gap=1215,1068 --gap=180,867 --gap=512,994
+python3 -I tools/slice.py $U/afabff64-image.png 3 2 mitsuru_0 mitsuru_1 mitsuru_2 genji_0 genji_1 genji_2 --gap=159,90 --gap=978,100 --gap=1366,145 --gap=1188,124 --gap=1324,144 --gap=1462,245 --gap=1019,252 --gap=1044,346 --gap=896,787
+python3 -I tools/slice.py $U/8348aa3b-image.png 3 2 todoro_0 todoro_1 todoro_2 ruru_0 ruru_1 ruru_2 --gap=712,181 --gap=1281,121 --gap=1321,162 --gap=956,246 --gap=910,255 --gap=1061,262 --gap=1165,565 --gap=1173,595 --gap=546,684 --gap=746,686 --gap=507,720 --gap=504,745 --gap=573,759 --gap=835,894 --gap=813,930 --gap=1406,881
+python3 -I tools/slice.py $U/93f05fd8-image.png 3 2 mob6_0 mob6_1 mob6_2 mob6_3 mob6_4 mob6_5 --gap=310,137 --gap=96,157 --gap=224,266 --gap=334,261 --gap=786,903 --gap=892,900
