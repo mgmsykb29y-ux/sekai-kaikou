@@ -93,4 +93,19 @@ tb.t = 2; ok = 0; for (let i = 0; i < 50; i++) ok += K.tapBattle(tb) ? 1 : 0; as
 const ir = K.newState(0); ir.bank = 90; assert.strictEqual(K.claim(ir).shiori, 1); ir.bank = 30; assert.strictEqual(K.claim(ir).shiori, 1); assert.strictEqual(K.claim(ir).ink, 0);
 // 音：すべての攻撃の型に割り当てがある
 const SFX = require('../js/sfx.js'); Object.keys(FX.STYLES).forEach(k => assert(SFX.FAMILY[k], k + ' の音がない'));
+// 曲：全章にあり、譜面が正しい
+const BGM = require('../js/bgm.js');
+['title', 'home', 'team', 'summon', 'library', 'shop', 'story', 'boss', 'hidden'].concat(D.CHAPTERS.map(c => c.id)).forEach(id => assert(BGM.TRACKS[id], id + ' の曲がない'));
+for (const [id, t] of Object.entries(BGM.TRACKS)) {
+  assert.strictEqual(t.mel.length, 8, id); t.chords.forEach(c => assert(BGM.chord(c), id + ' ' + c)); assert.strictEqual(t.chords.length, 8, id);
+  t.mel.forEach((bar, i) => { assert.strictEqual(bar.length, t.beats * 2, id + ' ' + i + ' ' + bar.join(' ')); bar.forEach(n => assert(n === '.' || n === '-' || BGM.freq(n) > 0, id + ' ' + n)); });
+}
+// 余白堂
+const sh = K.newState(0); assert(!K.shopUp(sh, 'shelf')); sh.cleared = 14; sh.paper = 1e6;
+const sp0 = K.power(sh); assert(K.shopUp(sh, 'shelf') && K.shopUp(sh, 'tea')); assert(K.power(sh) > sp0);
+while (K.shopUp(sh, 'shelf')); assert.strictEqual(K.shopLv(sh, 'shelf'), K.shopCap(sh)); assert.strictEqual(K.shopCap(sh), 3);
+const q0 = sh.shiori; assert.strictEqual(K.claimQuest(sh, 'cleared'), 200); assert.strictEqual(K.claimQuest(sh, 'cleared'), 200); assert.strictEqual(K.claimQuest(sh, 'cleared'), 0); assert.strictEqual(sh.shiori, q0 + 400);
+assert.strictEqual(K.questGoal(D.QUESTS[0], 4), 150);
+assert.strictEqual(K.sanitize(Object.assign({}, sh, { shop: { shelf: 99, bad: 1 } }), 0).shop.shelf, K.SHOP_MAX);
+const old = K.newState(0); delete old.shop; delete old.claimed; assert.strictEqual(K.sanitize(old, 0).shop.tea, 0);
 console.log('ok');

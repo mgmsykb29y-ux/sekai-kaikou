@@ -71,16 +71,24 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     const board = () => stage(`<div class="title">ページから仲間が現れる</div><div class="grid">${out.map((x, i) => { const c = D.charById(x.id);
       return `<div class="flip r${x.rarity}" id="f${i}" style="--c:${TIER[x.rarity].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span></div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
     const bind = () => { $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); }; };
-    const turn = i => {
-      if (i >= out.length) return later(results, 700);
-      const x = out[i], card = $('#f' + i), special = x.rarity === 3 || x.isNew;
+    const flip = i => {
+      const x = out[i], card = $('#f' + i);
       card.classList.add('open');
       SFX.flip(x.rarity);
       const p = mid(card), t = TIER[x.rarity];
       FX.spark(p.x, p.y, t.th, 6 + x.rarity * 7, { speed: 120 + x.rarity * 70, size: 5 + x.rarity * 2 });
       if (x.rarity >= 2) { FX.ring(p.x, p.y, t.c, 40 + x.rarity * 18); FX.glow(p.x, p.y, t.c, 40 + x.rarity * 20); }
-      if (special) later(() => showcase(i, () => { stopAll(); board(); bind(); for (let j = 0; j <= i; j++) $('#f' + j).classList.add('open', 'still'); later(() => turn(i + 1), 250); }), 450);
-      else later(() => turn(i + 1), x.rarity >= 2 ? 420 : 230);
+    };
+    const turn = i => {
+      if (i >= out.length) return later(results, 700);
+      const x = out[i];
+      // ★3と初めての仲間は、札を伏せたまま先に登場させる（中身が先に分からないように）
+      if (x.rarity === 3 || x.isNew) {
+        const card = $('#f' + i), p = mid(card);
+        card.classList.add('shine'); SFX.bookTap();
+        FX.gather(p.x, p.y, TIER[x.rarity].th, 12 + x.rarity * 6, { r: 80, life: 420 });
+        later(() => showcase(i, () => { stopAll(); board(); bind(); for (let j = 0; j < i; j++) $('#f' + j).classList.add('open', 'still'); later(() => { flip(i); later(() => turn(i + 1), 450); }, 220); }), 520);
+      } else { flip(i); later(() => turn(i + 1), x.rarity >= 2 ? 420 : 230); }
     };
     board(); bind(); later(() => turn(0), 350);
   };

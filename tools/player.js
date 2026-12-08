@@ -11,6 +11,13 @@ P.upgrade = p => {
   s.party.forEach(id => id && K.canEvolve(s, id) && K.evolve(s, id, 0));
   s.party.forEach(id => id && K.awaken(s, id));
   K.autoParty(s); K.trainAll(s);
+  // 育てて上限に届いたら、その場で進化してまた育てる
+  s.party.forEach(id => id && K.canEvolve(s, id) && K.evolve(s, id, 0));
+  K.autoParty(s); K.trainAll(s);
+  // 余白堂：頼まれごとを受け取り、紙に余裕があれば改装
+  D.QUESTS.forEach(q => { while (K.claimQuest(s, q.id)); });
+  const keep = s.party.reduce((t, id) => t + (id && s.chars[id].stage < 2 ? K.evoCost(s, id) : 0), 0);
+  D.SHOP.forEach(x => { if (s.paper - keep > K.shopCost(K.shopLv(s, x.id)) * 2) K.shopUp(s, x.id); });
   s.party.forEach(id => { if (id && s.chars[id].ult < 10 && s.paper > K.ultCost(s.chars[id].ult) * 4) K.ultUp(s, id); });
 };
 // 実際の遊びに近づける：改稿は敵に合わせ、タップはときどき

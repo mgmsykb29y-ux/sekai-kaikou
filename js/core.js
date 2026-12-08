@@ -20,7 +20,7 @@ K.newState = now => ({
   v: 1, hero: null, ink: 200, paper: 0, shiori: 1000,
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
   party: ['poston', null, 'natsuki', 'pukari', null],
-  cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0,
+  cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
@@ -50,7 +50,7 @@ K.partyMods = s => {
   for (const a in count) if (count[a] >= 3) { atk += 0.25; list.push(D.ATTRS[a].name + 'ぞろい'); }
   if (Object.keys(count).length === 5) { atk += 0.2; hp += 0.2; list.push('五色そろい'); }
   const hero = D.HERO_RANKS[K.heroRank(s)].mult * (1 + 0.03 * s.cleared);
-  return { atk: (1 + atk) * hero, hp: (1 + hp) * hero, list };
+  return { atk: (1 + atk) * hero * K.shopBonus(s, 'shelf'), hp: (1 + hp) * hero * K.shopBonus(s, 'tea'), list };
 };
 K.charPower = (s, id) => { const t = K.stats(s, id); return t.atk * 6 + t.hp; };
 K.power = s => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce((a, id) => { const t = K.stats(s, id); return a + t.atk * m.atk * 6 + t.hp * m.hp; }, 0); };
@@ -156,7 +156,8 @@ K.baseScale = n => n > 50 ? K.enemyScale(50) * Math.pow(K.PART2_GROW, n - 50) : 
 K.reward = n => ({ ink: Math.floor(60 * Math.pow(1.17, n - 1) * (1 + n * 0.15)), paper: Math.floor(8 + n * n * 0.9) });
 K.idleRate = s => { // 1秒あたり
   const n = Math.max(1, s.cleared); const r = K.reward(n);
-  return { ink: r.ink / 45, paper: r.paper / 150 };
+  const k = K.shopBonus(s, 'desk');
+  return { ink: r.ink / 45 * k, paper: r.paper / 150 * k };
 };
 K.IDLE_CAP = 8 * 3600;
 K.SHIORI_FIRST = 120; K.SHIORI_BOSS = 800; K.SHIORI_REPEAT = 10; K.SHIORI_HOUR = 60;
@@ -164,9 +165,35 @@ K.accrue = (s, now) => {
   const dt = Math.max(0, Math.min(K.IDLE_CAP, (now - s.last) / 1000));
   s.bank = Math.min(K.IDLE_CAP, s.bank + dt); s.last = now;
 };
-K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.bank), paper: Math.floor(r.paper * s.bank), shiori: Math.floor((s.bank + s.rem) / (3600 / K.SHIORI_HOUR)) }; };
+K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.bank), paper: Math.floor(r.paper * s.bank), shiori: Math.floor((s.bank + s.rem) / (3600 / K.SHIORI_HOUR) * K.shopBonus(s, 'box')) }; };
 K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.shiori += l.shiori; s.rem = (s.bank + s.rem) % (3600 / K.SHIORI_HOUR); s.bank = 0; return l; };
 K.tap = s => { s.taps++; const v = Math.max(1, Math.floor(K.idleRate(s).ink * 1.5)); s.ink = K.num(s.ink + v); return v; };
+
+// ---- 余白堂 ----
+K.SHOP_MAX = 10;
+K.shopOpen = s => s.cleared >= D.SHOP_OPEN;
+K.shopLv = (s, id) => (s.shop && s.shop[id]) || 0;
+K.shopBonus = (s, id) => 1 + D.SHOP.find(x => x.id === id).per * K.shopLv(s, id);
+K.shopCap = s => Math.min(K.SHOP_MAX, 1 + Math.floor(s.cleared / 7));
+K.shopCost = lv => Math.round(200 * Math.pow(1.9, lv));
+K.shopUp = (s, id) => {
+  const lv = K.shopLv(s, id);
+  if (!K.shopOpen(s) || lv >= K.shopCap(s) || s.paper < K.shopCost(lv)) return false;
+  s.paper -= K.shopCost(lv); s.shop[id] = lv + 1; return true;
+};
+const questHave = (s, id) => id === 'evos' ? Object.values(s.chars).reduce((a, o) => a + o.stage, 0) : s[id] || 0;
+K.questGoal = (q, tier) => tier < q.steps.length ? q.steps[tier] : q.steps[q.steps.length - 1] + q.every * (tier - q.steps.length + 1);
+K.quests = s => D.QUESTS.map(q => {
+  const tier = (s.claimed && s.claimed[q.id]) || 0, goal = K.questGoal(q, tier), have = questHave(s, q.id);
+  const max = q.id === 'cleared' ? K.MAX_STAGE : Infinity;
+  return { id: q.id, name: q.name, unit: q.unit, have: Math.min(have, goal), goal, shiori: q.shiori, done: have >= goal, end: goal > max };
+});
+K.claimQuest = (s, id) => {
+  const q = K.quests(s).find(x => x.id === id);
+  if (!K.shopOpen(s) || !q || !q.done || q.end) return 0;
+  s.claimed[id] = (s.claimed[id] || 0) + 1; s.shiori += q.shiori; return q.shiori;
+};
+K.questReady = s => K.shopOpen(s) && K.quests(s).some(q => q.done && !q.end);
 
 // ---- 物語 ----
 // ステージ n に挑む前に読む場面（初めて挑むときだけ。読んだ印は s.seen）
@@ -318,6 +345,7 @@ K.step = (b, dt) => {
 };
 K.finish = (s, b) => {
   if (b.over !== 1) return null;
+  s.wins = (s.wins || 0) + 1;
   if (b.hidden) {
     const h = K.hidden(b.hidden), first = !s.beaten[h.id], r = K.reward(h.stage), k = first ? 5 : 1;
     const got = { ink: r.ink * k, paper: r.paper * k, shiori: first ? h.shiori : 0, first };
@@ -347,7 +375,7 @@ const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h 
 K.encode = s => { const j = JSON.stringify(s); return JSON.stringify({ h: sum(j), d: j }); };
 K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
-  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls'].forEach(k => s[k] = K.num(s[k]));
+  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins'].forEach(k => s[k] = K.num(s[k]));
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared));
   const chars = {};
   for (const id in s.chars) {
@@ -365,6 +393,8 @@ K.sanitize = (raw, now) => {
   if (!(s.last > 0) || s.last > now) s.last = now;
   s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));
+  s.shop = Object.fromEntries(D.SHOP.map(x => [x.id, Math.max(0, Math.min(K.SHOP_MAX, Math.floor(K.num(raw.shop && raw.shop[x.id]))))]));
+  s.claimed = Object.fromEntries(D.QUESTS.map(x => [x.id, Math.floor(K.num(raw.claimed && raw.claimed[x.id]))]));
   return s;
 };
 K.decode = (text, now) => {

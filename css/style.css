@@ -349,3 +349,17 @@ body.fighting .party{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 .stage .rec{font:13px var(--m);-webkit-text-stroke-width:3px}
 .stage .rec.p-easy{color:#8dffa8}.stage .rec.p-ok{color:#ffe27a}.stage .rec.p-hard{color:#ff8a8a}
 .btn.secret b.p-hard{color:#c01f33}.btn.secret b.p-easy{color:#1d7a35}.btn.secret b.p-ok{color:#9a6500}
+
+/* 10連：特別な仲間が控えている札 */
+.flip.shine .back{animation:shinecard .26s ease-in-out infinite alternate}
+@keyframes shinecard{to{scale:1.1;filter:brightness(1.8)}}
+/* 余白堂 */
+.shopbtn{left:auto;right:8px;text-align:right}
+.shopbtn.new::after{content:"!";position:absolute;left:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:#e8323f;border:2px solid #fff;color:#fff;font:12px/16px var(--g);text-align:center}
+.shoprow{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed #b89a62}
+.shoprow:last-child{border-bottom:0}
+.shoprow .grow{flex:1;min-width:0}
+.shoprow .btn{flex:none;min-width:96px}
+.shoprow .meter{height:9px}
+.flashrow{animation:flashrow .8s}
+@keyframes flashrow{20%{background:#fff7b0;scale:1.04}}

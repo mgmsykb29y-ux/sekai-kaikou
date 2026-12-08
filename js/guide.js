@@ -35,6 +35,8 @@ const MAIN = [
 ];
 // 初めてその場面になったときに1回だけ出す
 const TIPS = [
+  { id: 'shop', sel: '#shop', when: s => K.shopOpen(s), text: '古書店<b>「余白堂」</b>が開きました。紙で改装すると仲間がずっと強くなり、「頼まれごと」でしおりがもらえます。' },
+  { id: 'shopin', sel: '[data-g=shop]', when: () => true, text: '改装は紙で行います。読み進めると上限が上がります。下の<b>頼まれごと</b>は、達成するとしおりを受け取れます。' },
   { id: 'power', sel: '[data-g=foe] .power', when: s => s.cleared >= 3, text: '敵の強さが上がりました。<b>推奨戦力</b>を目安に、負けたら周回・巡回の受取・召喚で強くなりましょう。' },
   { id: 'aff', sel: '[data-g=foe]', when: s => s.cleared >= 2, text: '敵の属性に強い仲間を入れると、与えるダメージが1.5倍。戦闘中は「弱点！」と出ます。' },
   { id: 'trait', sel: '[data-g=rw]', when: s => s.cleared >= 3, text: '「敵の情報」の性質と同じ改稿を選ぶと、効果がとても大きくなります。' },

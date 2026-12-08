@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.8.0';
+D.VERSION = '0.9.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -275,6 +275,22 @@ D.STAGES_PER_CHAPTER = 10;
   'けれど、まだ足りない。ほかの名前は、紙の裏側だ。',
 ] },
 ].forEach((st, i) => Object.assign(D.CHAPTERS[i], st));
+// 拠点「余白堂」の改装。per は Lv ごとの伸び
+D.SHOP = [
+  { id: 'shelf', name: '書架', note: '全員の攻撃', per: 0.03 },
+  { id: 'tea', name: '茶の間', note: '全員の体力', per: 0.03 },
+  { id: 'desk', name: '帳場', note: '巡回のインクと紙', per: 0.08 },
+  { id: 'box', name: 'しおり箱', note: '巡回のしおり', per: 0.1 },
+];
+D.SHOP_OPEN = 5; // このステージを読み終えると開く
+// 頼まれごと。steps を過ぎたあとは every ごと
+D.QUESTS = [
+  { id: 'wins', name: '戦いに勝つ', unit: '回', steps: [10, 30, 60, 100], every: 50, shiori: 150 },
+  { id: 'cleared', name: 'ステージを読み進める', unit: '', steps: [5], every: 5, shiori: 200 },
+  { id: 'pulls', name: '仲間を呼ぶ', unit: '回', steps: [10, 30], every: 30, shiori: 150 },
+  { id: 'evos', name: '仲間を進化させる', unit: '回', steps: [1, 3, 6, 10], every: 5, shiori: 200 },
+  { id: 'taps', name: '町でインクを集める', unit: '回', steps: [30, 150, 400], every: 400, shiori: 100 },
+];
 // 部の区切り（at のステージを初めてクリアした後に読む）
 D.PART_END = [{ at: 50, title: '第1部　幕', lines: [
   '帰り道の電柱に、貼り紙はもうなかった。',

@@ -19,7 +19,9 @@ function init() {
   return true;
 }
 // iPhone は画面に触れたときでないと音を出し始められない
-SFX.unlock = () => { if (!SFX.volume || !init()) return; if (ac.state !== 'running') ac.resume(); };
+const wanted = () => SFX.volume || (g.BGM && g.BGM.volume);
+SFX.unlock = () => { if (!wanted() || !init()) return; if (ac.state !== 'running') ac.resume(); };
+SFX.context = () => ac;
 if (typeof document !== 'undefined') ['pointerdown', 'touchend', 'click'].forEach(t => document.addEventListener(t, SFX.unlock, true));
 
 const env = (node, t, dur, vol, attack = 0.005, echo = 0) => {
