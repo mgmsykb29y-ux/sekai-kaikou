@@ -60,4 +60,13 @@ D.BONDS.forEach(b => b.need.forEach(i => assert(D.charById(i), b.name)));
 for (let n = 2; n <= 70; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
 const aw = K.newState(0); aw.chars.poston = { lv: 200, stage: 2, br: 0, lb: 0, ult: 1, aw: 5 }; aw.paper = 1e9; aw.chars.poston.lv = K.cap(aw.chars.poston);
 assert(!K.canAwaken(aw, 'poston'), '6段階目は第1部の後'); aw.cleared = 50; assert(K.canAwaken(aw, 'poston'));
+// 物語
+D.CHAPTERS.slice(0, 5).forEach(c => ['intro', 'mid', 'pre', 'outro'].forEach(k => assert(Array.isArray(c[k]) && c[k].length >= 3, c.name + ' ' + k)));
+const ss = K.newState(0); assert.deepStrictEqual(K.scenesBefore(ss, 1).map(x => x.key), ['ch0']);
+ss.cleared = 4; ss.seen.ch0 = 1; assert.deepStrictEqual(K.scenesBefore(ss, 5).map(x => x.key), ['mid0']);
+ss.cleared = 9; assert.deepStrictEqual(K.scenesBefore(ss, 10).map(x => x.key), ['pre0']);
+ss.cleared = 20; assert.deepStrictEqual(K.scenesBefore(ss, 10), [], '読み終えた所は出さない');
+assert.deepStrictEqual(K.library(ss).map(c => c.list.length), [4, 4]);
+ss.cleared = 70; assert.strictEqual(K.library(ss).length, 7); assert.strictEqual(K.library(ss)[4].list.length, 5);
+assert.deepStrictEqual(K.library(K.newState(0)), []);
 console.log('ok');

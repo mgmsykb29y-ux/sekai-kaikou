@@ -165,6 +165,30 @@ K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.
 K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.bank = 0; return l; };
 K.tap = s => { s.taps++; const v = Math.max(1, Math.floor(K.idleRate(s).ink * 1.5)); s.ink = K.num(s.ink + v); return v; };
 
+// ---- 物語 ----
+// ステージ n に挑む前に読む場面（初めて挑むときだけ。読んだ印は s.seen）
+K.scenesBefore = (s, n) => {
+  const info = K.stageInfo(n), ch = info.ch, out = [];
+  const add = (key, title, lines) => { if (lines && !s.seen[key]) out.push({ key, title, lines }); };
+  add('ch' + info.ci, ch.name, ch.intro);
+  if (n > s.cleared) {
+    if (info.no === 5) add('mid' + info.ci, ch.name + '　中ほど', ch.mid);
+    if (info.no === D.STAGES_PER_CHAPTER) add('pre' + info.ci, ch.name + '　大詰め', ch.pre);
+  }
+  return out;
+};
+// 読み返し：進み具合に応じて読める場面
+K.library = s => D.CHAPTERS.map((ch, i) => {
+  const base = i * D.STAGES_PER_CHAPTER, end = base + D.STAGES_PER_CHAPTER, list = [];
+  const add = (ok, title, lines) => { if (ok && lines) list.push({ title, lines: [].concat(lines) }); };
+  add(s.cleared > base || s.seen['ch' + i], 'はじまり', ch.intro);
+  add(s.cleared >= base + 4, '中ほど', ch.mid);
+  add(s.cleared >= end - 1, '大詰め', ch.pre);
+  add(s.cleared >= end, '幕引き', ch.outro);
+  D.PART_END.filter(p => p.at === end && s.cleared >= end).forEach(p => add(true, p.title, p.lines));
+  return { name: ch.name, list };
+}).filter(c => c.list.length);
+
 // ---- 戦闘 ----
 K.maxRewrites = s => K.heroRank(s) >= 2 ? 2 : 1;
 K.newBattle = (s, n, rnd = Math.random) => {

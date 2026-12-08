@@ -157,15 +157,18 @@ function battleView() {
     save(); render(); });
   $('#auto-p').onclick = () => { K.autoParty(S); save(); render(); };
   $('#autonext').onchange = e => { S.auto = e.target.checked; save(); };
-  const start = () => {
-    const ci = info.ci, key = 'ch' + ci;
-    if (!S.seen[key]) { S.seen[key] = 1; save(); story(info.ch.name, info.ch.intro, () => startBattle(n)); } else startBattle(n);
-  };
-  $('#start').onclick = start;
+  $('#start').onclick = () => enterStage(n);
   $('#view').querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
     const h = K.hidden(b.dataset.h), key = 'h_' + h.id;
     if (!S.seen[key]) { S.seen[key] = 1; save(); story(h.name, h.intro, () => startBattle(h.stage, h.id), h.bg); } else startBattle(h.stage, h.id);
   });
+}
+// 読んでいない場面があれば先に見せてから戦う
+function enterStage(n) {
+  const list = K.scenesBefore(S, n), bg = K.stageInfo(n).ch.id;
+  const run = () => { const sc = list.shift(); if (!sc) { startBattle(n); drawTop(); return; }
+    S.seen[sc.key] = 1; save(); story(sc.title, sc.lines, run, bg); };
+  run();
 }
 function story(title, lines, done, bg) {
   let i = 0;
@@ -250,11 +253,13 @@ function result() {
     ${rankUp ? `<div class="card center"><b>能力が進化：「${rankUp.name}」</b><br>${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b></div>` : ''}
     ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : b.hidden ? '' : '<div>いまの版の最後まで到達しました。</div>'}<button class="btn" id="b">もどる</button>`);
   $('#b', o).onclick = close;
-  const next = () => { closeOverlay(); stageSel = null; startBattle(b.n + 1); drawTop(); };
+  const next = () => { closeOverlay(); stageSel = null; enterStage(b.n + 1); };
   if (canNext) $('#a', o).onclick = next;
   const info = b.info;
   if (b.hidden) { if (got.first) { const h = K.hidden(b.hidden); $('#b', o).onclick = () => { closeOverlay(); stopBattle(); render(); story(h.name, [h.outro], null, h.bg); }; } return; }
-  if (got.first && info.no === D.STAGES_PER_CHAPTER) { close(); story(info.ch.name + '　幕引き', [info.ch.outro]); return; }
+  if (got.first && info.no === D.STAGES_PER_CHAPTER) {
+    const end = D.PART_END.find(p => p.at === b.n);
+    close(); story(info.ch.name + '　幕引き', [].concat(info.ch.outro), end ? () => story(end.title, end.lines) : null, info.ch.id); return; }
   if (S.auto && canNext && !rankUp && b.n % D.STAGES_PER_CHAPTER !== 0) {
     const btn = $('#a', o); let left = 3; btn.textContent = `次のステージへ（${left}）`;
     const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); next(); } else btn.textContent = `次のステージへ（${left}）`; }, 700);
@@ -379,11 +384,14 @@ function more() {
       : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join('')}</div></div>
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
-    <div class="card"><h2>これから追加</h2><div class="sub">拠点「余白堂」、特殊攻略と裏ボス、転生「改訂版」、装備、覚醒</div></div>
+    <div class="card"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}</div>
+    <div class="card"><h2>これから追加</h2><div class="sub">8章より先、拠点「余白堂」、装備、転生「改訂版」</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
       <div class="sub">版 ${D.VERSION}</div></div></div>`;
+  const lib = K.library(S);
+  $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
   $('#gallery').onclick = () => { const o = overlay(`<div class="sub">組み込み済みの絵（ネタばれあり）</div><div class="grid" style="grid-template-columns:repeat(2,1fr)">${D.IMAGES.map(k => `<div class="card" style="padding:4px"><div style="height:150px"><img src="img/c/${k}.webp" alt="${k}"></div></div>`).join('')}</div><button class="btn pri" id="c">閉じる</button>`);
     $('#c', o).onclick = closeOverlay; };
   $('#exp').onclick = () => { const o = overlay(`<div>このコードをメモに保存してください</div><textarea rows="8" readonly>${K.exportCode(S)}</textarea><button class="btn pri" id="cp">コピー</button><button class="btn" id="c">閉じる</button>`);
