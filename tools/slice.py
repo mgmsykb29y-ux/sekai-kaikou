@@ -26,10 +26,20 @@ fg = ~bg
 parts, m = ndimage.label(fg, structure=np.ones((3, 3)))
 ids = np.arange(1, m + 1)
 com = ndimage.center_of_mass(fg, parts, ids); size = ndimage.sum(fg, parts, ids)
-cells = {}
+# 各マスでいちばん大きい塊を本体にし、浮いた盾や葉は一番近い本体にまとめる
+main = {}
 for i, (y, x), a in zip(ids, com, size):
-    if a < 12: continue
-    cells.setdefault(min(rows - 1, int(y / H * rows)) * cols + min(cols - 1, int(x / W * cols)), []).append(i)
+    k = min(rows - 1, int(y / H * rows)) * cols + min(cols - 1, int(x / W * cols))
+    if k not in main or a > size[main[k] - 1]: main[k] = i
+seed = np.zeros((H, W), int)
+for k, i in main.items(): seed[parts == i] = k + 1
+_, near = ndimage.distance_transform_edt(seed == 0, return_indices=True)
+owner = seed[near[0], near[1]] - 1
+cells = {k: [i] for k, i in main.items()}
+mins = ndimage.minimum_position(ndimage.distance_transform_edt(seed == 0), parts, ids)
+for i, a, p in zip(ids, size, mins):
+    p = tuple(int(v) for v in p)
+    if a >= 12 and i not in main.values(): cells[owner[p]].append(i)
 for k, name in enumerate(names):
     if name == '-': continue
     mask = np.isin(parts, cells[k])
