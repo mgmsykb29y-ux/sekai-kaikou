@@ -20,7 +20,7 @@ K.newState = now => ({
   v: 1, hero: null, ink: 200, paper: 0, shiori: 1000,
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
   party: ['poston', null, 'natsuki', 'pukari', null],
-  cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1,
+  cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0,
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
@@ -150,19 +150,22 @@ K.stageInfo = n => {
 };
 // 51ステージからは伸びをゆるめる（育成の中心が覚醒になるため）
 K.PART2_GROW = 1.15;
-K.enemyScale = n => n > 50 ? K.enemyScale(50) * Math.pow(K.PART2_GROW, n - 50) : 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
+// 敵の強さは tools/balance.js が自動プレイから決めた表（js/balance.js）を使う。表が無い所は下の式
+K.enemyScale = n => D.SCALE && D.SCALE[n] ? D.SCALE[n] : K.baseScale(n);
+K.baseScale = n => n > 50 ? K.enemyScale(50) * Math.pow(K.PART2_GROW, n - 50) : 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
 K.reward = n => ({ ink: Math.floor(60 * Math.pow(1.17, n - 1) * (1 + n * 0.15)), paper: Math.floor(8 + n * n * 0.9) });
 K.idleRate = s => { // 1秒あたり
   const n = Math.max(1, s.cleared); const r = K.reward(n);
   return { ink: r.ink / 45, paper: r.paper / 150 };
 };
 K.IDLE_CAP = 8 * 3600;
+K.SHIORI_FIRST = 120; K.SHIORI_BOSS = 800; K.SHIORI_REPEAT = 10; K.SHIORI_HOUR = 60;
 K.accrue = (s, now) => {
   const dt = Math.max(0, Math.min(K.IDLE_CAP, (now - s.last) / 1000));
   s.bank = Math.min(K.IDLE_CAP, s.bank + dt); s.last = now;
 };
-K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.bank), paper: Math.floor(r.paper * s.bank) }; };
-K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.bank = 0; return l; };
+K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.bank), paper: Math.floor(r.paper * s.bank), shiori: Math.floor((s.bank + s.rem) / (3600 / K.SHIORI_HOUR)) }; };
+K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.shiori += l.shiori; s.rem = (s.bank + s.rem) % (3600 / K.SHIORI_HOUR); s.bank = 0; return l; };
 K.tap = s => { s.taps++; const v = Math.max(1, Math.floor(K.idleRate(s).ink * 1.5)); s.ink = K.num(s.ink + v); return v; };
 
 // ---- 物語 ----
@@ -225,7 +228,7 @@ function spawn(b) {
   b.enemies = [];
   for (let i = 0; i < count; i++) {
     const e = isBoss ? info.ch.boss : info.ch.enemies[(n + i + b.wave) % info.ch.enemies.length];
-    let hp = sc * (isBoss ? 70 : 20 / Math.sqrt(count / 3)), atk = sc * (isBoss ? 2.2 : 0.75 * 3 / count), cd = isBoss ? 1.6 : 2.2, taken = 1;
+    let hp = sc * (isBoss ? 50 : 14 / Math.sqrt(count / 3)), atk = sc * (isBoss ? 3 : 1.05 * 3 / count), cd = isBoss ? 1.6 : 2.2, taken = 1;
     const tr = info.traits, has = k => tr.includes(k), edit = k => b.rw.includes(k);
     if (has('hard')) taken *= 0.5; if (edit('hard')) taken *= has('hard') ? 2.4 : 1.15;
     if (has('fast')) cd *= 0.55; if (edit('fast')) cd *= has('fast') ? 2.1 : 1.15;
@@ -240,7 +243,19 @@ function spawn(b) {
   }
 }
 K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
-K.tapBattle = b => { b.units.forEach(u => { if (u.hp > 0) u.gauge = Math.min(100, u.gauge + 2.5); }); };
+// タップの後押しは、連打しても1秒に効く回数まで
+K.TAP_GAUGE = 2; K.TAP_PER_SEC = 1.5; K.TAP_STOCK = 5;
+K.tapBattle = b => {
+  const stock = Math.min(K.TAP_STOCK, (b.tapStock === undefined ? K.TAP_STOCK : b.tapStock) + (b.t - (b.tapT || 0)) * K.TAP_PER_SEC);
+  b.tapT = b.t;
+  if (stock < 1) { b.tapStock = stock; return false; }
+  b.tapStock = stock - 1; b.units.forEach(u => { if (u.hp > 0) u.gauge = Math.min(100, u.gauge + K.TAP_GAUGE); });
+  return true;
+};
+// 推奨戦力：この戦力を目安に挑むと勝ち目がある（表は tools/balance.js が作る）
+K.recommend = n => D.REC && D.REC[n] || 0;
+K.hiddenRecommend = id => D.REC_HIDDEN && D.REC_HIDDEN[id] || 0;
+K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >= rec * 0.9 ? 'ok' : 'hard';
 const alive = l => l.filter(x => x.hp > 0);
 function hit(b, a, d, mult, ev, ult) {
   const aff = K.affinity(a, d);
@@ -311,7 +326,8 @@ K.finish = (s, b) => {
   }
   const first = b.n > s.cleared, r = K.reward(b.n);
   const got = { ink: r.ink, paper: r.paper, shiori: 0, first };
-  if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? 500 : 80; }
+  if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? K.SHIORI_BOSS : K.SHIORI_FIRST; }
+  else got.shiori = K.SHIORI_REPEAT;
   s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
   return got;
 };
@@ -331,7 +347,7 @@ const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h 
 K.encode = s => { const j = JSON.stringify(s); return JSON.stringify({ h: sum(j), d: j }); };
 K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
-  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'taps', 'pulls'].forEach(k => s[k] = K.num(s[k]));
+  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls'].forEach(k => s[k] = K.num(s[k]));
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared));
   const chars = {};
   for (const id in s.chars) {

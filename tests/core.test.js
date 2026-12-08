@@ -81,4 +81,16 @@ for (let i = 0; i < 3000; i++) {
   p.colors.forEach((c, j) => assert(!j || c > p.colors[j - 1]));
   assert(!p.confirm || best === 3);
 }
+// 難易度の表：全ステージにあって、先ほど強い
+require('../js/balance.js');
+for (let n = 1; n <= K.MAX_STAGE; n++) { assert(D.SCALE[n] > 0 && D.REC[n] > 0, 'balance ' + n); assert(n === 1 || D.REC[n] >= D.REC[n - 1], 'grow ' + n); const m = n % 5 ? n - (n % 5 === 1 ? 2 : 1) : n - 5; assert(m < 1 || D.SCALE[n] >= D.SCALE[m], 'scale ' + n); }
+D.HIDDEN.forEach(h => assert(K.hiddenRecommend(h.id) > 0));
+assert.deepStrictEqual([K.danger(120, 100), K.danger(95, 100), K.danger(50, 100)], ['easy', 'ok', 'hard']);
+// タップは連打しても頭打ち
+const tb = K.newBattle(K.newState(0), 1); let ok = 0; for (let i = 0; i < 50; i++) ok += K.tapBattle(tb) ? 1 : 0; assert.strictEqual(ok, K.TAP_STOCK);
+tb.t = 2; ok = 0; for (let i = 0; i < 50; i++) ok += K.tapBattle(tb) ? 1 : 0; assert.strictEqual(ok, 3);
+// 巡回のしおりは端数を持ち越す
+const ir = K.newState(0); ir.bank = 90; assert.strictEqual(K.claim(ir).shiori, 1); ir.bank = 30; assert.strictEqual(K.claim(ir).shiori, 1); assert.strictEqual(K.claim(ir).ink, 0);
+// 音：すべての攻撃の型に割り当てがある
+const SFX = require('../js/sfx.js'); Object.keys(FX.STYLES).forEach(k => assert(SFX.FAMILY[k], k + ' の音がない'));
 console.log('ok');

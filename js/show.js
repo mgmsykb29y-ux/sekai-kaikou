@@ -39,16 +39,18 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     const x = out[i], c = D.charById(x.id), t = TIER[x.rarity], th = FX.THEME[c.attr], style = D.styleOf(c.id, 0, 0);
     stopAll();
     stage(`<div class="sunburst ${x.rarity === 3 ? 'rainbow' : ''}" style="--c:${t.c}"></div>
-      ${x.rarity === 3 ? '<div class="band">改稿確定　★3</div>' : ''}
+      ${x.rarity === 3 ? '<div class="band wait" id="bd">改稿確定　★3</div>' : ''}
       <div class="hero-pic dark" id="hp">${A.char(x.id, 0, 0)}</div>
-      <div class="plate2">${x.isNew ? '<span class="newtag">NEW!</span>' : `<span class="newtag old">${x.bonus ? '紙+' + x.bonus : '限界突破 ' + x.lb}</span>`}
+      <div class="plate2 wait" id="pl">${x.isNew ? '<span class="newtag">NEW!</span>' : `<span class="newtag old">${x.bonus ? '紙+' + x.bonus : '限界突破 ' + x.lb}</span>`}
         ${stars(x.rarity)}<div class="nm2">${orb(c.attr)} ${c.name}</div><div class="form">${c.forms[0]}　／　攻撃：${FX.STYLES[style].name}</div></div>
-      <div class="tapnext">タップで次へ</div>`, `sum showcase r${x.rarity}`);
+      <div class="tapnext wait" id="tn">タップで次へ</div>`, `sum showcase r${x.rarity}`);
     const pic = $('#hp'); let ready = false;
     const P = () => mid(pic);
     FX.gather(P().x, P().y, t.th, 14 + x.rarity * 12, { r: 190, life: 420 });
+    SFX.gather(x.rarity);
     later(() => {
       pic.classList.remove('dark'); pic.classList.add('pop-in');
+      SFX.reveal(x.rarity);
       const p = P();
       FX.glow(p.x, p.y, t.c, 150 + x.rarity * 40);
       FX.ring(p.x, p.y, t.c, 130 + x.rarity * 45, { width: 14, life: 650 });
@@ -56,8 +58,10 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       if (x.rarity >= 2) FX.flash(t.c, { alpha: .35 + x.rarity * .08 });
       if (x.rarity === 3) { FX.confetti(110); FX.ring(p.x, p.y, '#ffffff', 340, { delay: 220, width: 20, life: 800 }); FX.speedlines('#fff', { x: p.x, y: p.y, life: 800 }); }
     }, 480);
-    later(() => { const p = P(); FX.attack(style, { x: p.x - 120, y: p.y + 60 }, { x: p.x + 90, y: p.y - 40 }, th, Math.min(2, x.rarity - 1)); }, 1250);
-    later(() => { ready = true; }, x.rarity === 3 ? 1100 : 550);
+    later(() => { const p = P(); FX.attack(style, { x: p.x - 120, y: p.y + 60 }, { x: p.x + 90, y: p.y - 40 }, th, Math.min(2, x.rarity - 1)); }, 1850);
+    // 影が晴れてから、名前と★を出す
+    later(() => { ['#pl', '#tn', '#bd'].forEach(k => { const n = $(k); if (n) n.classList.remove('wait'); }); for (let k = 0; k < x.rarity; k++) later(() => SFX.star(k), 330 + k * 220); }, 950);
+    later(() => { ready = true; }, x.rarity === 3 ? 1900 : 1300);
     el.onclick = () => { if (ready) next(); };
   };
   // 裏向きの札を順にめくる。★3と初めての仲間は大きく登場
@@ -71,6 +75,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       if (i >= out.length) return later(results, 700);
       const x = out[i], card = $('#f' + i), special = x.rarity === 3 || x.isNew;
       card.classList.add('open');
+      SFX.flip(x.rarity);
       const p = mid(card), t = TIER[x.rarity];
       FX.spark(p.x, p.y, t.th, 6 + x.rarity * 7, { speed: 120 + x.rarity * 70, size: 5 + x.rarity * 2 });
       if (x.rarity >= 2) { FX.ring(p.x, p.y, t.c, 40 + x.rarity * 18); FX.glow(p.x, p.y, t.c, 40 + x.rarity * 20); }
@@ -96,15 +101,18 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     el.onclick = () => {
       if (locked) return;
       const p = mid(bk);
+      SFX.bookTap();
       bk.classList.remove('hit'); void bk.offsetWidth; bk.classList.add('hit');
       if (step < plan.colors.length - 1) {
         // 昇格
         locked = true; const n = plan.colors[++step], t = TIER[n];
         FX.gather(p.x, p.y, t.th, 40, { r: 220, life: 380 });
+        SFX.gather(n);
         later(() => {
           bk.className = `bookwrap hit c${n}`; bk.style.setProperty('--c', t.c);
           const sb = $('#sb'); sb.style.setProperty('--c', t.c); sb.classList.toggle('rainbow', n === 3);
           $('#ut').innerHTML = '<b>昇格！</b>';
+          SFX.upgrade(n);
           FX.flash(t.c, { alpha: .6 }); FX.ring(p.x, p.y, t.c, 260, { width: 20, life: 700 }); FX.spark(p.x, p.y, t.th, 50, { speed: 560, size: 12, life: 900 });
           locked = false;
         }, 420);
@@ -112,6 +120,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       }
       // 開く
       locked = true; bk.classList.add('opening');
+      SFX.open(plan.best);
       FX.gather(p.x, p.y, finalTier.th, 50, { r: 240, life: 500 });
       later(() => {
         FX.pillar(p.x, innerHeight, finalTier.th, { w: 90 + plan.best * 30, h: innerHeight, life: 900 });
@@ -126,6 +135,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   // ★3確定の予告
   stage(`<div class="penslash"></div><div class="confirm"><span>虹のしおりが燃えあがる</span><b>改稿確定！</b></div>`, 'sum confirmcut');
   const c = { x: innerWidth / 2, y: innerHeight / 2 };
+  SFX.confirm();
   later(() => { FX.slash(c.x, c.y, TIER[3].th, -.5, innerWidth * 1.5, { width: 30, bow: .05, life: 600 }); FX.flash('#fff', { alpha: .7 }); }, 150);
   later(() => { FX.spark(c.x, c.y, TIER[3].th, 80, { speed: 620, size: 13, life: 1300 }); FX.speedlines('#fff', { life: 900 }); }, 420);
   later(book, 1900);
@@ -155,6 +165,7 @@ SHOW.evolve = (o, fmt, done) => {
     el.classList.add('revealed');
     const sb = $('#sb'); sb.classList.remove('off'); sb.classList.toggle('rainbow', final);
     $('#t').textContent = final ? '最終進化！' : '進化！'; $('#t').classList.add('stamp');
+    SFX.evolve(final);
     $('#n').textContent = o.name;
     FX.flash('#fff', { alpha: .75, life: 500 });
     FX.glow(p.x, p.y, col, final ? 320 : 220, { life: 800 });
@@ -166,7 +177,7 @@ SHOW.evolve = (o, fmt, done) => {
       FX.pillar(p.x, p.y + 150, th, { w: 120, h: innerHeight, life: 1100 });
       later(() => { const q = P(); FX.ring(q.x, q.y, '#ffffff', 420, { width: 28, life: 900 }); FX.spark(q.x, q.y, FX.THEME.kin, 60, { speed: 640, size: 13, life: 1300, grav: 120 }); FX.confetti(140); }, 380);
     }
-    let i = 0; const count = () => { i++; $('#v').textContent = fmt(o.before * Math.pow(o.after / o.before, i / 24)); if (i < 24) later(count, 40); else {
+    let i = 0; const count = () => { i++; $('#v').textContent = fmt(o.before * Math.pow(o.after / o.before, i / 24)); SFX.count(); if (i < 24) later(count, 40); else {
       // 新しい攻撃のお披露目
       $('#s').innerHTML = o.style === o.oldStyle ? `攻撃「${FX.STYLES[o.style].name}」が強化！` : `攻撃が「${FX.STYLES[o.oldStyle].name}」から「<b>${FX.STYLES[o.style].name}</b>」に！`;
       const q = P(); FX.attack(o.style, { x: q.x - 130, y: q.y + 80 }, { x: q.x + 100, y: q.y - 50 }, th, o.stage);
@@ -175,6 +186,7 @@ SHOW.evolve = (o, fmt, done) => {
   };
   // ためる → 影が入れ替わる → 弾ける
   const p = P();
+  SFX.evoCharge(final, final ? 3.2 : 2.7);
   FX.sigil(p.x, p.y + 130, th, final ? 160 : 120, { life: 3400 });
   for (let i = 0; i < 5; i++) later(() => { const q = P(); FX.gather(q.x, q.y, th, (final ? 26 : 16) + i * 4, { r: 220, life: 600 }); if (i > 1) FX.ring(q.x, q.y, th.c[1], 90 + i * 25); }, i * 500);
   later(() => pic.classList.add('whiten'), 500);
@@ -197,9 +209,11 @@ SHOW.awaken = (o, fmt, done) => {
     <button class="btn pri wide" id="ok">OK</button>`, 'evo final');
   const pic = $('#hp'), p = mid(pic);
   FX.gather(p.x, p.y, th, 50, { r: 240, life: 600 });
+  SFX.gather(3);
   FX.sigil(p.x, p.y + 130, th, 160, { life: 2400 });
   later(() => {
     $('#sb').classList.remove('off'); pic.classList.add('pop-in'); const q = mid(pic);
+    SFX.evolve(false);
     FX.flash('#fff', { alpha: .65 }); FX.pillar(q.x, q.y + 150, FX.THEME.kin, { w: 100, h: innerHeight, life: 900 });
     FX.ring(q.x, q.y, th.c[1], 320, { width: 22, life: 800 }); FX.spark(q.x, q.y, th, 70, { speed: 600, size: 13, life: 1300 }); FX.confetti(70, { cols: [col, '#ffd54a', '#fff'] });
   }, 600);

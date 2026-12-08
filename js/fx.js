@@ -255,6 +255,7 @@ FX.tierOf = u => u.side ? (u.boss ? 2 : 0) : Math.min(3, u.stage + (u.aw >= 5 ? 
 
 // 通常攻撃。命中までのミリ秒を返す（近接は actor を相手の前まで動かすので、その時間）
 FX.attack = (st, from, to, th, tier, crit) => {
+  if (g.SFX) SFX.swing(st, tier);
   const s = style(st), z = zoom(tier) * (crit ? 1.2 : 1), d = to.x > from.x ? 1 : -1;
   let at = dur(170);
   if (tier >= 1) FX.spark(from.x, from.y, th, 3 + tier * 3, { speed: 110, size: 6, life: 380 });
@@ -271,6 +272,7 @@ FX.attack = (st, from, to, th, tier, crit) => {
     for (let i = 0; i <= Math.min(2, tier); i++) at = FX.fall(to.x + (i - tier / 2) * 18, to.y, th, { bit: s.bit, size: 13 * z, delay: i * dur(60), life: 240 });
   }
   setTimeout(() => {
+    if (g.SFX) SFX.hit(st, tier, crit);
     s.hit(to.x, to.y, th, tier, z, d);
     if (tier >= 1) FX.spark(to.x, to.y, th, 4 + tier * 5, { speed: 280 + tier * 50, size: 7 });
     if (tier >= 2) FX.ring(to.x, to.y, th.c[0], 70 + tier * 12, { width: 6, delay: dur(40) });
@@ -281,6 +283,7 @@ FX.attack = (st, from, to, th, tier, crit) => {
 };
 // 敵の攻撃
 FX.foeAttack = (from, to, attr, boss) => {
+  if (g.SFX) SFX.foe(boss);
   const th = { c: [FX.THEME.foe.c[0], FX.THEME[attr].c[0], FX.THEME.foe.c[2]], bit: 'shard', g: 300 };
   if (boss) {
     FX.line(from.x, from.y, to.x, to.y, th, { width: 15, delay: dur(60) });
@@ -290,11 +293,13 @@ FX.foeAttack = (from, to, attr, boss) => {
 };
 // 敵が消える：紙片になって散る
 FX.shatter = (x, y, big) => {
+  if (g.SFX) SFX.shatter(big);
   FX.glow(x, y, '#c9b8ff', big ? 130 : 55);
   FX.spark(x, y, { c: ['#fffaf0', '#c9b8ff', '#2c2766'], bit: 'paper', g: 280 }, big ? 55 : 12, { speed: big ? 460 : 260, size: big ? 13 : 8, life: big ? 1100 : 600, add: false });
   if (big) { FX.flash('#fff', { alpha: .6 }); FX.ring(x, y, '#ffffff', 220, { width: 18, life: 800 }); FX.ring(x, y, '#c9b8ff', 160, { delay: 180, life: 700 }); }
 };
 FX.healFx = (x, y, tier = 0) => {
+  if (g.SFX) SFX.heal();
   const th = { c: ['#3ee686', '#b6ffcb', '#fff7b0'], bit: 'cross', g: -90 };
   FX.spark(x, y + 10, th, 5 + tier * 3, { speed: 90, size: 6 + tier, life: 700, add: false });
   FX.ring(x, y + 28, th.c[0], 32 + tier * 8, { squash: .35 });
@@ -308,6 +313,7 @@ FX.ultFx = ({ st, th, type, tier, race, caster, targets, allies, field }) => {
   FX.gather(caster.x, caster.y, th, 14 + tier * 10, { r: 80 + tier * 25, life: 340 });
   FX.pillar(caster.x, caster.y + 40, th, { w: 22 + tier * 12, h: 200 + tier * 70, life: 600, delay: dur(120) });
   const hitAt = charge + dur(220);
+  if (g.SFX) { SFX.ultCharge(tier); setTimeout(() => (type === 'burst' || type === 'nova') ? SFX.ultHit(st, tier) : SFX.support(type), hitAt); }
   const strike = (p, i, big) => {
     const t0 = charge + i * dur(55);
     if (s.move === 'shot') for (let j = 0; j < 3 + tier * 2; j++) FX.shot(caster.x, caster.y, p.x + rand(-16, 16), p.y + rand(-20, 20), th, { bit: s.bit, size: (s.size || 12) * z, delay: t0 + j * dur(28), arc: rand(-90, 120), spin: s.spin || 0, life: 230 });

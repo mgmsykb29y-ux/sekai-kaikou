@@ -19,6 +19,7 @@ const MAIN = [
   { sel: '[data-g=evo]', text: 'レベルが上限になったら<b>進化</b>できます。<br>姿も攻撃も、ぐっと派手に強くなります。' },
   { sel: '#back', tap: true, text: '<b>「一覧」</b>で戻りましょう。' },
   { sel: '#tabs [data-t=battle]', tap: true, text: '準備ができました。<b>「戦闘」</b>を押してください。' },
+  { sel: '[data-g=foe] .power', text: '<b>推奨戦力</b>は、勝ち目がある戦力の目安です。<br>「危険」なら育成や召喚をしてから挑みましょう。' },
   { sel: '[data-g=foe]', text: '出撃の前に、敵の性質と属性が分かります。<br>属性は 紅→翠→蒼→紅 の順に強く、金と紫はお互いに強いです。' },
   { sel: '[data-rw=fast]', tap: true, text: 'あなたの力が<b>改稿</b>。<br>「速い→遅い」を押すと、敵の攻撃が遅くなります。' },
   { sel: '#start', tap: true, text: '<b>「出撃！」</b>を押しましょう。' },
@@ -34,6 +35,7 @@ const MAIN = [
 ];
 // 初めてその場面になったときに1回だけ出す
 const TIPS = [
+  { id: 'power', sel: '[data-g=foe] .power', when: s => s.cleared >= 3, text: '敵の強さが上がりました。<b>推奨戦力</b>を目安に、負けたら周回・巡回の受取・召喚で強くなりましょう。' },
   { id: 'aff', sel: '[data-g=foe]', when: s => s.cleared >= 2, text: '敵の属性に強い仲間を入れると、与えるダメージが1.5倍。戦闘中は「弱点！」と出ます。' },
   { id: 'trait', sel: '[data-g=rw]', when: s => s.cleared >= 3, text: '「敵の情報」の性質と同じ改稿を選ぶと、効果がとても大きくなります。' },
   { id: 'rw2', sel: '[data-g=rw]', when: s => K.maxRewrites(s) >= 2, text: '能力が上がり、改稿を<b>2つ</b>まで選べるようになりました。' },
