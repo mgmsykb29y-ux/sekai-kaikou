@@ -69,4 +69,16 @@ ss.cleared = 20; assert.deepStrictEqual(K.scenesBefore(ss, 10), [], '読み終�
 assert.deepStrictEqual(K.library(ss).map(c => c.list.length), [4, 4]);
 ss.cleared = 70; assert.strictEqual(K.library(ss).length, 7); assert.strictEqual(K.library(ss)[4].list.length, 5);
 assert.deepStrictEqual(K.library(K.newState(0)), []);
+// 演出：全キャラに攻撃の型があること（キャラを足すときの決まり）
+const FX = require('../js/fx.js');
+D.CHARS.forEach(c => { assert(D.STYLE[c.id], c.id + ' の攻撃の型がない'); [0, 1, 2].forEach(i => assert(FX.STYLES[D.styleOf(c.id, i, 0)], c.id + ' ' + i));
+  if (D.BRANCH[c.id]) assert(FX.STYLES[D.styleOf(c.id, 2, 1)]); });
+Object.keys(D.ATTRS).forEach(a => assert(FX.THEME[a]));
+// 召喚の見せ方：色は上がるだけ、最後は実際の最高レア、確定の予告は★3のときだけ
+for (let i = 0; i < 3000; i++) {
+  const best = 1 + i % 3, p = K.showPlan([{ rarity: 1 }, { rarity: best }]);
+  assert.strictEqual(p.colors[p.colors.length - 1], best);
+  p.colors.forEach((c, j) => assert(!j || c > p.colors[j - 1]));
+  assert(!p.confirm || best === 3);
+}
 console.log('ok');

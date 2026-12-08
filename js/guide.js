@@ -1,0 +1,134 @@
+// はじめての案内。押す場所を光らせて、その場所だけ押せるようにする
+// 要素を足すときは、TIPS に「初めて出会ったときの説明」を必ず足す
+(function (g) {
+const GUIDE = {};
+// sel を光らせて説明する。tap: そこを押すと次へ（無ければ「次へ」ボタン）。pause: 戦闘を止める
+const MAIN = [
+  { sel: '#top .res', text: '上の数字は、左上から「戦力」「インク」「紙」「しおり」。<br>インクはレベル上げ、紙は進化と必殺技、しおりは仲間を呼ぶのに使います。' },
+  { sel: '#tabs [data-t=summon]', tap: true, text: 'まずは仲間を増やしましょう。<br><b>「召喚」</b>を押してください。' },
+  { sel: '.hero-banner', text: '呼べる仲間は★1〜★3。<br>★が多いほど強く、★3の確定まであと何回かも表示されます。' },
+  { sel: '#p10', tap: true, spend: true, text: 'しおりが1000あります。<br><b>「10回」</b>を押してみましょう。' },
+  { sel: '#show #gok', tap: true, optional: true, top: true, text: '新しい仲間が来ました。同じ仲間が重なると強くなります。<br><b>「OK」</b>を押してください。' },
+  { sel: '#tabs [data-t=team]', tap: true, text: '次は<b>「仲間」</b>を押して、出撃する5体を決めます。' },
+  { sel: '#view .slots', text: '左の2枠が前衛で、敵にねらわれやすい場所。<br>右の3枠は後衛です。' },
+  { sel: '#auto-p', tap: true, text: '<b>「おまかせ編成」</b>を押すと、よい組み合わせが入ります。' },
+  { sel: '#train', tap: true, spend: true, text: '<b>「まとめて育成」</b>で、インクを使って全員のレベルを上げます。' },
+  { sel: '#view .grid [data-id]', tap: true, text: '仲間を1体押すと、くわしい画面になります。' },
+  { sel: '#view table.stats', text: '能力の一覧です。<br>属性と「攻撃の型」で、戦い方と見た目が変わります。' },
+  { sel: '[data-g=ult]', text: '<b>必殺技</b>は戦闘でゲージがたまると自動で出ます。<br>紙で強くできます。' },
+  { sel: '[data-g=evo]', text: 'レベルが上限になったら<b>進化</b>できます。<br>姿も攻撃も、ぐっと派手に強くなります。' },
+  { sel: '#back', tap: true, text: '<b>「一覧」</b>で戻りましょう。' },
+  { sel: '#tabs [data-t=battle]', tap: true, text: '準備ができました。<b>「戦闘」</b>を押してください。' },
+  { sel: '[data-g=foe]', text: '出撃の前に、敵の性質と属性が分かります。<br>属性は 紅→翠→蒼→紅 の順に強く、金と紫はお互いに強いです。' },
+  { sel: '[data-rw=fast]', tap: true, text: 'あなたの力が<b>改稿</b>。<br>「速い→遅い」を押すと、敵の攻撃が遅くなります。' },
+  { sel: '#start', tap: true, text: '<b>「出撃！」</b>を押しましょう。' },
+  { sel: '.battle .party', pause: true, text: '仲間は自動で戦います。<br>緑の棒が体力、黄色の棒が<b>必殺ゲージ</b>。満タンで必殺技が出ます。' },
+  { sel: '#field', pause: true, tap: true, text: '画面を押すと、必殺ゲージが少しずつたまります。<br>光っている場所を1回押してみましょう。' },
+  { sel: '#spd', pause: true, text: 'ここで速さを×1〜×3に変えられます。' },
+  { sel: '#skip', pause: true, text: '<b>スキップ</b>はすぐに結果を出し、<b>撤退</b>は途中でやめます。<br>では戦いを見守りましょう。' },
+  { sel: '[data-g=back]', tap: true, optional: true, long: true, text: '手に入れたインクや紙で、また強くできます。<br><b>「もどる」</b>を押してください。' },
+  { sel: '#tabs [data-t=home]', tap: true, text: '<b>「ホーム」</b>に戻りましょう。' },
+  { sel: '#claim', text: '遊んでいない間も仲間が集めてくれます（最大8時間分）。<br>戻ってきたら「まとめて受取」。町をタップしてもインクが増えます。' },
+  { sel: '#toBattle', text: '町の建物からも各画面へ行けます。冒険の続きは「出撃する」から。' },
+  { sel: '#tabs [data-t=more]', text: '「図鑑・他」では、仲間の図鑑、物語の読み返し、この案内の見直しができます。<br>では、よい旅を！' },
+];
+// 初めてその場面になったときに1回だけ出す
+const TIPS = [
+  { id: 'aff', sel: '[data-g=foe]', when: s => s.cleared >= 2, text: '敵の属性に強い仲間を入れると、与えるダメージが1.5倍。戦闘中は「弱点！」と出ます。' },
+  { id: 'trait', sel: '[data-g=rw]', when: s => s.cleared >= 3, text: '「敵の情報」の性質と同じ改稿を選ぶと、効果がとても大きくなります。' },
+  { id: 'rw2', sel: '[data-g=rw]', when: s => K.maxRewrites(s) >= 2, text: '能力が上がり、改稿を<b>2つ</b>まで選べるようになりました。' },
+  { id: 'boss', sel: '#start', when: s => s.cleared % 5 === 4 && s.cleared < K.MAX_STAGE, text: '次は<b>ボス戦</b>。出撃の前に育成と改稿を確かめましょう。' },
+  { id: 'hidden', sel: '.btn.secret:not([disabled])', when: () => true, text: '<b>裏の頁</b>が開きました。強い相手ですが、初めて倒すとしおりがたくさん手に入ります。' },
+  { id: 'canEvo', sel: '#view .grid .up', when: s => Object.keys(s.chars).some(id => K.canEvolve(s, id)), text: '<b>進化できる仲間</b>がいます。印の付いた仲間を押してみましょう。' },
+  { id: 'evoBtn', sel: '#evo:not([disabled])', when: () => true, text: '条件がそろいました。「進化する」で姿と攻撃が変わります。★3は最後に2つの姿から選びます。' },
+  { id: 'aw', sel: '#aw', when: () => true, text: '最終進化のあとは<b>覚醒</b>。能力が2倍になり、レベル上限も上がります。覚醒5からは攻撃がさらに派手になります。' },
+  { id: 'lb', sel: '#view .slots', when: s => Object.values(s.chars).some(o => o.lb > 0), text: '同じ仲間が重なると<b>限界突破</b>。能力が25%ずつ上がります。' },
+  { id: 'pity', sel: '.meter', when: s => s.pity >= 10, text: 'この数だけ召喚すると★3が必ず出ます。本の色は銀→金→虹の順に期待大。虹なら★3確定です。' },
+  { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
+];
+GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;
+let steps = null, at = 0, replay = false, onEnd = null, timer = 0, layer = null, shownStep = null, lostAt = 0, target = null, host;
+const q = sel => [...document.querySelectorAll(sel)].find(e => e.getClientRects().length);
+GUIDE.init = h => { host = h; };
+GUIDE.active = () => !!steps;
+GUIDE.paused = () => !!(steps && steps[at] && steps[at].pause);
+function build() {
+  if (layer) return;
+  layer = document.createElement('div'); layer.id = 'guide'; layer.hidden = true;
+  layer.innerHTML = '<div class="hole"></div><div class="finger">👆</div><div class="bubble"><div class="msg"></div><div class="row"><button class="end">案内を終わる</button><span class="grow"></span><button class="btn pri small next">次へ</button></div></div>';
+  document.body.appendChild(layer);
+  layer.querySelector('.next').onclick = () => advance();
+  layer.querySelector('.end').onclick = () => finish();
+}
+const isTap = s => s.tap && !(s.spend && replay) && !(target && target.disabled);
+function advance() { at++; shownStep = null; target = null; lostAt = 0; if (layer) layer.hidden = true; if (steps && at >= steps.length) finish(); else update(); }
+function finish() {
+  const done = onEnd; steps = null; onEnd = null; target = null; shownStep = null; clearInterval(timer); if (layer) layer.hidden = true; done && done();
+}
+function update() {
+  if (!steps) return;
+  const s = steps[at], el = q(s.sel);
+  let usable = false;
+  if (el) {
+    if (shownStep !== s) el.scrollIntoView({ block: 'center' });
+    const r = el.getBoundingClientRect();
+    // ほかの画面が上にかぶさっていないか（案内の部品は当たり判定から外す）
+    layer.style.visibility = 'hidden';
+    const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+    layer.style.visibility = '';
+    usable = !!top && (el === top || el.contains(top));
+  }
+  if (!usable) {
+    layer.hidden = true; target = null;
+    // 話や演出の途中は待つ。どこにも見当たらないまま時間がたったら先へ
+    const busy = !document.querySelector('#overlay').hidden || (document.querySelector('#show') && !document.querySelector('#show').hidden) || (s.long && document.querySelector('.battle'));
+    if (busy) lostAt = 0;
+    else if (!lostAt) lostAt = Date.now();
+    else if (Date.now() - lostAt > (s.optional ? 1500 : 5000)) { if (s.optional) advance(); else finish(); }
+    return;
+  }
+  lostAt = 0; target = el; shownStep = s;
+  const r = el.getBoundingClientRect(), hole = layer.querySelector('.hole'), bubble = layer.querySelector('.bubble'), finger = layer.querySelector('.finger');
+  layer.hidden = false;
+  layer.querySelector('.msg').innerHTML = s.text;
+  const tap = isTap(s);
+  layer.querySelector('.next').hidden = tap;
+  layer.querySelector('.next').textContent = at === steps.length - 1 ? 'わかった' : '次へ';
+  layer.querySelector('.end').hidden = steps.length === 1;
+  Object.assign(hole.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });
+  const below = r.top + r.height / 2 < innerHeight / 2, bh = bubble.offsetHeight;
+  // 光る場所が画面の大部分のときは、説明を中に重ねる
+  let y = below ? r.bottom + (tap ? 46 : 14) : r.top - bh - (tap ? 46 : 14);
+  y = Math.max(8, Math.min(innerHeight - bh - 8, y));
+  if (r.height > innerHeight * .5) y = r.top + 56;
+  if (s.top) y = 8;
+  bubble.style.top = y + 'px';
+  finger.hidden = !tap;
+  finger.classList.toggle('down', !below);
+  Object.assign(finger.style, { left: Math.min(innerWidth - 44, r.left + r.width / 2 - 18) + 'px', top: (r.height > innerHeight * .5 ? r.top + r.height * .55 : below ? r.bottom + 2 : r.top - 42) + 'px' });
+}
+// 光っている場所と説明の中だけ押せるようにする
+function guard(e) {
+  if (!steps || !layer || layer.hidden || !target) return;
+  if (e.target.closest && e.target.closest('#guide .bubble')) return;
+  const s = steps[at];
+  if (isTap(s) && target.contains(e.target)) { if (e.type === 'click') setTimeout(() => { if (steps && steps[at] === s) advance(); }, 30); return; }
+  e.stopPropagation(); e.preventDefault();
+}
+if (typeof document !== 'undefined') ['click', 'pointerdown'].forEach(t => document.addEventListener(t, guard, true));
+function run(list, end) { build(); steps = list; at = 0; onEnd = end; shownStep = null; lostAt = 0; clearInterval(timer); timer = setInterval(update, 150); }
+// はじめての案内。again: 見直し（しおりやインクは使わせない）
+GUIDE.start = again => { replay = !!again; run(MAIN, () => { const S = host.state(); S.seen.tut = 1; host.save(); }); };
+GUIDE.stop = () => { onEnd = null; finish(); };
+// 画面を描いたあとに呼ぶ。初めての場面があれば1つだけ説明する
+GUIDE.check = () => {
+  if (steps || !host) return;
+  const S = host.state(); if (!S.hero || !S.seen.tut) return;
+  if (!document.querySelector('#overlay').hidden || (document.querySelector('#show') && !document.querySelector('#show').hidden)) return;
+  const tip = TIPS.find(t => !S.seen['tip_' + t.id] && t.when(S) && q(t.sel));
+  if (!tip) return;
+  replay = false;
+  run([tip], () => { S.seen['tip_' + tip.id] = 1; host.save(); });
+};
+g.GUIDE = GUIDE;
+})(window);

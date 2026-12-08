@@ -1,0 +1,209 @@
+// 召喚・進化・覚醒の見せ場。結果は core.js で先に決まっていて、ここは見せるだけ
+(function (g) {
+const SHOW = {};
+const wait = [];
+const later = (fn, ms) => { const t = setTimeout(fn, ms); wait.push(t); return t; };
+const stopAll = () => { wait.splice(0).forEach(clearTimeout); FX.clear(); };
+let el;
+function stage(html, cls = '') {
+  if (!el) { el = document.createElement('div'); el.id = 'show'; document.body.appendChild(el); }
+  el.className = cls; el.innerHTML = `<div class="box">${html}</div>`; el.hidden = false; el.onclick = null;
+  return el;
+}
+SHOW.close = () => { stopAll(); if (el) { el.hidden = true; el.innerHTML = ''; el.onclick = null; } };
+const $ = q => el.querySelector(q);
+const mid = (node, dy = 0) => { const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 + dy }; };
+const TIER = { 1: { c: '#7fb8ff', th: { c: ['#4f8fe8', '#bfe0ff', '#ffffff'], bit: 'star', g: 40 } }, 2: { c: '#ffc928', th: FX.THEME.kin }, 3: { c: '#ff6bd6', th: { c: ['#ff4fa8', '#5fd8ff', '#ffe65a'], bit: 'star', g: 40 } } };
+const stars = n => `<div class="stars">${Array.from({ length: n }, (_, i) => `<span style="animation-delay:${.55 + i * .22}s">★</span>`).join('')}</div>`;
+const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
+const BOOK = `<svg viewBox="0 0 200 220"><path d="M30 22 Q30 10 44 10 H168 Q176 10 176 20 V186 Q176 194 168 194 H44 Q30 194 30 208 Z" fill="#3a2766" stroke="#f2c75a" stroke-width="6"/><path d="M30 208 Q30 196 44 196 H176 V212 H44 Q30 212 30 208 Z" fill="#fff3d6" stroke="#8a5f17" stroke-width="4"/><circle cx="103" cy="100" r="46" fill="none" stroke="#f2c75a" stroke-width="4"/><circle cx="103" cy="100" r="34" fill="none" stroke="#f2c75a" stroke-width="2" stroke-dasharray="6 5"/><path class="gem" d="M103 70 L112 91 L134 100 L112 109 L103 130 L94 109 L72 100 L94 91 Z"/><path d="M48 12 V194" stroke="#f2c75a" stroke-width="3"/><path class="mark" d="M132 194 h18 v24 l-9 -8 -9 8 Z"/></svg>`;
+
+// ---- 召喚 ----
+// out: K.pull の結果、plan: K.showPlan の結果。終わると結果一覧を出し、done(again) を呼ぶ
+SHOW.summon = (out, plan, { again, againOk, done }) => {
+  stopAll();
+  let step = 0, locked = false, skipping = false;
+  const finalTier = TIER[plan.best];
+  const shown = new Set();
+  const results = () => {
+    stopAll();
+    stage(`<div class="title">召喚の結果</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
+      return `<div class="cell r${x.rarity} reveal" style="--a:${D.ATTRS[c.attr].color};animation-delay:${i * .04}s"><div class="pic">${A.char(x.id, 0, 0)}</div>${orb(c.attr)}<span class="st"><span class="star">${'★'.repeat(x.rarity)}</span></span><span class="nm">${c.name}</span><span class="in ${x.isNew ? 'isnew' : ''}">${x.isNew ? 'NEW' : x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span></div>`; }).join('')}</div>
+      <button class="btn pri wide" id="gok">OK</button><button class="btn wide" id="gagain" ${againOk ? '' : 'disabled'}>もう一度</button>`, 'sum result');
+    $('#gok').onclick = () => { SHOW.close(); done(); };
+    $('#gagain').onclick = () => { SHOW.close(); done(); again(); };
+  };
+  // 1体ずつの登場
+  const showcase = (i, next) => {
+    shown.add(i);
+    const x = out[i], c = D.charById(x.id), t = TIER[x.rarity], th = FX.THEME[c.attr], style = D.styleOf(c.id, 0, 0);
+    stopAll();
+    stage(`<div class="sunburst ${x.rarity === 3 ? 'rainbow' : ''}" style="--c:${t.c}"></div>
+      ${x.rarity === 3 ? '<div class="band">改稿確定　★3</div>' : ''}
+      <div class="hero-pic dark" id="hp">${A.char(x.id, 0, 0)}</div>
+      <div class="plate2">${x.isNew ? '<span class="newtag">NEW!</span>' : `<span class="newtag old">${x.bonus ? '紙+' + x.bonus : '限界突破 ' + x.lb}</span>`}
+        ${stars(x.rarity)}<div class="nm2">${orb(c.attr)} ${c.name}</div><div class="form">${c.forms[0]}　／　攻撃：${FX.STYLES[style].name}</div></div>
+      <div class="tapnext">タップで次へ</div>`, `sum showcase r${x.rarity}`);
+    const pic = $('#hp'); let ready = false;
+    const P = () => mid(pic);
+    FX.gather(P().x, P().y, t.th, 14 + x.rarity * 12, { r: 190, life: 420 });
+    later(() => {
+      pic.classList.remove('dark'); pic.classList.add('pop-in');
+      const p = P();
+      FX.glow(p.x, p.y, t.c, 150 + x.rarity * 40);
+      FX.ring(p.x, p.y, t.c, 130 + x.rarity * 45, { width: 14, life: 650 });
+      FX.spark(p.x, p.y, t.th, 14 + x.rarity * 18, { speed: 260 + x.rarity * 120, size: 8 + x.rarity * 2, life: 1100 });
+      if (x.rarity >= 2) FX.flash(t.c, { alpha: .35 + x.rarity * .08 });
+      if (x.rarity === 3) { FX.confetti(110); FX.ring(p.x, p.y, '#ffffff', 340, { delay: 220, width: 20, life: 800 }); FX.speedlines('#fff', { x: p.x, y: p.y, life: 800 }); }
+    }, 480);
+    later(() => { const p = P(); FX.attack(style, { x: p.x - 120, y: p.y + 60 }, { x: p.x + 90, y: p.y - 40 }, th, Math.min(2, x.rarity - 1)); }, 1250);
+    later(() => { ready = true; }, x.rarity === 3 ? 1100 : 550);
+    el.onclick = () => { if (ready) next(); };
+  };
+  // 裏向きの札を順にめくる。★3と初めての仲間は大きく登場
+  const cards = () => {
+    stopAll();
+    if (out.length === 1) return showcase(0, results);
+    const board = () => stage(`<div class="title">ページから仲間が現れる</div><div class="grid">${out.map((x, i) => { const c = D.charById(x.id);
+      return `<div class="flip r${x.rarity}" id="f${i}" style="--c:${TIER[x.rarity].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span></div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
+    const bind = () => { $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); }; };
+    const turn = i => {
+      if (i >= out.length) return later(results, 700);
+      const x = out[i], card = $('#f' + i), special = x.rarity === 3 || x.isNew;
+      card.classList.add('open');
+      const p = mid(card), t = TIER[x.rarity];
+      FX.spark(p.x, p.y, t.th, 6 + x.rarity * 7, { speed: 120 + x.rarity * 70, size: 5 + x.rarity * 2 });
+      if (x.rarity >= 2) { FX.ring(p.x, p.y, t.c, 40 + x.rarity * 18); FX.glow(p.x, p.y, t.c, 40 + x.rarity * 20); }
+      if (special) later(() => showcase(i, () => { stopAll(); board(); bind(); for (let j = 0; j <= i; j++) $('#f' + j).classList.add('open', 'still'); later(() => turn(i + 1), 250); }), 450);
+      else later(() => turn(i + 1), x.rarity >= 2 ? 420 : 230);
+    };
+    board(); bind(); later(() => turn(0), 350);
+  };
+  const skip = () => {
+    const i = out.findIndex((x, k) => x.rarity === 3 && !shown.has(k));
+    if (i >= 0) showcase(i, skip); else results();
+  };
+  // 本を開く前：色が昇格していく
+  const book = () => {
+    stopAll();
+    stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${TIER[plan.colors[0]].c}"></div>
+      <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BOOK}</div>
+      <div class="up-text" id="ut"></div><div class="tapnext big2">本をタップ！</div><button class="btn small skipbtn">スキップ</button>`, 'sum book');
+    const bk = $('#bk');
+    const sparkle = () => { const p = mid(bk), t = TIER[plan.colors[step]]; FX.gather(p.x, p.y, t.th, 6 + plan.colors[step] * 5, { r: 150, life: 900 }); later(sparkle, 800); };
+    sparkle();
+    $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); };
+    el.onclick = () => {
+      if (locked) return;
+      const p = mid(bk);
+      bk.classList.remove('hit'); void bk.offsetWidth; bk.classList.add('hit');
+      if (step < plan.colors.length - 1) {
+        // 昇格
+        locked = true; const n = plan.colors[++step], t = TIER[n];
+        FX.gather(p.x, p.y, t.th, 40, { r: 220, life: 380 });
+        later(() => {
+          bk.className = `bookwrap hit c${n}`; bk.style.setProperty('--c', t.c);
+          const sb = $('#sb'); sb.style.setProperty('--c', t.c); sb.classList.toggle('rainbow', n === 3);
+          $('#ut').innerHTML = '<b>昇格！</b>';
+          FX.flash(t.c, { alpha: .6 }); FX.ring(p.x, p.y, t.c, 260, { width: 20, life: 700 }); FX.spark(p.x, p.y, t.th, 50, { speed: 560, size: 12, life: 900 });
+          locked = false;
+        }, 420);
+        return;
+      }
+      // 開く
+      locked = true; bk.classList.add('opening');
+      FX.gather(p.x, p.y, finalTier.th, 50, { r: 240, life: 500 });
+      later(() => {
+        FX.pillar(p.x, innerHeight, finalTier.th, { w: 90 + plan.best * 30, h: innerHeight, life: 900 });
+        FX.ring(p.x, p.y, finalTier.c, 320, { width: 24, life: 800 });
+        FX.spark(p.x, p.y, { c: ['#fffaf0', finalTier.c, '#ffffff'], bit: 'paper', g: 200 }, 34, { speed: 520, size: 12, life: 1100, add: false });
+        FX.flash(finalTier.c, { alpha: .7, life: 420 });
+      }, 420);
+      later(() => { if (!skipping) cards(); }, 1100);
+    };
+  };
+  if (!plan.confirm) return book();
+  // ★3確定の予告
+  stage(`<div class="penslash"></div><div class="confirm"><span>虹のしおりが燃えあがる</span><b>改稿確定！</b></div>`, 'sum confirmcut');
+  const c = { x: innerWidth / 2, y: innerHeight / 2 };
+  later(() => { FX.slash(c.x, c.y, TIER[3].th, -.5, innerWidth * 1.5, { width: 30, bow: .05, life: 600 }); FX.flash('#fff', { alpha: .7 }); }, 150);
+  later(() => { FX.spark(c.x, c.y, TIER[3].th, 80, { speed: 620, size: 13, life: 1300 }); FX.speedlines('#fff', { life: 900 }); }, 420);
+  later(book, 1900);
+};
+
+// ---- 進化 ----
+// o: { oldHtml, newHtml, name, stage, br, attr, before, after, style, oldStyle }
+SHOW.evolve = (o, fmt, done) => {
+  stopAll();
+  const final = o.stage === 2, th = FX.THEME[o.attr], col = D.ATTRS[o.attr].color;
+  stage(`<div class="sunburst off" id="sb" style="--c:${col}"></div><div class="evo-title" id="t">進化</div>
+    <div class="hero-pic" id="hp"><div id="old">${o.oldHtml}</div><div id="new" hidden>${o.newHtml}</div></div>
+    <div class="evo-info"><div class="nm2" id="n">…</div><div class="huge" id="v">${fmt(o.before)}</div><div class="form" id="s"></div></div>
+    <button class="btn pri wide" id="ok" hidden>OK</button><div class="tapnext" id="tp">タップで早送り</div>`, `evo ${final ? 'final' : ''}`);
+  const pic = $('#hp'), oldEl = $('#old'), newEl = $('#new');
+  const P = () => mid(pic);
+  let revealed = false, finished = false;
+  const finish = () => {
+    if (finished) return; finished = true;
+    $('#v').innerHTML = `${fmt(o.after)}<small>戦力 ${Math.round(o.after / o.before)}倍！</small>`;
+    $('#ok').hidden = false; $('#tp').textContent = '';
+  };
+  const reveal = () => {
+    if (revealed) return; revealed = true; stopAll();
+    oldEl.hidden = true; newEl.hidden = false; pic.className = 'hero-pic pop-in';
+    const p = P();
+    el.classList.add('revealed');
+    const sb = $('#sb'); sb.classList.remove('off'); sb.classList.toggle('rainbow', final);
+    $('#t').textContent = final ? '最終進化！' : '進化！'; $('#t').classList.add('stamp');
+    $('#n').textContent = o.name;
+    FX.flash('#fff', { alpha: .75, life: 500 });
+    FX.glow(p.x, p.y, col, final ? 320 : 220, { life: 800 });
+    FX.ring(p.x, p.y, th.c[1], final ? 340 : 230, { width: 22, life: 800 });
+    FX.spark(p.x, p.y, th, final ? 90 : 55, { speed: final ? 700 : 480, size: final ? 15 : 11, life: 1400 });
+    FX.sigil(p.x, p.y + 130, th, final ? 170 : 130, { life: 2600 });
+    FX.speedlines('#fff', { x: p.x, y: p.y, life: 800 });
+    if (final) {
+      FX.pillar(p.x, p.y + 150, th, { w: 120, h: innerHeight, life: 1100 });
+      later(() => { const q = P(); FX.ring(q.x, q.y, '#ffffff', 420, { width: 28, life: 900 }); FX.spark(q.x, q.y, FX.THEME.kin, 60, { speed: 640, size: 13, life: 1300, grav: 120 }); FX.confetti(140); }, 380);
+    }
+    let i = 0; const count = () => { i++; $('#v').textContent = fmt(o.before * Math.pow(o.after / o.before, i / 24)); if (i < 24) later(count, 40); else {
+      // 新しい攻撃のお披露目
+      $('#s').innerHTML = o.style === o.oldStyle ? `攻撃「${FX.STYLES[o.style].name}」が強化！` : `攻撃が「${FX.STYLES[o.oldStyle].name}」から「<b>${FX.STYLES[o.style].name}</b>」に！`;
+      const q = P(); FX.attack(o.style, { x: q.x - 130, y: q.y + 80 }, { x: q.x + 100, y: q.y - 50 }, th, o.stage);
+      finish(); } };
+    later(count, 500);
+  };
+  // ためる → 影が入れ替わる → 弾ける
+  const p = P();
+  FX.sigil(p.x, p.y + 130, th, final ? 160 : 120, { life: 3400 });
+  for (let i = 0; i < 5; i++) later(() => { const q = P(); FX.gather(q.x, q.y, th, (final ? 26 : 16) + i * 4, { r: 220, life: 600 }); if (i > 1) FX.ring(q.x, q.y, th.c[1], 90 + i * 25); }, i * 500);
+  later(() => pic.classList.add('whiten'), 500);
+  // 交互に見せる
+  let flip = false, gap = 260;
+  const flicker = () => { flip = !flip; oldEl.hidden = flip; newEl.hidden = !flip; gap = Math.max(60, gap * .84); later(flicker, gap); };
+  later(flicker, 1300);
+  later(reveal, final ? 3200 : 2700);
+  el.onclick = e => {
+    if (e.target.id === 'ok') { SHOW.close(); done(); return; }
+    if (!revealed) reveal(); else if (!finished) { stopAll(); finish(); }
+  };
+};
+// ---- 覚醒 ----
+SHOW.awaken = (o, fmt, done) => {
+  stopAll();
+  const th = FX.THEME[o.attr], col = D.ATTRS[o.attr].color;
+  stage(`<div class="sunburst rainbow off" id="sb" style="--c:${col}"></div><div class="evo-title">覚醒</div>
+    <div class="hero-pic" id="hp">${o.html}</div><div class="evo-info"><div class="huge">覚醒 ${o.aw}</div><div class="nm2">戦力 ${fmt(o.before)} → ${fmt(o.after)}</div></div>
+    <button class="btn pri wide" id="ok">OK</button>`, 'evo final');
+  const pic = $('#hp'), p = mid(pic);
+  FX.gather(p.x, p.y, th, 50, { r: 240, life: 600 });
+  FX.sigil(p.x, p.y + 130, th, 160, { life: 2400 });
+  later(() => {
+    $('#sb').classList.remove('off'); pic.classList.add('pop-in'); const q = mid(pic);
+    FX.flash('#fff', { alpha: .65 }); FX.pillar(q.x, q.y + 150, FX.THEME.kin, { w: 100, h: innerHeight, life: 900 });
+    FX.ring(q.x, q.y, th.c[1], 320, { width: 22, life: 800 }); FX.spark(q.x, q.y, th, 70, { speed: 600, size: 13, life: 1300 }); FX.confetti(70, { cols: [col, '#ffd54a', '#fff'] });
+  }, 600);
+  $('#ok').onclick = () => { SHOW.close(); done(); };
+};
+g.SHOW = SHOW;
+})(window);

@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.6.0';
+D.VERSION = '0.7.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -68,6 +68,23 @@ const C = [
 ['horo','ホロ',1,'shi','mamono','heal','heal',['絵本の子フクロウ','語り部フクロウ','千夜の大梟'],['よみきかせ','夜の語り','千夜一夜'],'bat'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
+// 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
+D.STYLE = {
+  leo: ['smash', 'slash', 'slash', 'twin'], gaou: ['smash', 'slash', 'shield'], ririka: ['bomb', 'flame', 'flame'],
+  poston: ['paper', 'paper', 'cannon'], harimaru: ['charge', 'ball', 'spike'], natsuki: ['sound', 'sound', 'sound'],
+  mio: ['water', 'water', 'water', 'spear'], chloe: ['paper', 'time', 'time'], aegis: ['charge', 'shield', 'fist'],
+  pukari: ['bubble', 'moon', 'star'], penta: ['charge', 'water', 'smash'], souta: ['fist', 'spear', 'spear'],
+  moko: ['charge', 'charge', 'leaf', 'charge'], hisui: ['arrow', 'arrow', 'arrow'], tome: ['ball', 'potion', 'leaf'],
+  sasamaru: ['smash', 'fist', 'fist'], mogu: ['claw', 'drill', 'drill'], kamere: ['claw', 'shuriken', 'beam'],
+  fuku: ['bell', 'smash', 'light', 'leaf'], zero: ['fist', 'slash', 'cannon', 'beam'], seira: ['cross', 'slash', 'light'],
+  kotaro: ['smash', 'slash', 'claw'], maneki: ['coin', 'coin', 'coin'], ken: ['charge', 'fist', 'thunder'],
+  noir: ['claw', 'dark', 'scythe', 'slash'], yoru: ['orb', 'star', 'star'], guren: ['fist', 'scythe', 'chain'],
+  batton: ['claw', 'spear', 'moon'], nui: ['smash', 'fist', 'light'], takosumi: ['ink', 'ink', 'ink'],
+  kotoha: ['tag', 'tag', 'feather', 'dark'], mitsuru: ['flash', 'flash', 'flash'], genji: ['piece', 'piece', 'piece'],
+  todoro: ['drum', 'drum', 'thunder'], ruru: ['bubble', 'sound', 'water'], rose: ['dance', 'dance', 'petal', 'feather'],
+  chris: ['shard', 'slash', 'spear'], kero: ['charge', 'ball', 'ball'], mameru: ['leaf', 'vine', 'vine'], horo: ['paper', 'star', 'feather'],
+};
+D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
 D.BRANCH = {
   leo: ['紅蓮の覇剣王', '覇王双牙'], mio: ['嵐の戦神', '神嵐の槍'], moko: ['悪夢の角獣', '悪夢の突進'],

@@ -199,7 +199,7 @@ K.newBattle = (s, n, rnd = Math.random) => {
     if (!id) return;
     const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
     units.push({ side: 0, slot, id, name: c.name, attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
-      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
+      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
       cd: 0.4 + rnd() * 0.8, spd: c.role === 'atk' ? 1.1 : 1.35, gauge: 0 });
   });
   const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd };
@@ -283,7 +283,7 @@ K.step = (b, dt) => {
       u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6);
       if (u.role === 'heal') {
         const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
-        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2); low.hp += v; ev.push({ type: 'heal', to: low, v }); continue; }
+        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
       }
       const t = target(b, 0); if (t) hit(b, u, t, 1, ev);
     }
@@ -316,6 +316,15 @@ K.finish = (s, b) => {
   return got;
 };
 K.simulate = b => { let i = 0; while (!b.over && i++ < 3000) K.step(b, 0.1); return b.over === 1; };
+
+// ---- 召喚の見せ方（結果は変えない。色は 1=銀 2=金 3=虹） ----
+// colors：本の色の移り変わり（後ろほど高い。最後は必ず実際の最高レア）。confirm：★3確定の予告（★3があるときだけ）
+K.showPlan = (out, rnd = Math.random) => {
+  const best = Math.max(...out.map(x => x.rarity));
+  const x = rnd();
+  const colors = best === 3 ? (x < 0.35 ? [1, 2, 3] : x < 0.55 ? [1, 3] : x < 0.75 ? [2, 3] : [3]) : best === 2 ? (x < 0.5 ? [1, 2] : [2]) : [1];
+  return { best, colors, confirm: best === 3 && rnd() < 0.4 };
+};
 
 // ---- 保存 ----
 const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0; return h; };
