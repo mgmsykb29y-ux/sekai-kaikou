@@ -1,7 +1,7 @@
 #!/bin/sh
 # 受け取ったシートごとの切り抜き指定の記録。使い方: sh tools/sheets.sh <元画像のフォルダ>
 U=$1
-python3 -I tools/slice.py $U/9cfc61cb-image.png 2 2 leo_0 leo_1 leo_2 leo_2b --hole=302,690,86
+python3 -I tools/slice.py $U/9cfc61cb-image.png 2 2 leo_0 leo_1 leo_2 leo_2b --hole=302,690,86 --gap=833,920 --gap=792,772
 python3 -I tools/slice.py $U/46c88daf-image.png 2 2 mio_0 mio_1 mio_2 mio_2b --gap=1030,126 --gap=764,157 --gap=816,244 --gap=201,245 --gap=403,717 --gap=208,742 --gap=1049,737 --gap=1080,693 --gap=785,748 --gap=744,780 --gap=501,850 --gap=478,872 --gap=98,911 --gap=91,938 --gap=1191,915 --gap=542,975 --gap=569,958
 python3 -I tools/slice.py $U/eee7a68f-image.png 2 2 moko_0 moko_1 moko_2 moko_2b --gap=86,780 --gap=796,881 --gap=1164,1003
 python3 -I tools/slice.py $U/599622e7-image.png 2 2 zero_0 zero_1 zero_2 zero_2b --gap=451,375 --gap=287,697 --gap=873,652 --gap=1048,962 --gap=741,1006
@@ -23,3 +23,8 @@ python3 -I tools/slice.py $U/a646f98b-image.png 3 2 herom_0 herom_1 herom_2 hero
 python3 -I tools/slice.py $U/04cfb258-image.png 3 2 mob1_0 mob1_1 mob1_2 mob1_3 mob1_4 mob1_5 --gap=749,223 --gap=900,116 --gap=841,182 --gap=1418,648 --gap=59,237 --to=1000,0,1536,495,2
 python3 -I tools/slice.py $U/7fb04d2a-image.png 3 2 mob2_0 mob2_1 mob2_2 mob2_3 mob2_4 mob2_5 --gap=303,63 --gap=348,178 --gap=232,204 --gap=311,236 --gap=209,255 --gap=509,112 --gap=748,118 --gap=570,349 --gap=265,513 --gap=219,550 --gap=313,549 --gap=71,551 --gap=129,598 --gap=337,625 --gap=199,653 --gap=155,710 --gap=155,739 --gap=145,766 --gap=133,792 --gap=411,779 --gap=98,850 --gap=376,893 --gap=429,903 --gap=451,555
 python3 -I tools/slice.py $U/bd7b1618-image.png 2 2 boss1_0 boss1_1 boss1_2 boss1_3 --gap=259,418 --gap=195,311 --gap=261,512 --gap=317,496 --gap=188,133 --gap=401,289 --gap=769,93 --gap=997,91 --gap=1223,89 --gap=697,328 --gap=505,689 --gap=505,799 --gap=199,755 --gap=168,820 --gap=556,966 --gap=217,1128 --gap=332,1141 --gap=167,1186 --gap=1137,668 --gap=1136,708 --gap=974,694 --gap=849,707 --gap=1021,706 --gap=823,724 --gap=783,747 --gap=1078,773 --gap=879,789 --gap=1052,716
+python3 -I tools/slice.py $U/d29fb429-image.png 3 2 mob3_0 mob3_1 mob3_2 mob3_3 mob3_4 mob3_5 --gap=223,60 --gap=624,53 --gap=936,53 --gap=240,410 --gap=1421,623
+python3 -I tools/slice.py $U/6deacb1f-image.png 3 2 mob5_0 mob5_1 mob5_2 mob5_3 mob5_4 mob5_5 --gap=1400,44 --gap=1377,174 --gap=1433,241 --gap=421,368 --gap=207,398 --gap=710,595 --gap=845,636 --gap=915,631 --gap=941,659 --gap=1128,737 --gap=611,779 --gap=906,913 --gap=858,915
+python3 -I tools/slice.py $U/dc111f77-image.png 3 2 mob4_0 mob4_1 mob4_2 mob4_3 mob4_4 mob4_5 --gap=1371,61 --gap=1473,107 --gap=1443,123 --gap=161,354 --gap=1468,193 --gap=1469,302 --gap=407,424 --gap=348,437 --gap=910,728 --gap=943,699 --gap=1194,888
+python3 -I tools/slice.py $U/7746c24f-image.png 1 1 boss3_0 --gap=535,74 --gap=420,117 --gap=321,95 --gap=395,183 --gap=747,567 --gap=829,1084 --gap=402,1104 --gap=947,1052 --gap=707,1167 --gap=394,1135
+python3 -I tools/slice.py $U/8f23d049-image.png 2 2 boss2_0 boss2_1 boss2_2 -

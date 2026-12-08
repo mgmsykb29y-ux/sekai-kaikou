@@ -337,6 +337,12 @@ if (!S.hero) { S.hero = { g: 'm', name: '' }; render(); S.hero = null; intro(); 
 setInterval(() => { K.accrue(S, Date.now()); if (S.hero) save(); if (tab === 'home' && $('#overlay').hidden) drawTabs(); }, 5000);
 document.addEventListener('visibilitychange', () => { K.accrue(S, Date.now()); if (S.hero) save(); if (!document.hidden && tab === 'home' && S.hero) render(); });
 window.addEventListener('pagehide', () => { K.accrue(S, Date.now()); if (S.hero) save(); });
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
+  const sw = navigator.serviceWorker;
+  let had = !!sw.controller, reloaded = false;
+  // 新しい版に切り替わったら読み直す（戦闘中は次に開いたときに反映）
+  sw.addEventListener('controllerchange', () => { if (had && !reloaded && tab !== 'battle') { reloaded = true; location.reload(); } had = true; });
+  sw.register('sw.js', { updateViaCache: 'none' }).then(reg => document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); })).catch(() => {});
+}
 window.__game = { get S() { return S; }, render, go };
 })();

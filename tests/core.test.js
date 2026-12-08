@@ -18,4 +18,8 @@ assert.strictEqual(r[59].rarity, 3, '天井');
 g.shiori = 1000; assert(K.pull(g, K.banners(0)[2], 10).every(x => x.rarity === 1 || true));
 const e = K.newState(0); e.ink = 1e12; e.paper = 1e9; K.levelUp(e, 'poston', 999); const before = K.charPower(e, 'poston');
 assert(K.evolve(e, 'poston', 0)); assert(K.charPower(e, 'poston') / before >= 19.9);
+const fs = require('fs');
+assert(fs.readFileSync(__dirname + '/../sw.js', 'utf8').includes(`const VERSION = '${D.VERSION}';`), 'sw.js の版をそろえる');
+D.IMAGES.forEach(k => assert(fs.existsSync(__dirname + `/../img/c/${k}.webp`), k + ' の絵がない'));
+D.CHAPTERS.forEach(c => c.enemies.concat([c.boss]).forEach(e => assert(D.IMAGES.includes(e[4]), e[0] + ' の絵が未登録')));
 console.log('ok');
