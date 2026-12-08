@@ -108,4 +108,7 @@ const q0 = sh.shiori; assert.strictEqual(K.claimQuest(sh, 'cleared'), 200); asse
 assert.strictEqual(K.questGoal(D.QUESTS[0], 4), 150);
 assert.strictEqual(K.sanitize(Object.assign({}, sh, { shop: { shelf: 99, bad: 1 } }), 0).shop.shelf, K.SHOP_MAX);
 const old = K.newState(0); delete old.shop; delete old.claimed; assert.strictEqual(K.sanitize(old, 0).shop.tea, 0);
+// 出現率と重なり
+assert(Math.abs([1, 2, 3].reduce((a, r) => a + D.RARITY[r].rate, 0) - 1) < 1e-9);
+assert(D.RARITY[1].base * (1 + 5 * D.RARITY[1].lb) < D.RARITY[3].base);
 console.log('ok');

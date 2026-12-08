@@ -35,7 +35,7 @@ K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => s.cleared >= h.at ? i : r, 0)
 K.stats = (s, id) => {
   const c = D.charById(id), o = s.chars[id], role = D.ROLES[c.role];
   const lv = o.lv - 1;
-  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + 0.25 * o.lb);
+  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb);
   let atk = m * role.atk, hp = m * role.hp * 9;
   if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
   return { atk, hp };
@@ -118,7 +118,7 @@ K.pull = (s, banner, n, rnd = Math.random) => {
   for (let i = 0; i < n; i++) {
     s.pity++; s.pulls++;
     const x = rnd();
-    let r = x < 0.03 ? 3 : x < 0.2 ? 2 : 1;
+    let r = x < D.RARITY[3].rate ? 3 : x < D.RARITY[3].rate + D.RARITY[2].rate ? 2 : 1;
     if (s.pity >= K.PITY) r = 3;
     if (n >= 10 && i === n - 1 && r === 1 && out.every(o => o.rarity === 1)) r = 2;
     let pool = D.CHARS.filter(c => c.rarity === r && (!banner.attr || c.attr === banner.attr));

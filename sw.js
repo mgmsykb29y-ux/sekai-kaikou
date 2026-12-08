@@ -1,5 +1,5 @@
 // 公開のたびに VERSION を js/data.js と同じ値へ上げる（このファイルが変わらないと iPhone が更新に気づかないことがある）
-const VERSION = '0.9.0';
+const VERSION = '0.9.1';
 importScripts('js/data.js?v=' + VERSION);
 const CACHE = 'kaikou-' + VERSION;
 const CORE = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/balance.js', 'js/core.js', 'js/art.js', 'js/scene.js', 'js/sfx.js', 'js/bgm.js', 'js/fx.js', 'js/show.js', 'js/guide.js', 'js/ui.js', 'fonts/gothic.woff', 'fonts/mincho.woff', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];

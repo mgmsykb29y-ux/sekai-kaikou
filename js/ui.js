@@ -475,7 +475,7 @@ function detail(id) {
       ${row('攻撃', f(t.atk), '体力', f(t.hp))}
       ${row('種族', D.RACES[c.race].name, '役割', D.ROLES[c.role].name)}
       ${row('得意属性', D.ATTRS[c.attr].strong.map(a => D.ATTRS[a].name).join(''), '得意種族', D.RACES[D.RACES[c.race].strong].name)}
-      ${row('限界突破', `${o.lb}/5`, '必殺Lv', o.ult)}
+      ${row('限界突破', `${o.lb}/5（+${Math.round(D.RARITY[c.rarity].lb * o.lb * 100)}%）`, '必殺Lv', o.ult)}
       ${row('覚醒', `${o.aw}/${K.awMax(S)}`, 'Lv上限', cap)}
       ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', ({ burst: '単体', nova: '全体', heal: '回復', guard: '守り', rally: '鼓舞' })[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
@@ -520,10 +520,10 @@ function summon() {
     <div class="banners">${list.map((x, i) => `<button class="btn small ${i === banner ? 'on' : ''}" data-b="${i}">${x.name}</button>`).join('')}</div>
     <div class="hero-banner" style="--a:${color}"><div class="label stroke">${b.name}</div>
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 2, 0)}</div>`).join('')}</div>
-      <div class="foot">${stars(3)} 3%　${stars(2)} 17%　${stars(1)} 80%<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最終進化の姿）</div></div>
+      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(D.RARITY[r].rate * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最終進化の姿）</div></div>
     <div class="center">あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div>
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
-    <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証。重なると限界突破（+25%）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
+    <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
   $('#view').querySelectorAll('[data-b]').forEach(x => x.onclick = () => { banner = +x.dataset.b; render(); });
   const doPull = n => {
     const r = K.pull(S, b, n); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite;

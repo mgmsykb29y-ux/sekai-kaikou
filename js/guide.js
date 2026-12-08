@@ -46,7 +46,7 @@ const TIPS = [
   { id: 'canEvo', sel: '#view .grid .up', when: s => Object.keys(s.chars).some(id => K.canEvolve(s, id)), text: '<b>進化できる仲間</b>がいます。印の付いた仲間を押してみましょう。' },
   { id: 'evoBtn', sel: '#evo:not([disabled])', when: () => true, text: '条件がそろいました。「進化する」で姿と攻撃が変わります。★3は最後に2つの姿から選びます。' },
   { id: 'aw', sel: '#aw', when: () => true, text: '最終進化のあとは<b>覚醒</b>。能力が2倍になり、レベル上限も上がります。覚醒5からは攻撃がさらに派手になります。' },
-  { id: 'lb', sel: '#view .slots', when: s => Object.values(s.chars).some(o => o.lb > 0), text: '同じ仲間が重なると<b>限界突破</b>。能力が25%ずつ上がります。' },
+  { id: 'lb', sel: '#view .slots', when: s => Object.values(s.chars).some(o => o.lb > 0), text: '同じ仲間が重なると<b>限界突破</b>。能力が上がります（★が高いほど大きく伸びます）。' },
   { id: 'pity', sel: '.meter', when: s => s.pity >= 10, text: 'この数だけ召喚すると★3が必ず出ます。本の色は銀→金→虹の順に期待大。虹なら★3確定です。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
