@@ -34,3 +34,5 @@ python3 -I -c "from PIL import Image; Image.open('$U/4fec6096-image.png').conver
 python3 -I tools/bg.py $U/9baa6fd2-image.png gendai ikai makai
 python3 -I tools/bg.py $U/e62a7d47-image.png shinkai tajigen summon
 python3 -I tools/bg.py $U/f4f7f07c-image.png title inn library
+python3 -I tools/slice.py $U/7e677cd4-image.png 2 2 fuku_0 fuku_1 fuku_2 fuku_2b --gap=820,187 --gap=460,796 --gap=519,868 --gap=552,961 --gap=761,892 --gap=743,919 --gap=853,811 --gap=1196,844 --gap=1185,951 --gap=694,995
+python3 -I tools/slice.py $U/d78b5b62-image.png 2 2 pukari_0 pukari_1 pukari_2 penta_2 --gap=1061,854 --gap=691,974 --gap=1191,1007 --gap=753,1138 --gap=1118,1134
