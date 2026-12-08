@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.1.2';
+D.VERSION = '0.1.3';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -117,7 +117,8 @@ D.CHAPTERS = [
 ];
 D.STAGES_PER_CHAPTER = 10;
 // 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
-D.IMAGES = ['leo', 'mio', 'moko', 'zero'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']);
+D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b'])
+  .concat(['gaou', 'ririka'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.charById = id => D.CHARS.find(c => c.id === id);
 g.D = D;
 if (typeof module !== 'undefined') module.exports = D;
