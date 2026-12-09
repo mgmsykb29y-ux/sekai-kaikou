@@ -274,3 +274,19 @@ console.log('ok2');
   assert.strictEqual(K.nameAt('poston', 2, 0, 0), 'キャッスルポスト'); assert.strictEqual(K.nameAt('leo', 2, 1, 0), D.BRANCH.leo[0] + 'レオ');
   console.log('ok10');
 }
+
+// ---- 仲間の特性 ----
+{
+  assert(D.CHARS.every(c => D.CTRAITS[D.CTRAIT[c.id]]), '特性が未割り当て');
+  const kinds = new Set(D.CHARS.filter(c => c.rarity < 3).map(c => D.CTRAIT[c.id])); assert(kinds.size >= 14, '低レアの特性の種類 ' + kinds.size);
+  assert.strictEqual(new Set(D.CHARS.filter(c => c.rarity === 3).map(c => D.CTRAIT[c.id])).size, D.CHARS.filter(c => c.rarity === 3).length);
+  const s = K.newState(0); s.cleared = 30;
+  const give = (id, tr) => { s.chars[id] = { lv: 50, stage: 1, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; };
+  ['leo', 'mio', 'zero', 'poston', 'natsuki'].forEach(give); s.party = ['leo', 'mio', 'zero', 'poston', 'natsuki'];
+  const b = K.newBattle(s, 3); assert.strictEqual(b.units.find(u => u.id === 'zero').gauge, 100); assert(b.units.every(u => u.regen >= 0.01));
+  // 倒れても一度だけ立ち上がる
+  const t = b.units.find(u => D.CTRAIT[u.id] === 'revive' || u.id === 'zero'); t.tr = 'revive'; t.hp = 1; const ev = []; b.enemies.forEach(e => e.atk = 1e30);
+  for (let i = 0; i < 400 && !ev.some(e => e.type === 'trait'); i++) K.step(b, 0.1).forEach(e => ev.push(e));
+  assert(ev.some(e => e.type === 'trait' && e.id === 'revive') || b.over, '復活しない');
+  console.log('ok11');
+}

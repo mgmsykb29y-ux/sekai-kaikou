@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.24.0';
+D.VERSION = '0.25.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -886,6 +886,32 @@ D.EVO_NAMES = {
   kamono: ['カモ川番', 'ハジマリカモ'],
   wata: ['ワタ舞', 'ワタ精王'],
 };
+// ---- 仲間の特性 ----
+// [名前, 説明]。★3は1人1つの専用、★1・★2は役割ごとの特性を順に割り当てる
+D.CTRAITS = {
+  brave: ['勇気', '倒れた仲間が1人いるごとに攻撃+25%'], rain: ['雨降らし', '味方全体の体力が毎秒1%回復する'], cloud: ['眠り雲', '敵全体の動きが15%遅くなる'],
+  fortune: ['福招き', '味方全体のクリティカル率+10%、勝利報酬+20%'], boot: ['起動', '開幕から必殺がたまっている'], lone: ['夜の王', '敵が少ないほど攻撃が上がる（1体で+50%）'],
+  name: ['名呼び', '倒れても一度だけ体力半分で立ち上がる'], dance: ['緋の舞', '攻撃が35%で2回になる'], depart: ['発車', '味方全体の行動が10%速くなる'],
+  big: ['大物釣り', 'ボスへの傷+50%'], jest: ['道化', '味方全体が敵の攻撃を15%かわす'], frost: ['凍結', '攻撃した敵の動きが少し止まる'],
+  mirage: ['蜃気楼', '自分は敵の攻撃を25%かわす'], deduce: ['推理', 'クリティカル率+25%、有利な相手への傷+20%'], conduct: ['指揮', '味方全体の必殺のたまりが20%速くなる'],
+  holy: ['瑞獣', '味方全体の攻撃が+10%'],
+  swarm: ['小物ぎらい', '敵が3体以上いると攻撃+30%'], boss: ['大物ぎらい', 'ボスへの傷+35%'], last: ['背水', '体力が半分を切ると攻撃+40%'], chain: ['連撃', '攻撃が20%で2回になる'],
+  keen: ['鋭い目', 'クリティカル率+15%'], weak: ['弱点つき', '有利な属性への傷+25%'], hunt: ['とどめ狙い', 'いちばん弱った敵を狙う'],
+  pierce: ['貫く', '「覆われる」敵にも通常攻撃が通る'], cut: ['傷口', '攻撃した敵は「治る」性質を失う'], nothorn: ['とげ知らず', '「痛い」敵の反撃を受けない'],
+  guard: ['かばう', '前衛にいると受ける傷-15%'], calm: ['なだめ上手', '「怒る」敵の強化が半分になる'], revive: ['しぶとい', '倒れても一度だけ体力3割で立ち上がる'],
+  drain: ['吸い取り', '与えた傷の5%を回復する'], healup: ['手当て上手', '回復量+30%'], opener: ['先手', '開幕の必殺ゲージ+40%'], rich: ['拾い上手', '勝利のインクと紙+10%'], tune: ['気配り', '味方全体の必殺のたまりが10%速くなる'],
+};
+(() => {
+  const own = { leo: 'brave', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const pool = {
+    atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn'],
+    def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn'],
+    heal: ['healup', 'revive', 'drain', 'healup', 'calm'],
+    sup: ['opener', 'rich', 'tune', 'calm', 'pierce', 'opener', 'cut'],
+  };
+  const idx = {}; D.CTRAIT = {};
+  D.CHARS.forEach(c => { if (own[c.id]) return void (D.CTRAIT[c.id] = own[c.id]); const p = pool[c.role], k = idx[c.role] = (idx[c.role] || 0) + 1; D.CTRAIT[c.id] = p[(k - 1) % p.length]; });
+})();
 D.TOWER_CONDS = [
   { id: 'none', name: '静かな棚', text: '条件はありません', k: 1 },
   { id: 'norw', name: '禁じられた改稿', text: '改稿が使えない', k: 0.62 },

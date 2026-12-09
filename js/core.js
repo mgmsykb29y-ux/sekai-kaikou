@@ -355,7 +355,20 @@ function make(s, n, rnd, info, scale) {
       cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
       regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
   });
-  const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
+  // 仲間の特性：数値で済むものはここで反映し、戦いの中で働くものは step と hit が見る
+  const T = new Set(units.map(u => D.CTRAIT[u.id])), all = f => units.forEach(f);
+  units.forEach(u => { u.tr = D.CTRAIT[u.id]; u.dodge = 0; });
+  units.forEach(u => {
+    if (u.tr === 'keen') u.crit += 0.15; if (u.tr === 'deduce') { u.crit += 0.25; u.weakUp += 0.2; } if (u.tr === 'weak') u.weakUp += 0.25;
+    if (u.tr === 'boss') u.bossUp += 0.35; if (u.tr === 'big') u.bossUp += 0.5;
+    if (u.tr === 'opener') u.gauge = Math.min(95, u.gauge + 40); if (u.tr === 'boot') u.gauge = 100;
+    if (u.tr === 'rich') u.loot += 0.1; if (u.tr === 'mirage') u.dodge = 0.25;
+  });
+  if (T.has('rain')) all(u => { u.regen += 0.01; }); if (T.has('fortune')) all(u => { u.crit += 0.1; u.loot += 0.2; });
+  if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
+  if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
+  if (T.has('holy')) all(u => { u.atk *= 1.1; });
+  const b = { n, info, rw, units, enemies: [], wave: 0, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
   spawn(b);
   return b;
 }
@@ -443,20 +456,35 @@ K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >=
 const alive = l => l.filter(x => x.hp > 0);
 function hit(b, a, d, mult, ev, ult) {
   const aff = K.affinity(a, d, b.reverse);
+  // かわす（味方側）
+  if (a.side === 1 && d.dodge && b.rnd() < d.dodge) { ev.push({ type: 'trait', unit: d, text: 'かわした！', id: d.tr }); return; }
   const crit = b.rnd() < (a.side === 0 ? 0.15 + (a.crit || 0) : 0.05);
   let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
   if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1) * (d.boss ? 1 + (a.bossUp || 0) : 1) * (aff > 1.2 ? 1 + (a.weakUp || 0) : 1);
   else v *= (b.guard > 0 ? 0.45 : 1) * (1 - (d.ward || 0));
-  if (a.side === 0 && d.veil && !ult) v *= 1 - d.veil;
-  if (a.side === 1 && a.rage && a.hp < a.max / 2) v *= 1 + a.rage;
+  if (a.side === 0) {
+    const tr = a.tr;
+    if (tr === 'swarm' && alive(b.enemies).length >= 3) v *= 1.3;
+    if (tr === 'last' && a.hp < a.max / 2) v *= 1.4;
+    if (tr === 'brave') v *= 1 + 0.25 * b.units.filter(x => x.hp <= 0).length;
+    if (tr === 'lone') { const n = alive(b.enemies).length; v *= n <= 1 ? 1.5 : n === 2 ? 1.2 : 1; }
+  } else {
+    if (d.tr === 'guard' && d.slot < 2) v *= 0.85;
+  }
+  if (a.side === 0 && d.veil && !ult && a.tr !== 'pierce') v *= 1 - d.veil;
+  if (a.side === 1 && a.rage && a.hp < a.max / 2) v *= 1 + a.rage * (b.calm ? 0.5 : 1);
   if (a.side === 1 && a.pack) v *= 1 + a.pack * (alive(b.enemies).length - 1);
   d.hp -= v;
   ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult, hp: d.hp }); // hp はこの一撃の直後の体力（画面の反映に使う）
   // 痛い敵：反撃（味方の最大体力の一定割合まで。反撃では倒れない）
-  if (d.thorn && a.side === 0) a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
+  if (a.side === 0 && a.tr === 'drain' && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + v * 0.05);
+  if (a.side === 0 && a.tr === 'cut') d.regen = 0;
+  if (a.side === 0 && a.tr === 'frost' && !ult) d.cd += 0.35;
+  if (d.side === 0 && d.hp <= 0 && !d.revived && (d.tr === 'revive' || d.tr === 'name')) { d.revived = true; d.hp = d.max * (d.tr === 'name' ? 0.5 : 0.3); ev.push({ type: 'trait', unit: d, text: d.tr === 'name' ? '名を呼ばれ、立ち上がる' : 'しぶとく立ち上がる', id: d.tr, big: true }); }
+  if (d.thorn && a.side === 0 && a.tr !== 'nothorn') a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
 }
-function target(b, side) {
-  if (side === 0) { const l = alive(b.enemies); return l[Math.floor(b.rnd() * l.length)]; }
+function target(b, side, who) {
+  if (side === 0) { const l = alive(b.enemies); if (who && who.tr === 'hunt' && l.length) return l.slice().sort((x, y) => x.hp / x.max - y.hp / y.max)[0]; return l[Math.floor(b.rnd() * l.length)]; }
   const l = alive(b.units), front = l.filter(u => u.slot < 2);
   const pool = front.length && b.rnd() < 0.8 ? front : l;
   return pool[Math.floor(b.rnd() * pool.length)];
@@ -490,15 +518,15 @@ K.step = (b, dt) => {
       u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6 * (b.gaugeRate || 1));
       if (u.role === 'heal' && !b.noheal) {
         const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
-        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
+        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2 * (u.tr === 'healup' ? 1.3 : 1)); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
       }
-      const t = target(b, 0); if (t) hit(b, u, t, 1, ev);
+      const t = target(b, 0, u); if (t) { hit(b, u, t, 1, ev); if ((u.tr === 'chain' && b.rnd() < 0.2 || u.tr === 'dance' && b.rnd() < 0.35) && t.hp > 0) { hit(b, u, t, 1, ev); ev.push({ type: 'trait', unit: u, text: '連撃！', id: u.tr }); } }
     }
   }
   for (const e of b.enemies) {
     if (e.hp <= 0) continue;
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
-    e.cd -= dt * (e.rage && e.hp < e.max / 2 ? 1 + e.rage : 1);
+    e.cd -= dt * (e.rage && e.hp < e.max / 2 ? 1 + e.rage : 1) * (b.slow || 1);
     if (e.cd <= 0 && alive(b.units).length) {
       e.cd = e.spd;
       if (e.sig && ++e.sigN % K.SIG_EVERY === 0) {

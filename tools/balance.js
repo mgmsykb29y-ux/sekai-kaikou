@@ -8,7 +8,7 @@ const PLAYERS = 9;
 const PREP = n => n <= 3 ? [0, 0] : n % 10 === 0 ? [5, 8] : n % 5 === 0 ? [3, 5] : [2, 2];
 // ぎりぎり勝てる強さに対する割合
 // 20（第2章の終わり）は負けが続きやすいので少し下げる
-const EDGE = n => n === 20 ? 0.74 : n % 10 === 0 ? 0.80 : n % 5 === 0 ? 0.83 : 0.80;
+const EDGE = n => n === 20 ? 0.74 : n === 15 ? 0.66 : n === 80 ? 0.72 : n % 10 === 0 ? 0.80 : n % 5 === 0 ? 0.83 : 0.80;
 const MIN_GROW = 1.07;
 D.SCALE = {}; D.REC = {}; D.SCALE_REV = {}; D.REC_REV = {};
 const players = Array.from({ length: PLAYERS }, (_, i) => P.create(1000 + i * 77));

@@ -362,6 +362,7 @@ function pressInfo(el) {
   const id = el.dataset.lp, o = S.chars[id]; if (!o) return null;
   const c = D.charById(id), t = K.stats(S, id), w = K.worn(S, id), type = o.stage === 2 && o.br === 1 ? 'burst' : c.ult;
   return `<b>${K.dispName(S, id)}</b> ${stars(c.rarity)} ${orb(c.attr)}<small>${K.formName(S, id)}・${D.RACES[c.race].name}・${D.ROLES[c.role].name}</small>
+    <div class="sub">特性「${D.CTRAITS[D.CTRAIT[id]][0]}」${D.CTRAITS[D.CTRAIT[id]][1]}</div>
     <div>Lv${o.lv}　戦力 ${f(K.charPower(S, id))}</div><div>攻撃 ${f(t.atk)}　体力 ${f(t.hp)}</div>
     <div class="u">必殺「${K.ultName(S, id)}」Lv${o.ult}<small>${D.ULTS[type]}</small></div>
     <div>${w ? K.charm(w.id).name + ' Lv' + w.lv : '飾りなし'}</div>${el.closest('.pad [data-slot], .pad [data-id]') ? '<small class="how">そのまま動かすと、編成の枠へ運べます</small>' : ''}`;
@@ -621,6 +622,14 @@ function startBattle(n, hid, trial, mat, tower) {
         });
         ult = { from: u, at: start + FX.ultHit(), k: 0 };
         schedule(ult.at, () => shake(6 + a.tier * 4, 300 + a.tier * 80));
+      } else if (e.type === 'trait') {
+        schedule(Math.max(queue, lastImpact - performance.now()) + FX.dur(80), () => {
+          const v = els.get(e.unit); if (!v || !v.d.isConnected) return;
+          const now = performance.now(); if (v.traitAt && now - v.traitAt < 900 && !e.big) return; v.traitAt = now;
+          const p = center(v.d); popTop(p.x, p.y - 56, e.text, e.big ? 'crit' : 'weak');
+          FX.spark(p.x, p.y, FX.THEME[e.unit.attr] || SHU, e.big ? 22 : 8, { speed: e.big ? 300 : 180, size: 8, life: 700, bit: 'star' });
+          if (e.big) { SFX.heal(); FX.ring(p.x, p.y, '#ffe14d', 120, { width: 10 }); v.d.classList.remove('hp0'); } else SFX.charge();
+        });
       } else if (e.type === 'rage') {
         schedule(Math.max(queue, lastImpact - performance.now()) + FX.dur(60), () => {
           const v = els.get(e.from); if (!v || !v.d.isConnected) return;
@@ -860,6 +869,7 @@ function detail(id) {
       ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', ({ burst: '単体', nova: '全体', heal: '回復', guard: '守り', rally: '鼓舞' })[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
+    <div class="card" data-g="trait"><h2>特性「${D.CTRAITS[D.CTRAIT[id]][0]}」</h2><div>${D.CTRAITS[D.CTRAIT[id]][1]}</div></div>
     <div class="card" data-g="ult"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < 10 ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card" data-g="charm"><h2>しおり飾り</h2>${(w => w ? `<div class="row">${charmIcon(K.charm(w.id), w.lv)}<div class="grow"><b>${K.charm(w.id).name}</b><br>${K.charmText(K.charm(w.id), w.lv)}</div></div>` : '<div class="sub">何も付けていません</div>')(K.worn(S, id))}<button class="btn blue wide" id="charm" style="margin-top:7px">飾りを選ぶ</button></div>
