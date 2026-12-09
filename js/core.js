@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -241,8 +241,21 @@ K.today = (s, now) => { // 「予定」の画面のための情報
   return { date: `${d.getMonth() + 1}月${d.getDate()}日`, dow, name: D.DAYS[dow], banners: ban, next, ready: K.questReady(s), left: K.repeatLeft(s, now) };
 };
 K.rates = b => { const r3 = b && b.r3 || D.RARITY[3].rate; return { 3: r3, 2: D.RARITY[2].rate, 1: 1 - r3 - D.RARITY[2].rate }; };
-K.pull = (s, banner, n, rnd = Math.random) => {
-  const cost = K.PULL_COST * n; if (s.shiori < cost) return null;
+// ---- ログインボーナス・毎日の無料召喚 ----
+K.LOGIN = [200, 200, 300, 300, 400, 500, 1500]; // 連続1〜7日目（7日目のあとは1日目に戻る）
+K.LOGIN_30 = 3000; // 通算30日ごとの特別
+K.yesterday = now => K.day(new Date(now).setDate(new Date(now).getDate() - 1));
+K.loginReady = (s, now) => s.login.day !== K.day(now);
+K.claimLogin = (s, now) => {
+  if (!K.loginReady(s, now)) return null;
+  s.login.streak = s.login.day === K.yesterday(now) ? s.login.streak + 1 : 1; s.login.total++; s.login.day = K.day(now);
+  const slot = (s.login.streak - 1) % 7, base = K.LOGIN[slot], extra = s.login.total % 30 === 0 ? K.LOGIN_30 : 0;
+  s.shiori += base + extra; return { slot, base, extra, streak: s.login.streak, total: s.login.total };
+};
+K.freeReady = (s, now) => s.free !== K.day(now);
+K.freePull = (s, banner, now, rnd) => { if (!K.freeReady(s, now)) return null; const r = K.pull(s, banner, 1, rnd, true); if (r) s.free = K.day(now); return r; };
+K.pull = (s, banner, n, rnd = Math.random, free = false) => {
+  const cost = free ? 0 : K.PULL_COST * n; if (s.shiori < cost) return null;
   s.shiori -= cost; const out = [];
   for (let i = 0; i < n; i++) {
     s.pity++; s.pulls++;
@@ -781,6 +794,7 @@ K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
   ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi', 'tower', 'hard', 'vhard'].forEach(k => s[k] = K.num(s[k]));
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower)); s.hard = Math.min(s.cleared, Math.floor(s.hard)); s.vhard = Math.min(s.hard, Math.floor(s.vhard));
+  const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || '');
   const chars = {};
   for (const id in s.chars) {
     if (!D.charById(id)) continue; // 知らないキャラは読み飛ばす

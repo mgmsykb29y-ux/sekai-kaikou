@@ -135,10 +135,12 @@ function home() {
   $('#train').onclick = () => { boostAll(); document.querySelectorAll('#map .actor').forEach(x => sparkle(x, FX.THEME.sui)); };
   $('#toBattle').onclick = () => go('battle');
   $('#shop').onclick = () => { if (K.shopOpen(S)) return go('shop'); say(`ステージ${D.SHOP_OPEN}を読み終えると開きます`); };
+  if (K.loginReady(S, Date.now()) && !loginShown) { loginShown = true; setTimeout(loginPopup, 350); }
   $('#sched').onclick = () => { const t = K.today(S, Date.now());
     const o = overlay(`<div class="card"><h2>${t.date}（${t.name}）の予定</h2>
       <div class="sub">今日開いている召喚</div>${t.banners.map(b => `<div class="shoprow"><div class="grow"><b>${b.name}${b.day ? `（${b.day}）` : ''}</b></div></div>`).join('')}
       <div class="sub" style="margin-top:8px">受け取れるもの</div><div class="shoprow"><div class="grow">${t.ready ? '頼まれごとが受け取れます（拠点へ）' : '頼まれごとは受け取り済み／進行中'}</div></div>
+      <div class="shoprow"><div class="grow">ログイン：連続${S.login.streak}日／通算${S.login.total}日${K.freeReady(S, Date.now()) ? '　無料召喚が引けます' : '　無料召喚は引いた'}</div></div>
       <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
       <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
       <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
@@ -514,6 +516,15 @@ function sparkle(el, th, big) {
   FX.spark(x, y + 40, th, big ? 40 : 20, { speed: 200, size: 9, life: 900, grav: -160 });
 }
 // ダメージの数字は光の演出より手前に出す
+let loginShown = false;
+function loginPopup() { // ログインボーナス：連続7日の札を見せて受け取る
+  const now = Date.now(); if (!K.loginReady(S, now)) return;
+  const streak = S.login.day === K.yesterday(now) ? S.login.streak + 1 : 1, cur = (streak - 1) % 7, nextTotal = S.login.total + 1;
+  const o = overlay(`<div class="card"><h2>ログインボーナス</h2><div class="sub">連続${streak}日目（通算${nextTotal}日目）</div>
+    <div class="login7">${K.LOGIN.map((v, i) => `<div class="${i === cur ? 'now' : i < cur ? 'done' : ''}"><small>${i + 1}日</small>${SHIORI(v)}</div>`).join('')}</div>
+    ${nextTotal % 30 === 0 ? `<div class="sub" style="color:#ffe27a">通算${nextTotal}日の特別　${SHIORI(K.LOGIN_30)}</div>` : `<div class="sub">通算30日ごとに ${SHIORI(K.LOGIN_30)}</div>`}</div><button class="btn pri" id="c">受け取る</button>`);
+  $('#c', o).onclick = () => { const r = K.claimLogin(S, Date.now()); save(); closeOverlay(); drawTop(); SFX.claim(); if (r) popTop(innerWidth / 2, innerHeight * .4, SHIORI(r.base + r.extra), 'crit'); };
+}
 function questNews() { // 頼まれごとの報酬で新しい仲間が加わったら知らせる
   const ids = K.questGot.splice(0); ids.forEach((id, i) => setTimeout(() => { popTop(innerWidth / 2, innerHeight * (.3 + i * .08), `新しい仲間「${D.charById(id).name}」`, 'crit'); SFX.reveal(3); }, i * 600));
 }
@@ -1014,6 +1025,7 @@ function summon() {
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 0, 0)}</div>`).join('')}</div>
       <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
     <div class="center">あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div>
+    ${K.freeReady(S, Date.now()) ? '<button class="btn pri wide" id="pfree" style="margin-top:8px">今日の無料召喚（1日1回）</button>' : ''}
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
     <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
   $('#view').querySelectorAll('[data-b]').forEach(x => x.onclick = () => { banner = +x.dataset.b; render(); });
@@ -1021,6 +1033,7 @@ function summon() {
     const r = K.pull(S, b, n); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite;
     SHOW.summon(r, K.showPlan(r), { againOk: S.shiori >= 100 * n, done: () => render(), again: () => doPull(n) });
   };
+  const fb = $('#pfree'); if (fb) fb.onclick = () => { const r = K.freePull(S, b, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); };
   $('#p1').onclick = () => doPull(1); $('#p10').onclick = () => doPull(10);
 }
 

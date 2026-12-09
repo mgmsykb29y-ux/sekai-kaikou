@@ -351,3 +351,16 @@ console.log('ok16');
   q.shop = { desk: 3 }; q.chars.natsuki.lv = 30; const on = K.quests(q); assert(on.find(x => x.id === 'lv').done && on.find(x => x.id === 'shopl').done && !on.find(x => x.id === 'st3').done);
   const fake = D.QUESTS[0]; const old = fake.chr; fake.chr = [[0, 'poston']]; q.wins = 10; K.claimQuest(q, 'wins'); fake.chr = old; }
 console.log('ok17');
+{ // ログインボーナスと毎日の無料召喚
+  const s = K.newState(0), t0 = new Date(2026, 11, 10, 12).getTime(), D1 = 864e5; s.shiori = 0;
+  assert.strictEqual(K.claimLogin(s, t0).base, 200); assert.strictEqual(K.claimLogin(s, t0), null, '同じ日は受け取れない');
+  assert.strictEqual(K.claimLogin(s, t0 + D1).streak, 2);
+  K.claimLogin(s, t0 + 2 * D1); K.claimLogin(s, t0 + 3 * D1); K.claimLogin(s, t0 + 4 * D1); K.claimLogin(s, t0 + 5 * D1);
+  const seven = K.claimLogin(s, t0 + 6 * D1); assert.strictEqual(seven.base, 1500); assert.strictEqual(seven.streak, 7);
+  assert.strictEqual(K.claimLogin(s, t0 + 8 * D1).streak, 1, '1日空くと連続は戻る');
+  assert.strictEqual(K.freeReady(s, t0), true); s.shiori = 0;
+  const r = K.freePull(s, { id: 'normal' }, t0); assert.ok(r && r.length === 1 && s.shiori === 0, '無料召喚は栞を使わない');
+  assert.strictEqual(K.freePull(s, { id: 'normal' }, t0), null); assert.strictEqual(K.freeReady(s, t0 + D1), true);
+  assert.strictEqual(K.sanitize({ login: { streak: 'x', total: -5 }, free: 3 }, 0).login.streak, 0);
+  console.log('ok18');
+}

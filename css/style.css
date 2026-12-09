@@ -651,3 +651,5 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 
 .lbmark{position:absolute;left:2px;top:21px;z-index:3;font:900 13px/1 var(--m);color:#ffd34a;-webkit-text-stroke:2.5px #5a3400;paint-order:stroke fill;text-shadow:0 0 5px #ffb300,0 1px 1px #000;letter-spacing:-.5px}
 #scard .art img.sil{filter:brightness(0) drop-shadow(0 0 3px #d9b8ff) drop-shadow(0 0 12px #8a4dff)}
+
+.login7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.login7>div{border:1px solid #5a5090;border-radius:8px;padding:3px 0;font-size:11px;text-align:center;background:#1d1946}.login7 small{display:block;color:#b9b1e8}.login7 .now{border:2px solid var(--gold);background:#4a3a8a;box-shadow:0 0 10px #ffd35c}.login7 .done{opacity:.45}
