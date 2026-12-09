@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0 }, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -219,7 +219,7 @@ K.autoFor = (s, info) => {
   s.rewrites = can.slice(0, K.maxRewrites(s));
   return can.length;
 };
-K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 0);
+K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 0) + (() => { const l = K.dqList(s, Date.now()); let t = 0; l.day.concat(l.week).forEach(x => t += K.dqClaim(s, x.id, Date.now())); return t + K.dqClaim(s, 'all', Date.now()); })();
 // ---- 召喚 ----
 K.PULL_COST = 100; K.PITY = 60;
 // 召喚の枠。属性の召喚は曜日ごとに開く（月紫・火紅・水蒼・木翠・金金、土は全部、日は特別な召喚）。改訂版（第2版〜）だけ「誤植の版」も加わる
@@ -388,7 +388,7 @@ K.claimQuest = (s, id) => {
   else if (q.chr) s.paper += 1000;
   return q.shiori;
 };
-K.questReady = s => K.shopOpen(s) && K.quests(s).some(q => q.done && !q.end);
+K.questReady = s => K.shopOpen(s) && (K.quests(s).some(q => q.done && !q.end) || K.dqReady(s, Date.now()));
 
 // ---- 物語 ----
 // ステージ n に挑む前に読む場面（初めて挑むときだけ。読んだ印は s.seen）
@@ -721,6 +721,31 @@ K.wdLeft = (s, now) => s.wd.day === K.day(now) ? Math.max(0, K.wdDaily(now) - s.
 K.wdBonus = (s, attr) => s.party.filter(id => id && D.charById(id) && D.charById(id).attr === attr).length >= 3 ? 1.5 : 1;
 K.wdGain = (s, attr) => { const r = K.idleRate(s), h = K.WD_HOURS * 3600, b = K.wdBonus(s, attr); return { ink: Math.floor(r.ink * h * b), paper: Math.floor(r.paper * h * b), shiori: Math.floor(h / (3600 / K.SHIORI_HOUR) * K.shopBonus(s, 'box') * b) }; };
 K.newWd = (s, attr, rnd = Math.random) => Object.assign(K.plainBattle(s, K.reach(s), rnd), { material: 'wd:' + attr, special: null });
+// ---- 日替わり・週替わりの頼まれごと ----
+K.cnt = s => ({ wins: s.wins || 0, pulls: s.pulls || 0, taps: s.taps || 0, wd: s.stat.wd || 0 });
+K.weekKey = now => { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return K.day(d.getTime()); }; // 月曜はじまり
+K.dqSync = (s, now) => {
+  const c = K.cnt(s);
+  if (s.dq.d !== K.day(now)) { s.dq.d = K.day(now); s.dq.b = c; s.dq.got = Object.fromEntries(Object.entries(s.dq.got).filter(([k]) => k.startsWith('w_'))); }
+  if (s.dq.w !== K.weekKey(now)) { s.dq.w = K.weekKey(now); s.dq.wb = c; s.dq.got = Object.fromEntries(Object.entries(s.dq.got).filter(([k]) => !k.startsWith('w_'))); }
+};
+K.dqToday = now => { // 日付から決まる3つ（全員同じ）
+  const t = Math.floor(new Date(now).setHours(12) / 864e5), a = t % D.DQ.length;
+  return [a, (a + 2) % D.DQ.length, (a + 4) % D.DQ.length].map(i => D.DQ[i]);
+};
+K.dqList = (s, now) => {
+  K.dqSync(s, now); const c = K.cnt(s);
+  const row = (q, base) => { const have = Math.min(q.goal, Math.max(0, c[q.key] - (base[q.key] || 0))); return { id: q.id, name: q.name, goal: q.goal, have, shiori: q.shiori, done: have >= q.goal, got: !!s.dq.got[q.id] }; };
+  const day = K.dqToday(now).map(q => row(q, s.dq.b)), week = D.DQ_WEEK.map(q => row(q, s.dq.wb));
+  return { day, week, all: day.every(x => x.got), allGot: !!s.dq.got.all };
+};
+K.dqClaim = (s, id, now) => {
+  const l = K.dqList(s, now);
+  if (id === 'all') { if (!l.all || l.allGot) return 0; s.dq.got.all = 1; s.shiori += D.DQ_ALL; return D.DQ_ALL; }
+  const r = l.day.concat(l.week).find(x => x.id === id); if (!K.shopOpen(s) || !r || !r.done || r.got) return 0;
+  s.dq.got[id] = 1; s.shiori += r.shiori; return r.shiori;
+};
+K.dqReady = (s, now) => { if (!K.shopOpen(s)) return false; const l = K.dqList(s, now); return l.day.concat(l.week).some(x => x.done && !x.got) || (l.all && !l.allGot); };
 // ---- 再勝利のしおりは1日30回まで ----
 K.REPEAT_DAILY = 30;
 K.day = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -732,7 +757,7 @@ K.finish = (s, b, now = Date.now()) => {
   if (b.material && b.material.startsWith('wd:')) {
     const attr = b.material.slice(3), got = { ink: 0, paper: 0, shiori: 0, first: false, material: b.material, attr, bonus: K.wdBonus(s, attr) };
     if (K.wdLeft(s, now) <= 0) return got;
-    const g = K.wdGain(s, attr); if (s.wd.day !== K.day(now)) s.wd = { day: K.day(now), n: 0 }; s.wd.n++;
+    const g = K.wdGain(s, attr); s.stat.wd++; if (s.wd.day !== K.day(now)) s.wd = { day: K.day(now), n: 0 }; s.wd.n++;
     got.ink = g.ink; got.paper = g.paper; got.shiori = g.shiori; s.ink = K.num(s.ink + g.ink); s.paper = K.num(s.paper + g.paper); s.shiori += g.shiori;
     return got;
   }
@@ -809,7 +834,8 @@ K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
   ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi', 'tower', 'hard', 'vhard'].forEach(k => s[k] = K.num(s[k]));
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower)); s.hard = Math.min(s.cleared, Math.floor(s.hard)); s.vhard = Math.min(s.hard, Math.floor(s.vhard));
-  const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) };
+  const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) };
+  const dq = Object.assign({ d: '', w: '', b: {}, wb: {}, got: {} }, s.dq || {}); s.dq = { d: String(dq.d || ''), w: String(dq.w || ''), b: dq.b && typeof dq.b === 'object' ? dq.b : {}, wb: dq.wb && typeof dq.wb === 'object' ? dq.wb : {}, got: dq.got && typeof dq.got === 'object' ? dq.got : {} };
   const chars = {};
   for (const id in s.chars) {
     if (!D.charById(id)) continue; // 知らないキャラは読み飛ばす

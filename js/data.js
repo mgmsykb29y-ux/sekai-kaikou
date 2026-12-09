@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.36.0';
+D.VERSION = '0.37.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -1073,8 +1073,24 @@ D.EVO_NAMES = {
 // 属性の召喚が開く曜日（0=日…6=土）。土曜は全属性、日曜は特別な召喚
 D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
 D.DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+// 日替わり・週替わりの頼まれごと（key：数え方。wins/pulls/taps/wd は通算の数との差で見る）
+D.DQ = [
+  { id: 'd_w5', name: '戦いに5回勝つ', key: 'wins', goal: 5, shiori: 100 },
+  { id: 'd_w15', name: '戦いに15回勝つ', key: 'wins', goal: 15, shiori: 200 },
+  { id: 'd_p1', name: '召喚を1回する', key: 'pulls', goal: 1, shiori: 150 },
+  { id: 'd_t100', name: '町をタップ100回', key: 'taps', goal: 100, shiori: 100 },
+  { id: 'd_t300', name: '町をタップ300回', key: 'taps', goal: 300, shiori: 200 },
+  { id: 'd_wd1', name: '曜日の頁に1回挑む', key: 'wd', goal: 1, shiori: 150 },
+];
+D.DQ_WEEK = [
+  { id: 'w_w50', name: '戦いに50回勝つ', key: 'wins', goal: 50, shiori: 600 },
+  { id: 'w_p10', name: '召喚を10回する', key: 'pulls', goal: 10, shiori: 800 },
+  { id: 'w_wd9', name: '曜日の頁に9回挑む', key: 'wd', goal: 9, shiori: 800 },
+];
+D.DQ_ALL = 300; // 今日の3つをすべて受け取ったときの追加
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.37.0', '12/10', ['日替わり3つ・週替わり3つの頼まれごと']],
   ['0.36.0', '12/10', ['曜日の頁（その日の属性の素材の頁。土日は全属性）']],
   ['0.35.0', '12/10', ['ログインボーナス（連続7日・通算30日ごとの特別）', '毎日1回の無料召喚']],
   ['0.34.0', '12/10', ['「予定」の画面を追加。今日の召喚と受け取れるもの、更新情報が見られます']],

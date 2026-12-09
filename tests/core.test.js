@@ -375,3 +375,17 @@ console.log('ok17');
   s.party = ['moko', 'mio', null, null, null]; assert.strictEqual(K.wdBonus(s, 'sui'), 1);
   console.log('ok19');
 }
+{ // 日替わり・週替わりの頼まれごと
+  const s = K.newState(0), t = new Date(2026, 11, 10, 12).getTime(), DAY = 864e5; s.cleared = 30; s.shiori = 0;
+  assert.ok(K.shopOpen(s)); K.dqSync(s, t);
+  assert.strictEqual(K.dqToday(t).length, 3); assert.strictEqual(new Set(K.dqToday(t).map(q => q.id)).size, 3);
+  assert.strictEqual(K.dqList(s, t).day.every(x => !x.done), true);
+  s.wins += 20; s.pulls += 2; s.taps += 400; s.stat.wd += 2;
+  const l = K.dqList(s, t); assert.ok(l.day.every(x => x.done), '今日の3つは達成できる');
+  l.day.forEach(x => assert.ok(K.dqClaim(s, x.id, t) > 0)); assert.strictEqual(K.dqClaim(s, l.day[0].id, t), 0, '二重に受け取れない');
+  assert.strictEqual(K.dqClaim(s, 'all', t), D.DQ_ALL); assert.strictEqual(K.dqClaim(s, 'all', t), 0);
+  assert.strictEqual(K.dqList(s, t + DAY).day.every(x => !x.done), true, '翌日はやり直し');
+  assert.ok(K.dqList(s, t + DAY).week.some(x => x.have > 0), '週のぶんは持ち越す');
+  assert.notStrictEqual(K.weekKey(t), K.weekKey(t + 5 * DAY));
+  console.log('ok20');
+}

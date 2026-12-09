@@ -57,7 +57,7 @@ function secretCheck() {
   list.forEach(b => { S.secrets[b.name] = 1; }); save();
   SHOW.cards(list.map(b => ({ kind: 'unlock', kicker: 'ひみつの組み合わせを発見', title: b.name, sub: `${b.need.map(n => D.charById(n).name).join('＋')}<br>攻撃 +${Math.round(b.atk * 100)}%　体力 +${Math.round(b.hp * 100)}%`, bg: 'yohaku' })));
 }
-function render() { drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
+function render() { K.dqSync(S, Date.now()); drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
 function overlay(html, bg = 'title') { const o = $('#overlay'); o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
 const closeOverlay = () => { $('#overlay').hidden = true; $('#overlay').innerHTML = ''; };
 function pop(parent, x, y, html, cls = '') {
@@ -181,6 +181,11 @@ function boostAll() {
   if (n) { SFX.levelUp(); $('#view').querySelectorAll('.slots .cell:not(.empty)').forEach(x => sparkle(x, FX.THEME.sui)); if (r.evo || r.aw) SFX.reveal(2); }
 }
 // ---- 余白堂（拠点） ----
+function dqCard() {
+  const l = K.dqList(S, Date.now()), row = q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.got ? '<div class="sub">受け取り済み</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}</div>`}</div>${q.got ? '' : `<button class="btn pri small" data-dq="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`;
+  return `<div class="card" data-g="dq"><h2>今日の頼まれごと</h2>${l.day.map(row).join('')}<div class="shoprow"><div class="grow"><b>3つ全部で追加</b></div>${l.allGot ? '<span class="sub">受け取り済み</span>' : `<button class="btn pri small" data-dq="all" ${l.all ? '' : 'disabled'}>${SHIORI(D.DQ_ALL)}</button>`}</div></div>
+    <div class="card"><h2>今週の頼まれごと</h2><div class="sub">月曜に新しくなります</div>${l.week.map(row).join('')}</div>`;
+}
 function shop() {
   const open = K.shopOpen(S), cap = K.shopCap(S), list = K.quests(S);
   const pct1 = x => Math.round(x * 100);
@@ -191,6 +196,7 @@ function shop() {
       return `<div class="shoprow" data-row="${x.id}"><div class="grow"><b>${x.name}</b> Lv${lv}<div class="sub">${x.text ? `${x.note}<br>${lv ? x.text(lv) : '未建設'}${lv < cap ? ` → ${x.text(lv + 1)}` : ''}` : `${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}`}</div></div>
         ${lv >= K.SHOP_MAX ? '<span class="sub">最大</span>' : `<button class="btn green small" data-up="${x.id}" ${open && lv < cap && S.paper >= cost ? '' : 'disabled'}>${lv >= cap ? '読み進めて解放' : PAPER(cost)}</button>`}</div>`; }).join('')}</div>
     ${K.shopLv(S, 'expl') ? explCard() : ''}
+    ${dqCard()}
     <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}${q.chr ? `　<b style="color:#ffe27a">報酬：仲間「${D.charById(q.chr).name}」</b>` : ''}</div>`}</div>
       ${q.end ? '' : `<button class="btn pri small" data-q="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`).join('')}</div>
     ${K.questReady(S) ? '<button class="btn pri wide" id="qall">頼まれごとをまとめて受け取る</button>' : ''}
@@ -211,6 +217,7 @@ function shop() {
   const eg = $('#exgo'); if (eg) eg.onclick = () => { if (K.explStart(S, explPick, Date.now())) { explPick = []; save(); render(); SFX.march(); popTop(innerWidth / 2, innerHeight * .4, '探索に出発！', 'crit'); } };
   const ex = $('#exget'); if (ex) ex.onclick = () => { const got = K.explClaim(S, Date.now()); if (!got) return; save(); render(); SFX.claim(); SFX.reveal(3); FX.confetti(60);
     popTop(innerWidth / 2, innerHeight * .35, `${INK(got.ink)} ${PAPER(got.paper)} ${SHIORI(got.shiori)}${got.charm ? '　しおり飾り！' : ''}`, 'crit'); };
+  $('#view').querySelectorAll('[data-dq]').forEach(b => b.onclick = () => { const g = K.dqClaim(S, b.dataset.dq, Date.now()); if (!g) return; save(); render(); SFX.claim(); popTop(innerWidth / 2, innerHeight * .4, SHIORI(g), 'crit'); });
   const qa = $('#qall'); if (qa) qa.onclick = () => { const got = K.claimAllQuests(S); save(); render(); questNews(); SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(got), 'crit'); };
   $('#back-home').onclick = () => go('home');
 }
