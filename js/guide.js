@@ -55,6 +55,10 @@ const TIPS = [
   { id: 'trialin', sel: '[data-g=trial]', when: () => true, text: '行きたい頁を選びます。同じ飾りを重ねて集めると Lv が上がります。' },
   { id: 'charm', sel: '[data-g=charm]', when: s => Object.keys(s.charms).length > 0, text: '<b>しおり飾り</b>は1人1つ。「飾りを選ぶ」で付けられます。仲間の一覧の「飾りおまかせ」でも配れます。' },
   { id: 'press', sel: '#view .slots', when: s => s.cleared >= 2, text: '仲間の札を<b>長押し</b>すると能力が見られます。そのまま指を動かすと、編成の枠へ運べます。' },
+  { id: 'revopen', sel: '#revise', when: () => true, text: '全編を読み終えました。<b>改訂版</b>では、仲間と育成を持ったまま最初の頁から書き直せます。押すと、残るものと戻るものを確かめられます。' },
+  { id: 'rev', sel: '.stage .edition', when: s => s.rev > 0, text: '改訂版の敵は色が変わって手ごわく、ごほうびは第1版の最後と同じ量です。ボスを初めて倒すと<b>朱墨</b>が手に入ります。' },
+  { id: 'revrw', sel: '[data-rw=veil]', when: s => s.rev > 0, text: '新しい性質の改稿です。<b>覆われる</b>敵は必殺以外の傷が半分、<b>怒る</b>敵は体力が半分を切ると強く速くなります。' },
+  { id: 'shu', sel: '[data-g=shu]', when: s => s.rev > 0, text: '<b>朱入れ</b>は、覚醒10以上の仲間を朱墨でさらに先の姿にします。対象は24体です。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;

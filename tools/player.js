@@ -10,6 +10,7 @@ P.upgrade = p => {
   K.autoParty(s);
   s.party.forEach(id => id && K.canEvolve(s, id) && K.evolve(s, id, 0));
   s.party.forEach(id => id && K.awaken(s, id));
+  s.party.forEach(id => id && K.shu(s, id));
   K.autoParty(s); K.trainAll(s);
   // 育てて上限に届いたら、その場で進化してまた育てる
   s.party.forEach(id => id && K.canEvolve(s, id) && K.evolve(s, id, 0));
@@ -22,8 +23,9 @@ P.upgrade = p => {
 };
 // 実際の遊びに近づける：改稿は敵に合わせ、タップはときどき
 P.fight = (p, n) => {
-  const s = p.s, info = K.stageInfo(n);
-  s.rewrites = info.traits.length ? info.traits.slice(0, 2) : ['fast'];
+  const s = p.s, info = K.infoFor(s, n);
+  // 改訂版の性質は後ろに付くので、そちらから合わせる
+  s.rewrites = info.traits.length ? info.traits.slice().reverse().slice(0, 2) : ['fast'];
   const b = K.newBattle(s, n, p.rnd);
   let i = 0; while (!b.over && i < 3000) { K.step(b, 0.1); if (++i % 12 === 0) K.tapBattle(b); }
   return { win: b.over === 1, b };

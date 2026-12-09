@@ -39,9 +39,13 @@ A.svg = (shape, color, stage = 0, extra = '') => {
   if (stage >= 2) el('path', 'd="M34 16 L36 2 L44 10 L50 0 L56 10 L64 2 L66 16 Z"', '#ffd54a');
   return `<svg viewBox="-2 -4 104 102" ${extra}>${p.join('')}</svg>`;
 };
-A.char = (id, stage = 0, br = 0) => {
-  const c = D.charById(id), key = id + '_' + stage + (br && stage === 2 ? 'b' : '');
-  if (D.IMAGES.includes(key)) return `<img src="img/c/${key}.webp" alt="${c.name}" draggable="false">`;
+A.isShu = () => false;
+// plain：朱入れしていても、元の姿で描く
+A.char = (id, stage = 0, br = 0, plain = false) => {
+  const c = D.charById(id), shu = !plain && stage === 2 && A.isShu(id);
+  // 朱の絵（id_3）がまだ無い間は、今の絵に朱の光をつける
+  const key = shu && D.IMAGES.includes(id + '_3') ? id + '_3' : id + '_' + stage + (br && stage === 2 ? 'b' : '');
+  if (D.IMAGES.includes(key)) return `<img src="img/c/${key}.webp" alt="${c.name}" draggable="false"${shu ? ' class="shuimg"' : ''}>`;
   return A.svg(c.shape, br && stage === 2 ? '#3a2d52' : D.ATTRS[c.attr].color, stage);
 };
 // まだ会っていない仲間の影絵（img/s/ は tools/silhouette.py で作る）

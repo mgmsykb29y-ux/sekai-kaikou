@@ -22,21 +22,36 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 },
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, rev: 0, sumi: 0,
 });
-function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
+function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
+
+// ---- 改訂版（転生） ----
+// 版を重ねるとステージは最初に戻るが、仲間・育成・解放したものは残る。解放の判定は K.reach を使う
+K.reach = s => s.rev ? K.MAX_STAGE : s.cleared;
+K.REV_BONUS = 0.25; K.REV_IDLE = 0.1; K.REV_GROW = 1.25; K.REV_GROW_MAX = 5;
+K.revMult = rev => Math.pow(K.REV_GROW, Math.max(0, Math.min(rev, K.REV_GROW_MAX) - 1));
+K.canRevise = s => s.cleared >= K.MAX_STAGE;
+K.revise = s => { if (!K.canRevise(s)) return false; s.rev++; s.cleared = 0; s.rewrites = []; return true; };
+K.title = s => s.rev ? D.TITLES[Math.min(s.rev, D.TITLES.length) - 1] : '';
+// 朱墨：改訂版のボスを初めて倒すと手に入る。朱入れ（その先の姿）に使う
+K.sumiDrop = n => n % 10 === 0 ? 6 : n % 5 === 0 ? 2 : 0;
+K.SHU_MULT = 3; K.SHU_LV = 50; K.SHU_AW = 10; K.SHU_COST = { 1: 12, 2: 16, 3: 24 };
+K.shuCost = id => K.SHU_COST[D.charById(id).rarity];
+K.canShu = (s, id) => { const o = s.chars[id]; return !!D.SHU[id] && s.rev > 0 && o.stage === 2 && !o.shu && o.aw >= K.SHU_AW && s.sumi >= K.shuCost(id); };
+K.shu = (s, id) => { if (!K.canShu(s, id)) return false; s.sumi -= K.shuCost(id); s.chars[id].shu = 1; return true; };
 
 // ---- 強さ ----
 K.EVO_MULT = [1, 20, 600];
 K.LV_CAP = [30, 80, 150];
 // 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10。6段階目からは第1部（50ステージ）を読み終えると解放
-K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => s.cleared >= 100 ? K.AW_MAX : s.cleared >= 50 ? 10 : K.AW_PART; K.AW_MULT = 2; K.AW_LV = 10;
-K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0);
-K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => s.cleared >= h.at ? i : r, 0);
+K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => K.reach(s) >= 100 ? K.AW_MAX : K.reach(s) >= 50 ? 10 : K.AW_PART; K.AW_MULT = 2; K.AW_LV = 10;
+K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0) + (o.shu ? K.SHU_LV : 0);
+K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => K.reach(s) >= h.at ? i : r, 0);
 K.stats = (s, id) => {
   const c = D.charById(id), o = s.chars[id], role = D.ROLES[c.role];
   const lv = o.lv - 1;
-  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb);
+  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb) * (o.shu ? K.SHU_MULT : 1);
   let atk = m * role.atk, hp = m * role.hp * 9;
   if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
   const w = K.worn(s, id);
@@ -87,13 +102,13 @@ K.partyMods = s => {
   ids.forEach(i => { const a = D.charById(i).attr; count[a] = (count[a] || 0) + 1; });
   for (const a in count) if (count[a] >= 3) { atk += 0.25; list.push(D.ATTRS[a].name + 'ぞろい'); }
   if (Object.keys(count).length === 5) { atk += 0.2; hp += 0.2; list.push('五色そろい'); }
-  const hero = D.HERO_RANKS[K.heroRank(s)].mult * (1 + 0.03 * s.cleared);
+  const hero = D.HERO_RANKS[K.heroRank(s)].mult * (1 + 0.03 * K.reach(s)) * (1 + K.REV_BONUS * s.rev);
   return { atk: (1 + atk) * hero * K.shopBonus(s, 'shelf'), hp: (1 + hp) * hero * K.shopBonus(s, 'tea'), list };
 };
 K.charPower = (s, id) => { const t = K.stats(s, id); return t.atk * 6 + t.hp; };
 K.power = s => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce((a, id) => { const t = K.stats(s, id); return a + t.atk * m.atk * 6 + t.hp * m.hp; }, 0); };
-K.formName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.stage === 2 && o.br === 1 ? D.BRANCH[id][0] : c.forms[o.stage]; };
-K.ultName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.stage === 2 && o.br === 1 ? D.BRANCH[id][1] : c.ultNames[o.stage]; };
+K.formName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.shu ? D.SHU[id][0] : o.stage === 2 && o.br === 1 ? D.BRANCH[id][0] : c.forms[o.stage]; };
+K.ultName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.shu ? D.SHU[id][1] : o.stage === 2 && o.br === 1 ? D.BRANCH[id][1] : c.ultNames[o.stage]; };
 
 // ---- 育成 ----
 K.lvCost = (lv) => Math.floor(20 * Math.pow(1.075, lv - 1) * (1 + lv * 0.1));
@@ -180,13 +195,23 @@ K.stageInfo = n => {
   const ch = D.CHAPTERS[ci], no = (n - 1) % D.STAGES_PER_CHAPTER + 1;
   const boss = no % 5 === 0;
   const traits = [];
-  const open = D.REWRITES.filter(r => r.unlock <= n - 1).map(r => r.id);
+  const open = D.REWRITES.filter(r => !r.rev && r.unlock <= n - 1).map(r => r.id);
   if (n >= 2) traits.push(open[(n * 7) % open.length]);
   // 第1部の並びは変えない。それより先は解放済みの性質から選ぶ
   const pool = n > 55 ? open : Object.keys(D.TRAITS).slice(0, 4);
   if (boss && n >= 10) traits.push(pool[(pool.indexOf(traits[0]) + 1 + n % 3) % pool.length]);
   return { n, ci, ch, no, boss, traits: [...new Set(traits)], label: ch.name + ' ' + no };
 };
+// 改訂版の敵は性質が増える（ボスと3の倍数の話）
+K.infoFor = (s, n) => {
+  const info = K.stageInfo(n);
+  if (!s.rev) return info;
+  if (info.boss || info.no % 3 === 0) info.traits = info.traits.concat(n % 2 ? 'veil' : 'rage');
+  info.label = '改・' + info.label;
+  return info;
+};
+K.enemyScaleFor = (s, n) => !s.rev ? K.enemyScale(n) : (D.SCALE_REV && D.SCALE_REV[n] || K.enemyScale(Math.min(K.MAX_STAGE, 100 + Math.round(n / 3)))) * K.revMult(s.rev);
+K.recommendFor = (s, n) => !s.rev ? K.recommend(n) : (D.REC_REV && D.REC_REV[n] || K.recommend(n)) * K.revMult(s.rev);
 // 51ステージからは伸びをゆるめる（育成の中心が覚醒になるため）
 K.PART2_GROW = 1.15;
 // 敵の強さは tools/balance.js が自動プレイから決めた表（js/balance.js）を使う。表が無い所は下の式
@@ -194,8 +219,8 @@ K.enemyScale = n => D.SCALE && D.SCALE[n] ? D.SCALE[n] : K.baseScale(n);
 K.baseScale = n => n > 50 ? K.enemyScale(50) * Math.pow(K.PART2_GROW, n - 50) : 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
 K.reward = n => ({ ink: Math.floor(60 * Math.pow(1.17, n - 1) * (1 + n * 0.15)), paper: Math.floor(8 + n * n * 0.9) });
 K.idleRate = s => { // 1秒あたり
-  const n = Math.max(1, s.cleared); const r = K.reward(n);
-  const k = K.shopBonus(s, 'desk');
+  const n = Math.max(1, K.reach(s)); const r = K.reward(n);
+  const k = K.shopBonus(s, 'desk') * (1 + K.REV_IDLE * s.rev);
   return { ink: r.ink / 45 * k, paper: r.paper / 150 * k };
 };
 K.IDLE_CAP = 8 * 3600;
@@ -210,17 +235,17 @@ K.tap = s => { s.taps++; const v = Math.max(1, Math.floor(K.idleRate(s).ink * 1.
 
 // ---- 余白堂 ----
 K.SHOP_MAX = 10;
-K.shopOpen = s => s.cleared >= D.SHOP_OPEN;
+K.shopOpen = s => K.reach(s) >= D.SHOP_OPEN;
 K.shopLv = (s, id) => (s.shop && s.shop[id]) || 0;
 K.shopBonus = (s, id) => 1 + D.SHOP.find(x => x.id === id).per * K.shopLv(s, id);
-K.shopCap = s => Math.min(K.SHOP_MAX, 1 + Math.floor(s.cleared / 7));
+K.shopCap = s => Math.min(K.SHOP_MAX, 1 + Math.floor(K.reach(s) / 7));
 K.shopCost = lv => Math.round(200 * Math.pow(1.9, lv));
 K.shopUp = (s, id) => {
   const lv = K.shopLv(s, id);
   if (!K.shopOpen(s) || lv >= K.shopCap(s) || s.paper < K.shopCost(lv)) return false;
   s.paper -= K.shopCost(lv); s.shop[id] = lv + 1; return true;
 };
-const questHave = (s, id) => id === 'evos' ? Object.values(s.chars).reduce((a, o) => a + o.stage, 0) : s[id] || 0;
+const questHave = (s, id) => id === 'evos' ? Object.values(s.chars).reduce((a, o) => a + o.stage, 0) : id === 'cleared' ? K.reach(s) : s[id] || 0;
 K.questGoal = (q, tier) => tier < q.steps.length ? q.steps[tier] : q.steps[q.steps.length - 1] + q.every * (tier - q.steps.length + 1);
 K.quests = s => D.QUESTS.map(q => {
   const tier = (s.claimed && s.claimed[q.id]) || 0, goal = K.questGoal(q, tier), have = questHave(s, q.id);
@@ -237,6 +262,7 @@ K.questReady = s => K.shopOpen(s) && K.quests(s).some(q => q.done && !q.end);
 // ---- 物語 ----
 // ステージ n に挑む前に読む場面（初めて挑むときだけ。読んだ印は s.seen）
 K.scenesBefore = (s, n) => {
+  if (s.rev) return [];
   const info = K.stageInfo(n), ch = info.ch, out = [];
   const add = (key, title, lines) => { if (lines && !s.seen[key]) out.push({ key, title, lines }); };
   add('ch' + info.ci, ch.name, ch.intro);
@@ -247,7 +273,7 @@ K.scenesBefore = (s, n) => {
   return out;
 };
 // 読み返し：進み具合に応じて読める場面
-K.library = s => D.CHAPTERS.map((ch, i) => {
+K.library = (st, s = Object.assign({}, st, { cleared: K.reach(st) })) => D.CHAPTERS.map((ch, i) => {
   const base = i * D.STAGES_PER_CHAPTER, end = base + D.STAGES_PER_CHAPTER, list = [];
   const add = (ok, title, lines) => { if (ok && lines) list.push({ title, lines: [].concat(lines) }); };
   add(s.cleared > base || s.seen['ch' + i], 'はじまり', ch.intro);
@@ -263,8 +289,11 @@ K.maxRewrites = s => K.heroRank(s) >= 2 ? 2 : 1;
 // 特別なボス：部の区切りの章の10話目と、裏の頁。数回に一度、全体への大技を出す
 K.SIG_EVERY = 4; K.SIG_POWER = 0.45;
 K.special = info => info.boss && info.no === D.STAGES_PER_CHAPTER && info.ci % 5 === 4 ? D.SIGS[['part1', 'part2', 'final'][Math.floor(info.ci / 5)]] : null;
-K.newBattle = (s, n, rnd = Math.random) => {
-  const info = K.stageInfo(n), mods = K.partyMods(s);
+K.newBattle = (s, n, rnd = Math.random) => make(s, n, rnd, K.infoFor(s, n), s.rev ? K.enemyScaleFor(s, n) : 0);
+// 版に関係ない戦い（特別な頁・裏の頁・素材の頁）
+K.plainBattle = (s, n, rnd = Math.random) => make(s, n, rnd, K.stageInfo(n), 0);
+function make(s, n, rnd, info, scale) {
+  const mods = K.partyMods(s);
   const rw = s.rewrites.slice(0, K.maxRewrites(s));
   const units = [];
   s.party.forEach((id, slot) => {
@@ -276,28 +305,28 @@ K.newBattle = (s, n, rnd = Math.random) => {
       cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
       regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
   });
-  const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info) };
+  const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
   spawn(b);
   return b;
-};
+}
 // ---- 特別な頁（属性・種族）。合う仲間が大幅に強くなる。報酬はしおり飾り ----
 K.TIERS = [12, 20, 30, 40, 50, 60, 70, 80, 90, 100]; // 難しさ1〜10の目安になるステージ
 K.TRIAL_BOOST = 3; K.TRIAL_MULT = 1; K.TRIAL_OPEN = { attr: 15, race: 25 };
-K.trialOpen = (s, t) => s.cleared >= K.TRIAL_OPEN[t.kind];
-K.trialMax = (s, id) => { const reach = K.TIERS.filter((n, i) => !i || s.cleared >= n).length; return Math.min(reach, (s.trial[id] || 0) + 1); };
+K.trialOpen = (s, t) => K.reach(s) >= K.TRIAL_OPEN[t.kind];
+K.trialMax = (s, id) => { const reach = K.TIERS.filter((n, i) => !i || K.reach(s) >= n).length; return Math.min(reach, (s.trial[id] || 0) + 1); };
 K.trialName = t => t.kind === 'attr' ? D.ATTRS[t.key].name + 'の頁' : D.RACES[t.key].name + 'の頁';
 K.boosted = (t, c) => (t.kind === 'attr' ? c.attr : c.race) === t.key;
 K.trialPower = (s, t) => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce((a, id) => { const x = K.stats(s, id); return a + (x.atk * m.atk * 6 + x.hp * m.hp) * (K.boosted(t, D.charById(id)) ? K.TRIAL_BOOST : 1); }, 0); };
 K.trialRecommend = tier => K.recommend(K.TIERS[tier - 1]) * K.TRIAL_MULT;
 K.trialCopies = tier => Math.ceil(tier / 2);
-K.trialTraits = (s, t) => { const r = D.REWRITES.find(x => x.id === t.trait); return [r && r.unlock <= s.cleared ? t.trait : 'fast']; };
+K.trialTraits = (s, t) => { const r = D.REWRITES.find(x => x.id === t.trait); return [r && r.unlock <= K.reach(s) ? t.trait : 'fast']; };
 K.trialChapter = t => {
   const all = D.CHAPTERS.flatMap(c => c.enemies), base = D.CHAPTERS.find(c => c.id === t.bg);
   const pool = all.filter(e => t.kind === 'attr' ? e[1] === t.key : e[2] === D.RACES[t.key].strong);
   return { id: t.bg, name: K.trialName(t), enemies: pool.length >= 4 ? pool : base.enemies, boss: base.boss };
 };
 K.newTrial = (s, id, tier, rnd = Math.random) => {
-  const t = K.charm(id), b = K.newBattle(s, K.TIERS[tier - 1], rnd);
+  const t = K.charm(id), b = K.plainBattle(s, K.TIERS[tier - 1], rnd);
   b.info = { n: b.n, boss: true, traits: K.trialTraits(s, t), label: K.trialName(t) + ' ' + tier, no: 0, ch: K.trialChapter(t) };
   b.trial = { id, tier }; b.mult = K.TRIAL_MULT; b.wave = 0;
   b.units.forEach(u => { if (K.boosted(t, D.charById(u.id))) { u.atk *= K.TRIAL_BOOST; u.hp *= K.TRIAL_BOOST; u.max = u.hp; u.boost = true; } });
@@ -306,9 +335,9 @@ K.newTrial = (s, id, tier, rnd = Math.random) => {
 };
 // ---- 裏ボス ----
 K.hidden = id => D.HIDDEN.find(h => h.id === id);
-K.hiddenOpen = (s, h) => s.cleared >= h.clear && Object.keys(s.chars).length >= h.chars;
+K.hiddenOpen = (s, h) => K.reach(s) >= h.clear && Object.keys(s.chars).length >= h.chars;
 K.newHidden = (s, id, rnd = Math.random) => {
-  const h = K.hidden(id), b = K.newBattle(s, h.stage, rnd);
+  const h = K.hidden(id), b = K.plainBattle(s, h.stage, rnd);
   b.info = { n: h.stage, boss: true, traits: h.traits, label: h.name, no: 0, ch: { id: h.bg, name: h.name, enemies: [], boss: [h.name, h.attr, h.race, 'human', h.img] } };
   b.hidden = id; b.waves = 1; b.wave = 0; b.special = D.SIGS[id];
   spawn(b);
@@ -317,7 +346,7 @@ K.newHidden = (s, id, rnd = Math.random) => {
 };
 function spawn(b) {
   b.wave++;
-  const n = b.n, sc = K.enemyScale(n), info = b.info;
+  const n = b.n, sc = b.scale || K.enemyScale(n), info = b.info;
   const isBoss = info.boss && b.wave === b.waves;
   const count = isBoss ? 1 : Math.min(6, 2 + b.wave + (n > 5 ? 1 : 0));
   b.enemies = [];
@@ -334,8 +363,12 @@ function spawn(b) {
     if (edit('regen')) hp *= has('regen') ? 0.85 : 0.95;
     if (edit('pack')) atk *= has('pack') ? 0.85 : 0.95;
     if (edit('thorn')) taken *= has('thorn') ? 1.2 : 1.05;
+    // 改訂版の性質。覆われる：必殺以外の傷が半分。怒る：体力が半分を切ると強く速くなる
+    const veil = has('veil') && !edit('veil') ? 0.5 : 0, rage = has('rage') && !edit('rage') ? 0.5 : 0;
+    if (edit('veil')) taken *= has('veil') ? 1.15 : 1.05;
+    if (edit('rage')) atk *= has('rage') ? 0.85 : 0.95;
     if (b.mult) { hp *= b.mult; atk *= b.mult; }
-    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn, sig: isBoss && !!b.special, sigN: 0 });
+    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn, veil, rage, sig: isBoss && !!b.special, sigN: 0 });
   }
 }
 K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
@@ -359,6 +392,8 @@ function hit(b, a, d, mult, ev, ult) {
   let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
   if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1) * (d.boss ? 1 + (a.bossUp || 0) : 1) * (aff > 1.2 ? 1 + (a.weakUp || 0) : 1);
   else v *= (b.guard > 0 ? 0.45 : 1) * (1 - (d.ward || 0));
+  if (a.side === 0 && d.veil && !ult) v *= 1 - d.veil;
+  if (a.side === 1 && a.rage && a.hp < a.max / 2) v *= 1 + a.rage;
   if (a.side === 1 && a.pack) v *= 1 + a.pack * (alive(b.enemies).length - 1);
   d.hp -= v;
   ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult, hp: d.hp }); // hp はこの一撃の直後の体力（画面の反映に使う）
@@ -408,7 +443,7 @@ K.step = (b, dt) => {
   for (const e of b.enemies) {
     if (e.hp <= 0) continue;
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
-    e.cd -= dt;
+    e.cd -= dt * (e.rage && e.hp < e.max / 2 ? 1 + e.rage : 1);
     if (e.cd <= 0 && alive(b.units).length) {
       e.cd = e.spd;
       if (e.sig && ++e.sigN % K.SIG_EVERY === 0) {
@@ -436,7 +471,7 @@ K.matRefresh = (s, now) => {
 };
 K.matWait = (s, now) => { const m = K.matRefresh(s, now); return m.n >= K.MAT_MAX ? 0 : m.t + K.MAT_REGEN - now; };
 K.matGain = (s, kind) => Math.floor(K.idleRate(s)[kind] * K.MAT_SEC);
-K.newMaterial = (s, kind, rnd = Math.random) => Object.assign(K.newBattle(s, s.cleared, rnd), { material: kind, special: null });
+K.newMaterial = (s, kind, rnd = Math.random) => Object.assign(K.plainBattle(s, K.reach(s), rnd), { material: kind, special: null });
 // ---- 再勝利のしおりは1日30回まで ----
 K.REPEAT_DAILY = 30;
 K.day = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -467,8 +502,9 @@ K.finish = (s, b, now = Date.now()) => {
     s.beaten[h.id] = 1; if (first) s.wins = (s.wins || 0) + 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
     return got;
   }
-  const first = b.n > s.cleared, r = K.reward(b.n);
+  const first = b.n > s.cleared, r = K.reward(s.rev ? K.MAX_STAGE : b.n);
   const got = { ink: Math.floor(r.ink * loot), paper: Math.floor(r.paper * loot), shiori: 0, first };
+  if (first && s.rev) { got.sumi = K.sumiDrop(b.n); s.sumi += got.sumi; }
   if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? K.SHIORI_BOSS : K.SHIORI_FIRST; s.wins = (s.wins || 0) + 1; }
   else if (K.repeatLeft(s, now) > 0) {
     if (s.rep.day !== K.day(now)) s.rep = { day: K.day(now), n: 0 };
@@ -493,13 +529,14 @@ const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h 
 K.encode = s => { const j = JSON.stringify(s); return JSON.stringify({ h: sum(j), d: j }); };
 K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
-  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins'].forEach(k => s[k] = K.num(s[k]));
-  s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared));
+  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi'].forEach(k => s[k] = K.num(s[k]));
+  s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi);
   const chars = {};
   for (const id in s.chars) {
     if (!D.charById(id)) continue; // 知らないキャラは読み飛ばす
     const o = Object.assign(c0(), s.chars[id]);
     o.stage = Math.min(2, Math.floor(K.num(o.stage))); o.aw = o.stage === 2 ? Math.min(K.AW_MAX, Math.floor(K.num(o.aw))) : 0;
+    o.shu = o.shu && o.stage === 2 && D.SHU[id] ? 1 : 0;
     o.lv = Math.max(1, Math.min(K.cap(o), Math.floor(K.num(o.lv, 1))));
     o.lb = Math.min(5, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(10, Math.floor(K.num(o.ult, 1))));
     chars[id] = o;

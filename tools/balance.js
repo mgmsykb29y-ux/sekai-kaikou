@@ -10,11 +10,12 @@ const PREP = n => n <= 3 ? [0, 0] : n % 10 === 0 ? [5, 8] : n % 5 === 0 ? [3, 5]
 // 20（第2章の終わり）は負けが続きやすいので少し下げる
 const EDGE = n => n === 20 ? 0.74 : n % 10 === 0 ? 0.80 : n % 5 === 0 ? 0.83 : 0.80;
 const MIN_GROW = 1.07;
-D.SCALE = {}; D.REC = {};
+D.SCALE = {}; D.REC = {}; D.SCALE_REV = {}; D.REC_REV = {};
 const players = Array.from({ length: PLAYERS }, (_, i) => P.create(1000 + i * 77));
 const median = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
+let table = D.SCALE;
 const winRate = (p, n, scale, trials = 7) => {
-  D.SCALE[n] = scale; let w = 0;
+  table[n] = scale; let w = 0;
   for (let i = 0; i < trials; i++) w += P.fight(p, n).win ? 1 : 0;
   return w / trials;
 };
@@ -43,6 +44,27 @@ for (let n = 1; n <= K.MAX_STAGE; n++) {
   players.forEach(p => P.clear(p, n));
   if (n % 5 === 0) console.log(n, 'scale', K.fmt(scale), 'rec', K.fmt(D.REC[n]), 'power', K.fmt(median(players.map(p => K.power(p.s)))), 'hours', (median(players.map(p => p.sec)) / 3600).toFixed(1), 'stuck', players.filter(p => p.s.cleared < n).length);
 }
+// 改訂版（第2版）：同じ遊び手が続けて遊ぶ。ボスと通常は別々にゆるやかに強くする
+table = D.SCALE_REV;
+players.forEach(p => K.revise(p.s));
+const prevRev = [0, 0];
+for (let n = 1; n <= K.MAX_STAGE; n++) {
+  const [grind, idle] = PREP(n);
+  players.forEach(p => P.prepare(p, grind, idle));
+  const th = players.map(p => threshold(p, n, prevRev[n % 5 === 0 ? 1 : 0] || D.SCALE[100]));
+  const boss = n % 5 === 0 ? 1 : 0;
+  // 版の後半は育ちが頭打ちになるので、弱めの遊び手に合わせる
+  const low = th.slice().sort((x, y) => x - y)[2];
+  // 版の始めは第1版の終わりより少し弱くして、ぎりぎりで読み終えた人も進めるようにする
+  const cap = D.SCALE[K.MAX_STAGE - (boss ? 0 : 1)] * (boss ? 0.5 : 0.7) * (1 + (n - 1) / 3);
+  // ボスは性質が3つで改稿しきれないので控えめに。版の後半は育ちが頭打ちになるので少し下げる
+  const scale = Math.max(Math.min(low * 0.85 * (boss ? 0.7 : 1) * (1 - 0.25 * Math.max(0, n - 90) / 60), cap), prevRev[boss] * 1.001);
+  D.SCALE_REV[n] = scale; prevRev[boss] = scale;
+  D.REC_REV[n] = median(players.map((p, i) => K.power(p.s) * scale / th[i] * 1.05));
+  if (n > 1) D.REC_REV[n] = Math.max(D.REC_REV[n], D.REC_REV[n - 1] * 1.003);
+  players.forEach(p => P.clear(p, n));
+  if (n % 15 === 0) console.log('改', n, 'scale', K.fmt(scale), 'rec', K.fmt(D.REC_REV[n]), 'power', K.fmt(median(players.map(p => K.power(p.s)))), 'hours', (median(players.map(p => p.sec)) / 3600).toFixed(1), 'stuck', players.filter(p => p.s.cleared < n).length);
+}
 // 裏ボス：解放した直後の戦力で五分より少し厳しいくらいに
 const hidden = {}, recHidden = {};
 for (const h of D.HIDDEN) {
@@ -60,6 +82,8 @@ fs.writeFileSync(path.join(__dirname, '../js/balance.js'), `// tools/balance.js 
 const D = g.D || require('./data.js');
 D.SCALE = ${sig(D.SCALE)};
 D.REC = ${sig(D.REC)};
+D.SCALE_REV = ${sig(D.SCALE_REV)};
+D.REC_REV = ${sig(D.REC_REV)};
 D.REC_HIDDEN = ${sig(recHidden)};
 const mult = ${sig(hidden)};
 D.HIDDEN.forEach(h => { if (mult[h.id]) h.mult = mult[h.id]; });

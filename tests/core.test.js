@@ -200,3 +200,26 @@ console.log('ok2');
   assert.strictEqual(K.sanitize({ myline: 'x'.repeat(99) }, 0).myline.length, 40);
   console.log('ok5');
 }
+
+// ---- 改訂版 ----
+{
+  const s = K.newState(0); s.cleared = K.MAX_STAGE - 1;
+  assert.strictEqual(K.revise(s), false);
+  s.cleared = K.MAX_STAGE; const p0 = K.power(s), idle = K.idleRate(s).ink;
+  assert(K.revise(s)); assert.strictEqual(s.cleared, 0); assert.strictEqual(s.rev, 1);
+  assert(K.power(s) > p0); assert(K.idleRate(s).ink > idle); assert.strictEqual(K.reach(s), K.MAX_STAGE);
+  assert(K.shopOpen(s)); assert.strictEqual(K.awMax(s), K.AW_MAX); assert.strictEqual(K.title(s), D.TITLES[0]);
+  assert.strictEqual(K.scenesBefore(s, 1).length, 0); assert(K.library(s).length === D.CHAPTERS.length);
+  assert(K.infoFor(s, 10).traits.includes('rage')); assert(K.infoFor(s, 5).traits.includes('veil'));
+  assert(K.newBattle(s, 1).enemies[0].max > K.plainBattle(s, 1).enemies[0].max);
+  const got = K.finish(s, Object.assign(K.newBattle(s, 5), { over: 1 }), 0); assert.strictEqual(got.sumi, 2); assert.strictEqual(s.sumi, 2);
+  assert.strictEqual(K.finish(s, Object.assign(K.newBattle(s, 5), { over: 1 }), 0).sumi, undefined);
+  Object.assign(s.chars.natsuki, { stage: 2, aw: 10, lv: 10 }); s.sumi = 12;
+  const a0 = K.stats(s, 'natsuki').atk; assert(K.shu(s, 'natsuki')); assert.strictEqual(s.sumi, 0);
+  assert(Math.abs(K.stats(s, 'natsuki').atk / a0 - 3) < 1e-9); assert.strictEqual(K.formName(s, 'natsuki'), D.SHU.natsuki[0]);
+  assert.strictEqual(K.shu(s, 'natsuki'), false);
+  const r = K.decode(K.encode(s), 1); assert.strictEqual(r.rev, 1); assert.strictEqual(r.chars.natsuki.shu, 1);
+  assert.strictEqual(Object.keys(D.SHU).length, 24); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
+  for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
+  console.log('ok6');
+}

@@ -258,7 +258,7 @@ function nextCard() {
 SHOW.evolve = (o, fmt, done) => {
   stopAll();
   const final = o.stage === 2, th = FX.THEME[o.attr], col = D.ATTRS[o.attr].color;
-  stage(`<div class="sunburst off" id="sb" style="--c:${col}"></div><div class="evo-title" id="t">進化</div>
+  stage(`<div class="sunburst off" id="sb" style="--c:${col}"></div><div class="evo-title" id="t">${o.shu ? '朱入れ' : '進化'}</div>
     <div class="hero-pic" id="hp"><div id="old">${o.oldHtml}</div><div id="new" hidden>${o.newHtml}</div></div>
     <div class="evo-info"><div class="nm2" id="n">…</div><div class="huge" id="v">${fmt(o.before)}</div><div class="form" id="s"></div></div>
     <button class="btn pri wide" id="ok" hidden>OK</button><div class="tapnext" id="tp">タップで早送り</div>`, `evo ${final ? 'final' : ''}`);
@@ -276,7 +276,7 @@ SHOW.evolve = (o, fmt, done) => {
     const p = P();
     el.classList.add('revealed');
     const sb = $('#sb'); sb.classList.remove('off'); sb.classList.toggle('rainbow', final);
-    $('#t').textContent = final ? '最終進化！' : '進化！'; $('#t').classList.add('stamp');
+    $('#t').textContent = o.shu ? '朱入れ！' : final ? '最終進化！' : '進化！'; $('#t').classList.add('stamp');
     SFX.evolve(final);
     $('#n').textContent = o.name;
     FX.flash('#fff', { alpha: .75, life: 500 });
@@ -291,7 +291,7 @@ SHOW.evolve = (o, fmt, done) => {
     }
     let i = 0; const count = () => { i++; $('#v').textContent = fmt(o.before * Math.pow(o.after / o.before, i / 24)); SFX.count(); if (i < 24) later(count, 40); else {
       // 新しい攻撃のお披露目
-      $('#s').innerHTML = o.style === o.oldStyle ? `攻撃「${FX.STYLES[o.style].name}」が強化！` : `攻撃が「${FX.STYLES[o.oldStyle].name}」から「<b>${FX.STYLES[o.style].name}</b>」に！`;
+      $('#s').innerHTML = o.shu ? `必殺が「<b>${o.shu}</b>」に！` : o.style === o.oldStyle ? `攻撃「${FX.STYLES[o.style].name}」が強化！` : `攻撃が「${FX.STYLES[o.oldStyle].name}」から「<b>${FX.STYLES[o.style].name}</b>」に！`;
       const q = P(); FX.attack(o.style, { x: q.x - 130, y: q.y + 80 }, { x: q.x + 100, y: q.y - 50 }, th, o.stage);
       finish(); } };
     later(count, 500);

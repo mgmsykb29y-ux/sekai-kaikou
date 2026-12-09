@@ -580,3 +580,26 @@ button.secret:disabled .charm{filter:grayscale(1) brightness(.6)}
 .sigcut b{font:28px var(--m);color:#fff;letter-spacing:.08em;text-shadow:0 0 16px #ff2a4a,0 2px 0 #000}
 @keyframes sigfade{0%{opacity:0}10%,82%{opacity:1}100%{opacity:0}}
 .myline{width:100%;box-sizing:border-box;padding:12px;font:17px var(--m);border-radius:10px;border:3px solid var(--gold);background:#fffaf0;color:#2a1a10;text-align:center}
+
+/* ---- 改訂版 ---- */
+.ttl{color:#ff9a8a;font-family:var(--m);text-shadow:0 0 6px #ff3b2f99}
+#top .face.title1{border-color:#ff6a55;box-shadow:0 0 8px #ff6a55}
+#top .face.title2{border-color:#6fd6ff;box-shadow:0 0 10px #6fd6ff}
+#top .face.title3{border-color:#c79bff;box-shadow:0 0 12px #c79bff}
+#top .face.title4{border-color:#fff3a0;box-shadow:0 0 14px #ffd34d;animation:titleglow 1.6s ease-in-out infinite alternate}
+@keyframes titleglow{to{box-shadow:0 0 22px #ff9a8a}}
+.actor[data-title] img{filter:drop-shadow(0 0 8px #ff6a55)}
+.actor[data-title="2"] img{filter:drop-shadow(0 0 9px #6fd6ff)}
+.actor[data-title="3"] img{filter:drop-shadow(0 0 10px #c79bff)}
+.actor[data-title="4"] img{filter:drop-shadow(0 0 12px #ffd34d)}
+/* 改訂版の敵は色違い（版で色が変わる） */
+body{--revhue:hue-rotate(150deg) saturate(1.35)}
+body[data-rev="2"]{--revhue:hue-rotate(260deg) saturate(1.4)}
+body[data-rev="3"]{--revhue:hue-rotate(55deg) saturate(1.7) contrast(1.15)}
+.revfoe .foes img,.revfoe .foes svg,.revfoe .unit.foeu img,.revfoe .unit.foeu svg,.revfoe .bossin .art img{filter:var(--revhue)}
+.stage .edition{position:absolute;left:6px;top:62px;z-index:3;background:#7a1520e6;border:1.5px solid #ffb39a;border-radius:6px;font:12px/18px var(--m);padding:0 7px;color:#fff}
+.sumiget{color:#ff8a76;font:18px var(--m);text-shadow:0 0 8px #ff3b2f}
+.shucard{box-shadow:0 0 12px #ff4a3a88}
+img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
+@keyframes shuglow{from{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #ffd34d) brightness(1)}to{filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 16px #ffd34d) brightness(1.18)}}
+.shumark{position:absolute;left:1px;bottom:16px;z-index:3;background:#c0252f;color:#fff;border:1px solid #ffe9a0;border-radius:4px;font:11px/14px var(--m);padding:0 3px}
