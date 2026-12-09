@@ -2,6 +2,8 @@
 const $ = (q, el = document) => el.querySelector(q);
 const store = (() => { try { localStorage.setItem('_t', '1'); return localStorage; } catch (e) { const m = {}; return { getItem: k => m[k] || null, setItem: (k, v) => m[k] = v }; } })();
 let S = K.load(store, Date.now());
+// 改訂版の演出の色
+const SHU = { c: ['#ff4a2f', '#ffd34d', '#fff3c0'], bit: 'star', g: 0 }, VEIL = { c: ['#9fe8ff', '#ffffff', '#5ab8e8'], bit: 'shard', g: 400 }, RAGE = { c: ['#ff2a2a', '#ff8a3a', '#7a0000'], bit: 'shard', g: 0 };
 let tab = 'home', battle = null, timer = null, sel = null, slotSel = null, banner = 0, trialSel = null, tierSel = 1;
 const f = K.fmt;
 const save = () => K.save(S, store);
@@ -406,7 +408,7 @@ function startBattle(n, hid, trial, mat) {
   const center = d => { const r = d.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const place = (u) => {
     const tier = FX.tierOf(u);
-    const d = document.createElement('div'); d.className = 'unit' + (u.side ? ' foeu enter' : ` t${tier}`) + (u.boss ? ' bossu' : '');
+    const d = document.createElement('div'); d.className = 'unit' + (u.side ? ' foeu enter' : ` t${tier}`) + (u.boss ? ' bossu' : '') + (u.veil ? ' veiled' : '') + (u.shu ? ' shuu' : '');
     let x, y, size = 84;
     if (u.side === 0) { size = 80 + Math.min(2, u.stage) * 9; x = (u.slot < 2 ? W * .27 : W * .03) - (size - 84) / 2; y = (u.slot < 2 ? H * (.47 + u.slot * .23) : H * (.33 + (u.slot - 2) * .21)) - (size - 84); }
     else if (u.boss) { size = Math.min(180, W * .45); x = W - size - 10; y = H * .43; }
@@ -459,6 +461,14 @@ function startBattle(n, hid, trial, mat) {
       combo++; const c = $('#combo'); if (c && combo > 4) { c.innerHTML = `<b>${combo}</b> HIT`; c.classList.remove('hit'); void c.offsetWidth; c.classList.add('hit'); }
       clearTimeout(comboTimer); comboTimer = setTimeout(() => { combo = 0; if (c) c.innerHTML = ''; }, 1700);
     }
+    // 覆い：通常攻撃は膜に弾かれ、必殺は突き破る
+    if (u.veil && !e.from.side) {
+      FX.ring(p.x, p.y, e.ult ? '#ffffff' : '#9fe8ff', e.ult ? 90 : 46, { width: e.ult ? 14 : 6 });
+      if (e.ult) { FX.spark(p.x, p.y, VEIL, 16, { speed: 340, size: 9 }); if (!v.pierced) { v.pierced = true; popTop(p.x, p.y - 74, '覆いを貫いた！', 'weak'); } v.d.classList.remove('veiled'); setTimeout(() => v.d.classList.add('veiled'), 500); }
+      else if (!v.blocked) { v.blocked = true; popTop(p.x, p.y - 74, '覆いが防ぐ', 'resist'); SFX.hit('shield', 1); }
+    }
+    // 朱入れした仲間の攻撃は、朱と金の火花が重なる
+    if (e.from.shu && !S.lite) FX.spark(p.x, p.y, SHU, e.ult ? 22 : 7, { speed: e.ult ? 420 : 240, size: e.ult ? 11 : 8, bit: 'star' });
     if (e.crit && !e.from.side) shake(7, 260); else if (u.boss && e.from.side === 0 && e.ult) shake(9, 320);
     // 届く順が前後しても、体力が戻って見えないようにする
     v.low = v.pend ? Math.min(v.low === undefined ? Infinity : v.low, e.hp) : undefined;
@@ -470,11 +480,17 @@ function startBattle(n, hid, trial, mat) {
     const d = document.createElement('div'); d.className = `cutin t${tier} ${full ? 'full' : 'mini'}`; d.style.setProperty('--a', D.ATTRS[u.attr].color);
     const ms = FX.dur(full ? 760 + tier * 140 : 620);
     d.style.setProperty('--ms', ms + 'ms');
-    d.innerHTML = `<div class="band"></div><div class="art">${A.char(u.id, u.stage, u.br)}</div><div class="txt"><small>${u.name}　${FX.STYLES[D.styleOf(u.id, u.stage, u.br)].name}</small><b>${name}</b></div>`;
+    if (u.shu) d.classList.add('shucut');
+    d.innerHTML = `<div class="band"></div><div class="art">${A.char(u.id, u.stage, u.br)}</div><div class="txt"><small>${u.shu ? '朱入れ　' : ''}${u.name}　${FX.STYLES[D.styleOf(u.id, u.stage, u.br)].name}</small><b>${name}</b></div>`;
     field.appendChild(d); setTimeout(() => d.remove(), ms + 60);
     SFX.cutin(full ? tier : 0);
     if (full) { const r = field.getBoundingClientRect(); FX.speedlines('#fff', { life: ms, x: r.left + r.width * .3, y: r.top + r.height * .4 }); if (tier >= 2) FX.spark(r.left + r.width * .3, r.top + r.height * .45, FX.THEME[u.attr], 30, { speed: 420, size: 10, life: ms }); }
     return ms;
+  };
+  // 朱入れの必殺の前ぶれ：足元の陣と光の柱
+  const shuBurst = a => {
+    const p = center(a.d); SFX.gather(3);
+    FX.sigil(p.x, p.y + 34, SHU, 66, { life: 900 }); FX.pillar(p.x, p.y + 40, SHU, { w: 56, h: 300, life: 700 }); FX.ring(p.x, p.y, '#ff6a3a', 120, { width: 12 });
   };
   // 開幕の頁めくり（ボス戦は登場の演出）が終わるまで戦いを始めない
   let hold = performance.now() + (hid || (info.boss && me.waves === 1) ? 300 + FX.dur(me.special ? 2600 : 1400) : FX.dur(650)), lastImpact = 0, moving = 0;
@@ -531,6 +547,7 @@ function startBattle(n, hid, trial, mat) {
         if (e.charge > 0.2) schedule(start0 + FX.ultHit(), () => { FX.flash('#ffe27a', { alpha: .35 * e.charge, life: 420 }); shake(8 + 12 * e.charge, 480); });
         const start = begin + (full ? wait * .82 : FX.dur(120));
         queue = start + FX.ultHit() + FX.dur(220);
+        if (u.shu) { later(() => shuBurst(a), begin); schedule(start0 + FX.ultHit(), () => { const r = field.getBoundingClientRect(); FX.flash('#ff4a2f', { alpha: .3, life: 380 }); if (!S.lite) FX.rays(r.left + r.width * .65, r.top + r.height * .5, '#ffd34d', { n: 14, r: 300, life: FX.dur(900) }); shake(14, 500); }); }
         // 必殺が当たるまで戦いを進めない（先に通常攻撃で敵がいなくならないように）
         hold = Math.max(hold, performance.now() + queue);
         const hits = []; for (let j = i + 1; j < ev.length && ev[j].type !== 'ult'; j++) if (ev[j].type === 'hit' && ev[j].from === u) hits.push(ev[j].to);
@@ -543,6 +560,13 @@ function startBattle(n, hid, trial, mat) {
         });
         ult = { from: u, at: start + FX.ultHit(), k: 0 };
         schedule(ult.at, () => shake(6 + a.tier * 4, 300 + a.tier * 80));
+      } else if (e.type === 'rage') {
+        schedule(Math.max(queue, lastImpact - performance.now()) + FX.dur(60), () => {
+          const v = els.get(e.from); if (!v || !v.d.isConnected) return;
+          v.d.classList.add('raged'); const p = center(v.d);
+          popTop(p.x, p.y - 70, '怒った！', 'bad'); SFX.warning(); shake(8, 360);
+          FX.ring(p.x, p.y, '#ff2a2a', 110, { width: 12 }); FX.spark(p.x, p.y + 20, RAGE, 18, { speed: 220, size: 10, life: 800, grav: -220 });
+        });
       } else if (e.type === 'sig') {
         sigAt = signature(e, queue); sigK = 0; queue = sigAt + FX.dur(500);
         hold = Math.max(hold, performance.now() + queue);
@@ -606,7 +630,10 @@ function startBattle(n, hid, trial, mat) {
   });
   // 進化した仲間は、立っているだけで粒をまとう
   let beat = 0;
-  const idle = () => els.forEach((v, u) => { if (!u.side && u.hp > 0 && v.tier >= 2 && Math.random() < .5 && !S.lite) { const p = center(v.d); FX.spark(p.x + Math.random() * 50 - 25, p.y + 28, FX.THEME[u.attr], v.tier - 1, { speed: 40, size: 6, life: 900, grav: -90 }); } });
+  const idle = () => els.forEach((v, u) => {
+    if (u.shu && u.hp > 0 && !S.lite) { const p = center(v.d); FX.spark(p.x + Math.random() * 56 - 28, p.y + 30, SHU, 2, { speed: 50, size: 7, life: 1100, grav: -140 }); }
+    if (!u.side && u.hp > 0 && v.tier >= 2 && Math.random() < .5 && !S.lite) { const p = center(v.d); FX.spark(p.x + Math.random() * 50 - 25, p.y + 28, FX.THEME[u.attr], v.tier - 1, { speed: 40, size: 6, life: 900, grav: -90 }); }
+  });
   let ended = false;
   const tick = () => {
     if (!battle || document.hidden || GUIDE.paused()) return;

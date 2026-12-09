@@ -301,7 +301,7 @@ function make(s, n, rnd, info, scale) {
     const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
     const w = K.worn(s, id), has = k => w && w.eff === k ? w.v : 0;
     units.push({ side: 0, slot, id, name: c.name, attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
-      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
+      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, shu: o.shu || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
       cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
       regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
   });
@@ -452,6 +452,8 @@ K.step = (b, dt) => {
       } else hit(b, e, target(b, 1), 1, ev);
     }
   }
+  // 怒った瞬間を画面に知らせる
+  for (const e of b.enemies) if (e.rage && !e.raged && e.hp > 0 && e.hp < e.max / 2) { e.raged = true; ev.push({ type: 'rage', from: e }); }
   if (!alive(b.units).length) b.over = -1;
   else if (!alive(b.enemies).length) {
     if (b.wave >= b.waves) b.over = 1; else { spawn(b); ev.push({ type: 'wave' }); }

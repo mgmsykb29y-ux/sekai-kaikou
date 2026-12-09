@@ -223,3 +223,13 @@ console.log('ok2');
   for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
   console.log('ok6');
 }
+
+{
+  const s = K.newState(0); s.rev = 1; Object.assign(s.chars.natsuki, { stage: 2, aw: 10, shu: 1 });
+  const b = K.newBattle(s, 10, () => 0.5);
+  assert.strictEqual(b.units.find(u => u.id === 'natsuki').shu, 1);
+  const e = b.enemies[0]; e.rage = 0.5; e.hp = e.max * 0.4; b.units.forEach(u => u.cd = 99);
+  assert.strictEqual(K.step(b, 0.01).filter(x => x.type === 'rage').length, 1);
+  assert.strictEqual(K.step(b, 0.01).filter(x => x.type === 'rage').length, 0);
+  console.log('ok7');
+}
