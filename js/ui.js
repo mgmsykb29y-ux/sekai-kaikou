@@ -17,7 +17,7 @@ const attrColor = id => D.ATTRS[D.charById(id).attr].color;
 // キャラの札。tag は <div> か <button>
 function card(id, stage, br, { tag = 'div', attrs = '', cls = '', extra = '', name } = {}) {
   const c = D.charById(id);
-  return `<${tag} class="cell r${c.rarity} ${cls}" style="--a:${D.ATTRS[c.attr].color}" data-lp="${id}" ${attrs}><div class="pic">${A.char(id, stage, br)}</div>${orb(c.attr)}<span class="st">${stars(c.rarity)}</span><span class="nm">${name || (S.chars[id] && D.EVO_NAMES[id] ? K.dispName(S, id) : c.name)}</span>${extra}${S.chars[id] && S.chars[id].shu ? '<span class="shumark">朱</span>' : ''}${S.fresh[id] ? '<span class="newbadge">NEW</span>' : ''}</${tag}>`;
+  return `<${tag} class="cell r${c.rarity} ${cls}" style="--a:${D.ATTRS[c.attr].color}" data-lp="${id}" ${attrs}><div class="pic">${A.char(id, stage, br)}</div>${orb(c.attr)}<span class="st">${stars(c.rarity)}</span><span class="nm">${name || (S.chars[id] && D.EVO_NAMES[id] ? K.dispName(S, id) : c.name)}</span>${extra}${S.chars[id] && S.chars[id].shu ? '<span class="shumark">朱</span>' : ''}${S.chars[id] && S.chars[id].lb > 0 ? `<span class="lbmark">+${S.chars[id].lb}</span>` : ''}${S.fresh[id] ? '<span class="newbadge">NEW</span>' : ''}</${tag}>`;
 }
 // 敵との相性の印：▲ 有利　▼ 不利（敵全体の平均）
 const affMark = (id, foes) => {
@@ -429,7 +429,7 @@ function pressDrop(from, to) {
 function hiddenNews() {
   return D.HIDDEN.filter(h => K.hiddenOpen(S, h) && !S.seen['un_' + h.id] && !S.beaten[h.id]).map(h => {
     S.seen['un_' + h.id] = 1; save();
-    return { kind: 'hidden', kicker: '裏の頁が開いた', title: h.name, sub: '「戦闘」の下から挑めます', bg: h.bg, art: `<img src="img/c/${h.img}.webp" alt="">` };
+    return { kind: 'hidden', kicker: '裏の頁が開いた', title: h.name, sub: '「戦闘」の下から挑めます', bg: h.bg, art: `<img class="sil" src="img/c/${h.img}.webp" alt="">` };
   });
 }
 // 敗北：インクがしたたる
@@ -516,7 +516,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
     <div class="hud"><span><span id="winfo"></span><span id="limit"></span></span>
       <span class="row">${me.heroMax ? `<button class="btn red small herobtn" id="hero">書き換え${me.heroUse}</button>` : ''}<button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
     <div id="combo"></div><div class="hint">タップで後押し・下の札を長押しで必殺をためる</div></div>
-    <div class="party">${allies.map(u => `<div class="pc r${D.charById(u.id).rarity}${u.boost ? ' boost' : ''}" data-pc="${u.slot}" style="--a:${attrColor(u.id)}"><div class="pic">${A.char(u.id, u.stage, u.br)}</div><span class="nm">${D.charById(u.id).name}</span><div class="bar"><i style="width:100%"></i></div><div class="bar g"><i style="width:0"></i></div></div>`).join('')}</div></div>`;
+    <div class="party">${allies.map(u => `<div class="pc r${D.charById(u.id).rarity}${u.boost ? ' boost' : ''}" data-pc="${u.slot}" style="--a:${attrColor(u.id)}"><div class="pic">${A.char(u.id, u.stage, u.br)}</div>${S.chars[u.id] && S.chars[u.id].lb > 0 ? `<span class="lbmark">+${S.chars[u.id].lb}</span>` : ''}<span class="nm">${D.charById(u.id).name}</span><div class="bar"><i style="width:100%"></i></div><div class="bar g"><i style="width:0"></i></div></div>`).join('')}</div></div>`;
   const field = $('#field');
   const els = new Map();
   const W = field.clientWidth, H = field.clientHeight;
@@ -538,7 +538,8 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
     els.set(u, { d, pic: $('.pic', d), pc, hp: $('.bar i', pc || d), g: pc ? $('.bar.g i', pc) : null, pend: 0, tier });
   };
   battle.units.forEach(place);
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').textContent = hid ? info.label : `${mat ? K.MAT[mat] : info.label}　${me.wave}/${me.waves}波`; };
+  const fitHud = () => { const h = document.querySelector('.hud'); if (h) document.body.style.setProperty('--hud', h.offsetHeight + 'px'); };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? K.MAT[mat] : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
   placeFoes(); syncBgm();
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる

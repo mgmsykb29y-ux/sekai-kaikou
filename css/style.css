@@ -120,7 +120,13 @@ h2{font:15px var(--m);color:#fff;background:linear-gradient(#c43a49,#8c1d31);mar
 #field{position:relative;flex:1;min-height:0;overflow:hidden}
 .hud{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;align-items:center;z-index:10;color:#fff}
 .hud #winfo{background:linear-gradient(#4a448a,#1d1946);border:2px solid var(--gold);border-radius:8px;padding:2px 10px;font:14px var(--m)}
-.hud .row{gap:5px}
+.hud{flex-wrap:wrap;row-gap:4px}
+.hud .row{gap:4px;flex-wrap:nowrap;flex:none;margin-left:auto}
+.hud>span:first-child{min-width:0;max-width:100%;flex:0 1 auto;display:flex;align-items:center}
+.hud #winfo{display:flex;gap:6px;min-width:0;white-space:nowrap;font-size:12.5px;padding:2px 7px}
+.hud #winfo .wl{overflow:hidden;text-overflow:ellipsis;min-width:0}.hud #winfo .wn{flex:none}
+.pc .lbmark{top:2px}
+.hud .btn.small{font-size:12px;padding:4px 8px;white-space:nowrap}
 .hint{position:absolute;bottom:5px;left:0;right:0;text-align:center;color:#fff;font-size:11px;text-shadow:0 0 4px #000,0 1px 2px #000;pointer-events:none}
 .party{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:6px 4px 7px;background:linear-gradient(#241f4e,#0d0b26);border-top:3px solid var(--gold)}
 .pc{position:relative;border:2px solid #b9814a;border-radius:8px;overflow:hidden;background:linear-gradient(#fff,var(--a));color:#fff;text-align:center}
@@ -333,8 +339,8 @@ table.stats td{padding:3px 6px;border:1px solid #cdb27a;text-align:right;width:2
 /* 戦闘中は全画面（下のタブは出さない） */
 body.fighting #top,body.fighting #tabs{display:none}
 body.fighting .hud{top:calc(env(safe-area-inset-top) + 8px)}
-body.fighting .banner:not(.warn){top:calc(env(safe-area-inset-top) + 48px)}
-body.fighting #combo{top:calc(env(safe-area-inset-top) + 50px)}
+body.fighting .banner:not(.warn){top:calc(env(safe-area-inset-top) + var(--hud,40px) + 8px)}
+body.fighting #combo{top:calc(env(safe-area-inset-top) + var(--hud,40px) + 10px)}
 body.fighting .party{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 #limit{margin-left:6px;font:14px var(--m);color:#ffb3a0;text-shadow:0 0 4px #000,0 1px 2px #000}
 /* 召喚：影が晴れるまで隠す */
@@ -641,3 +647,6 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .rws .btn small{display:block;font-size:10px;font-weight:400}
 
 .btn.diff1.on{background:linear-gradient(#ffb34d,#c25a00)!important;color:#fff!important}.btn.diff2.on{background:linear-gradient(#ff5c5c,#7a0000)!important;color:#fff!important;box-shadow:0 0 12px #ff3b3b}
+
+.lbmark{position:absolute;left:2px;top:21px;z-index:3;font:900 13px/1 var(--m);color:#ffd34a;-webkit-text-stroke:2.5px #5a3400;paint-order:stroke fill;text-shadow:0 0 5px #ffb300,0 1px 1px #000;letter-spacing:-.5px}
+#scard .art img.sil{filter:brightness(0) drop-shadow(0 0 3px #d9b8ff) drop-shadow(0 0 12px #8a4dff)}
