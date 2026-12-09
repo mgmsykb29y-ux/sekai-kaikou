@@ -926,7 +926,7 @@ function intro() {
       <input maxlength="8" placeholder="名前（8文字まで）" value="${esc(name)}"><button class="btn red" id="ok">はじめる</button>`);
     o.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gender = b.dataset.g; draw($('input', o).value); });
     $('#ok', o).onclick = () => { S.hero = { g: gender, name: $('input', o).value.trim() || (gender === 'm' ? 'ツヅル' : 'シオリ') }; save(); closeOverlay(); go('home');
-      story('はじまり', ['いつもの帰り道。見慣れた物の上に、短い「説明文」が浮かんで見える。', 'あなたの力は、その文を一文字だけ書き換える「改稿」。', 'まずは仲間と出撃しよう。しおりがたまっているので、召喚で仲間も増やせる。'], () => GUIDE.start()); };
+      story('はじまり', ['或帰り途の事。見馴れた品々の上に、短い「説明文」が浮かんでいるのを、あなたは見た。', 'あなたの力は、その文を一字だけ書き換える「改稿」である。', '先ずは仲間と出撃するがよい。栞は十分にある。召喚すれば、仲間も殖えるであろう。'], () => GUIDE.start()); };
   };
   draw();
 }
