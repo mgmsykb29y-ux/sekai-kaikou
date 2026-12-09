@@ -30,8 +30,10 @@ P.fight = (p, n) => {
 };
 // 戦闘の実時間（等倍と倍速が半々くらい）
 const spent = b => b.t / 1.3 + 8;
+// 遊んだ1時間を1日と数える（再勝利のしおりの1日の上限のため）
+const day = p => Math.floor(p.sec / 3600) * 86400000;
 P.grind = (p, times) => {
-  for (let i = 0; i < times && p.s.cleared; i++) { const r = P.fight(p, p.s.cleared); if (r.win) K.finish(p.s, r.b); p.sec += spent(r.b); }
+  for (let i = 0; i < times && p.s.cleared; i++) { const r = P.fight(p, p.s.cleared); if (r.win) K.finish(p.s, r.b, day(p)); p.sec += spent(r.b); }
 };
 P.idle = (p, min) => { p.s.bank = Math.min(K.IDLE_CAP, p.s.bank + min * 60); K.claim(p.s); p.sec += min * 60; };
 P.prepare = (p, grind, min) => { P.upgrade(p); if (grind) P.grind(p, grind); if (min) P.idle(p, min); P.upgrade(p); };
@@ -39,7 +41,7 @@ P.prepare = (p, grind, min) => { P.upgrade(p); if (grind) P.grind(p, grind); if 
 P.clear = (p, n) => {
   for (let t = 0; t < 60 && p.s.cleared < n; t++) {
     const r = P.fight(p, n); p.sec += spent(r.b);
-    if (r.win) { K.finish(p.s, r.b); return t; }
+    if (r.win) { K.finish(p.s, r.b, day(p)); return t; }
     p.fails++; P.grind(p, 3); P.idle(p, 4 + t); P.upgrade(p);
   }
   return 60;

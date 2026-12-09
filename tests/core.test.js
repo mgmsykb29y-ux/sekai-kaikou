@@ -151,3 +151,27 @@ console.log('ok');
   K.hold(hb, u.slot, false); const ev = K.step(hb, 0.1).find(e => e.type === 'ult' && e.from === u); assert(ev && ev.charge === 1); assert.strictEqual(u.charge, 0);
 }
 console.log('ok2');
+
+// 素材の頁と、再勝利のしおりの上限
+{
+  const t0 = new Date(2026, 0, 1, 9).getTime(), s = K.newState(t0); s.cleared = 20;
+  const gain = K.matGain(s, 'ink');
+  assert.ok(gain > 0);
+  for (let i = 0; i < 5; i++) assert.strictEqual(K.finish(s, Object.assign(K.newMaterial(s, 'ink'), { over: 1 }), t0).ink, gain);
+  assert.strictEqual(s.mat.n, 0);
+  assert.strictEqual(K.finish(s, Object.assign(K.newMaterial(s, 'ink'), { over: 1 }), t0).ink, 0);
+  assert.strictEqual(K.matRefresh(s, t0 + K.MAT_REGEN - 1).n, 0);
+  assert.strictEqual(K.matRefresh(s, t0 + K.MAT_REGEN * 2).n, 2);
+  assert.strictEqual(K.matRefresh(s, t0 + K.MAT_REGEN * 99).n, 5);
+  assert.strictEqual(s.shiori, 1000); assert.strictEqual(s.wins, 0);
+  const win = now => K.finish(s, Object.assign(K.newBattle(s, 5), { over: 1 }), now);
+  for (let i = 0; i < 30; i++) assert.strictEqual(win(t0).shiori, 10);
+  assert.strictEqual(win(t0).shiori, 0); assert.strictEqual(s.wins, 30);
+  assert.strictEqual(win(t0 + 86400000).shiori, 10);
+  s.mat = { n: 2, t: t0 };
+  const r = K.sanitize(JSON.parse(JSON.stringify(s)), t0 + 86400000);
+  assert.deepStrictEqual(r.rep, s.rep); assert.deepStrictEqual(r.mat, s.mat);
+  const old = K.sanitize({ cleared: 20 }, t0);
+  assert.strictEqual(old.mat.n, 5); assert.strictEqual(old.rep.n, 0);
+  console.log('ok3');
+}

@@ -22,6 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {},
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 },
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
 
@@ -414,28 +415,56 @@ K.step = (b, dt) => {
   if (b.over) ev.push({ type: 'end', win: b.over === 1 });
   return ev;
 };
-K.finish = (s, b) => {
+// ---- 素材の頁：回数は時間で戻る。報酬は巡回の1時間分 ----
+K.MAT = { ink: 'インクの頁', paper: '紙の頁' };
+K.MAT_OPEN = 10; K.MAT_MAX = 5; K.MAT_REGEN = 4 * 3600 * 1000; K.MAT_SEC = 3600;
+K.matRefresh = (s, now) => {
+  const m = s.mat;
+  if (m.n >= K.MAT_MAX || m.t > now) { m.t = now; return m; }
+  const k = Math.floor((now - m.t) / K.MAT_REGEN);
+  if (k > 0) { m.n = Math.min(K.MAT_MAX, m.n + k); m.t = m.n >= K.MAT_MAX ? now : m.t + k * K.MAT_REGEN; }
+  return m;
+};
+K.matWait = (s, now) => { const m = K.matRefresh(s, now); return m.n >= K.MAT_MAX ? 0 : m.t + K.MAT_REGEN - now; };
+K.matGain = (s, kind) => Math.floor(K.idleRate(s)[kind] * K.MAT_SEC);
+K.newMaterial = (s, kind, rnd = Math.random) => Object.assign(K.newBattle(s, s.cleared, rnd), { material: kind });
+// ---- 再勝利のしおりは1日30回まで ----
+K.REPEAT_DAILY = 30;
+K.day = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+K.repeatLeft = (s, now) => s.rep.day === K.day(now) ? Math.max(0, K.REPEAT_DAILY - s.rep.n) : K.REPEAT_DAILY;
+
+// 「戦いに勝つ」に数えるのは、初めての勝利と、1日30回までの再勝利だけ
+K.finish = (s, b, now = Date.now()) => {
   if (b.over !== 1) return null;
-  s.wins = (s.wins || 0) + 1;
+  if (b.material) {
+    const m = K.matRefresh(s, now), kind = b.material;
+    const got = { ink: 0, paper: 0, shiori: 0, first: false, material: kind };
+    if (m.n <= 0) return got;
+    m.n--; got[kind] = K.matGain(s, kind); s[kind] = K.num(s[kind] + got[kind]);
+    return got;
+  }
   const loot = 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
   if (b.trial) {
     const { id, tier } = b.trial, r = K.reward(b.n), first = tier > (s.trial[id] || 0), have = s.charms[id] || 0;
     const copies = K.trialCopies(tier) * (first ? 2 : 1);
     const got = { ink: Math.floor(r.ink * 0.5 * loot), paper: Math.floor(r.paper * 0.5 * loot), shiori: 0, first, charm: id, copies, lvBefore: K.charmLv(have) };
     s.charms[id] = Math.min(K.charmNeed(K.CHARM_MAX - 1), have + copies); got.lvAfter = K.charmLv(s.charms[id]);
-    s.trial[id] = Math.max(s.trial[id] || 0, tier); s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper);
+    s.trial[id] = Math.max(s.trial[id] || 0, tier); if (first) s.wins = (s.wins || 0) + 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper);
     return got;
   }
   if (b.hidden) {
     const h = K.hidden(b.hidden), first = !s.beaten[h.id], r = K.reward(h.stage), k = first ? 5 : 1;
     const got = { ink: Math.floor(r.ink * k * loot), paper: Math.floor(r.paper * k * loot), shiori: first ? h.shiori : 0, first };
-    s.beaten[h.id] = 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
+    s.beaten[h.id] = 1; if (first) s.wins = (s.wins || 0) + 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
     return got;
   }
   const first = b.n > s.cleared, r = K.reward(b.n);
   const got = { ink: Math.floor(r.ink * loot), paper: Math.floor(r.paper * loot), shiori: 0, first };
-  if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? K.SHIORI_BOSS : K.SHIORI_FIRST; }
-  else got.shiori = K.SHIORI_REPEAT;
+  if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? K.SHIORI_BOSS : K.SHIORI_FIRST; s.wins = (s.wins || 0) + 1; }
+  else if (K.repeatLeft(s, now) > 0) {
+    if (s.rep.day !== K.day(now)) s.rep = { day: K.day(now), n: 0 };
+    s.rep.n++; got.shiori = K.SHIORI_REPEAT; s.wins = (s.wins || 0) + 1;
+  }
   s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
   return got;
 };
@@ -475,6 +504,10 @@ K.sanitize = (raw, now) => {
   s.trial = Object.fromEntries(D.CHARMS.map(c => [c.id, Math.min(K.TIERS.length, Math.floor(K.num(raw.trial && raw.trial[c.id])))]).filter(x => x[1] > 0));
   const worn = new Set();
   s.wear = Object.fromEntries(Object.entries(raw.wear || {}).filter(([id, c]) => s.chars[id] && s.charms[c] && !worn.has(c) && worn.add(c)));
+  const mat = raw.mat || { n: K.MAT_MAX, t: now };
+  s.mat = { n: Math.min(K.MAT_MAX, Math.floor(K.num(mat.n))), t: mat.t > 0 && mat.t <= now ? mat.t : now };
+  const rep = raw.rep || {};
+  s.rep = { day: String(rep.day || ''), n: Math.min(K.REPEAT_DAILY, Math.floor(K.num(rep.n))) };
   s.fresh = Object.fromEntries(Object.keys(s.fresh || {}).filter(id => s.chars[id]).map(id => [id, 1]));
   s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));
