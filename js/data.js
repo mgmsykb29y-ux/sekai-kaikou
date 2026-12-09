@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.32.0';
+D.VERSION = '0.33.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -177,6 +177,8 @@ const C = [
 ['berna','ベルナ',3,'kin','kami','sup','rally',['鐘抱く聖歌隊の子', '鐘紐引く見習い', '日曜の大鐘守'],['りーん', '鐘の祝福', '大鐘の讃歌'],'human'],
 ['daiku','ダイク',3,'beni','hito','atk','burst',['釘箱の見習い', '工具ベルトの大工', '木組みの大匠'],['とんかち', '釘の連打', '大足場の一撃'],'human'],
 ['enikki','エニッキ',2,'sou','jutsu','sup','rally',['クレヨンの子', '絵を描く少年', '絵の具渦の大画家'],['ぬりぬり', '絵の実体化', '大画の祝福'],'human'],
+['ami','アミ',2,'sui','jutsu','sup','rally',['蝶追う網の子','標本箱の採集少女','蝶舞う大標本家'],['そーっ','蝶の網','光蝶の標本'],'human'],
+['yakitate','ヤキタテ',2,'sui','mamono','heal','heal',['丸パンの子','バゲットのパン騎士','焼きたての大丸パン'],['ほかほか','バゲットの一閃','焼きたての恵み'],'jelly'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
@@ -238,6 +240,8 @@ D.STYLE = {
   berna: ['bell', 'bell', 'bell', 'light'],
   daiku: ['smash', 'smash', 'smash', 'smash'],
   enikki: ['ribbon', 'orb', 'petal'],
+  ami: ['petal', 'feather', 'feather'],
+  yakitate: ['potion', 'spear', 'petal'],
 };
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -815,7 +819,7 @@ D.QUESTS = [
   { id: 'aw', name: '仲間を目覚めさせる', unit: '回', steps: [1, 5, 15, 30], every: 20, shiori: 250, at: 20 },
   { id: 'shopl', name: '余白堂を改装する', unit: '段', steps: [3, 8, 15, 30], every: 15, shiori: 200, at: 5 },
   { id: 'charm', name: 'しおり飾りを集める', unit: '種', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10 },
-  { id: 'trial', name: '特別な頁を読む', unit: '頁', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10 },
+  { id: 'trial', name: '特別な頁を読む', unit: '頁', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10, chr: [[2, 'ami']] },
   { id: 'boss', name: '裏ボスを倒す', unit: '体', steps: [1, 3, 6, 9], every: 1, shiori: 400, max: 9, at: 30, chr: [[2, 'tojime']] },
   { id: 'secret', name: '秘密の絆を見つける', unit: '', steps: [1, 3, 6, 10], every: 5, shiori: 250, at: 20 },
   { id: 'hard', name: 'HARDで読み進める（ステージ）', unit: '', steps: [10, 30, 60, 100, 150], every: 10, shiori: 400, max: 150, at: 30 },
@@ -972,7 +976,7 @@ D.SHU = {
   nefe: ['王墓に咲く包帯の女王', '包帯の柱・永遠の戒め', '「ぐるぐる……ほどけない。大丈夫」', '包帯は翼になり、柱になった。静かに目を閉じて立つだけで、墓所の迷い子は道を思い出す。'],
 };
 D.IMAGES = D.IMAGES.concat(['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
-D.IMAGES = D.IMAGES.concat(['mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fudehime', 'tojime', 'berna', 'daiku'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fusen', 'pota', 'enikki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
+D.IMAGES = D.IMAGES.concat(['mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fudehime', 'tojime', 'berna', 'daiku'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fusen', 'pota', 'enikki', 'ami', 'yakitate'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['uta', 'ryuji', 'minato', 'kasumi', 'poro', 'peta', 'mochi', 'warashi', 'dial', 'yado'].flatMap(id => [id + '_0', id + '_1', id + '_2']), ['uta_2b', 'ryuji_2b']);
 D.IMAGES = D.IMAGES.concat(['mob1_6', 'mob1_7', 'mob2_6', 'mob2_7', 'mob3_6', 'mob3_7', 'mob4_6', 'mob4_7', 'mob5_6', 'mob5_7', 'mob6_6', 'mob6_7', 'mob7_6', 'mob7_7', 'mob8_6', 'mob8_7', 'mob9_6', 'mob9_7', 'mob10_6', 'mob10_7', 'mob11_6', 'mob11_7', 'mob12_6', 'mob12_7', 'mob13_6', 'mob13_7', 'mob14_6', 'mob14_7', 'mob15_6', 'mob15_7']);
 D.IMAGES = D.IMAGES.concat(Object.keys(D.SHU).map(id => id + '_3'));
@@ -1062,6 +1066,7 @@ D.EVO_NAMES = {
   burako: ['ブラ蔓揺', 'ソラ大揺'],
   mushirin: ['ムシ蜜守', 'オウゴン林檎樹'],
   saboro: ['サボ花盾', 'ダイリン守'],
+  yakitate: ['ヤキ騎士', 'ホカホカ大パン'],
   pota: ['ポタ瓶癒', 'イズミの主'],
 };
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
@@ -1069,8 +1074,8 @@ D.EVO_NAMES = {
 D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
 D.DAYS = ['日', '月', '火', '水', '木', '金', '土'];
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
-D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota'];
-D.SUN_ONLY = ['berna', 'daiku', 'enikki'];
+D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
+D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
 // 魔物の分岐Bの名前
 D.EVO_B = {mikazuki: '嗤う三日月', sazanami: '透き骨の大魚', mizore: '氷中の長蛇', nuiba: '縫い刃の蟷螂', mokuma: '外れ木馬', tsuriba: '逆さの起重機', yurari: '手招く湯船', sasora: '石甲の大蠍', hibiki: '割れ画面の大蜘蛛', burako: '歩く大ブランコ', mushirin: '虫食いの大林檎', saboro: '目玉の大仙人掌', kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王', ryuji: '栞守リュウジ'};
