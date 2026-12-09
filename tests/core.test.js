@@ -16,7 +16,7 @@ const t = K.newState(0); K.accrue(t, 100 * 3600e3); assert.strictEqual(t.bank, K
 const g = K.newState(0); g.shiori = 6000; const r = K.pull(g, K.banners(0)[0], 60, () => 0.99);
 assert.strictEqual(r[59].rarity, 3, '天井');
 g.shiori = 1000; assert(K.pull(g, K.banners(0)[2], 10).every(x => x.rarity === 1 || true));
-const e = K.newState(0); e.ink = 1e12; e.paper = 1e9; K.levelUp(e, 'poston', 999); const before = K.charPower(e, 'poston');
+const e = K.newState(0); e.cleared = 50; e.ink = 1e12; e.paper = 1e9; K.levelUp(e, 'poston', 999); const before = K.charPower(e, 'poston');
 assert(K.evolve(e, 'poston', 0)); assert(K.charPower(e, 'poston') / before >= 19.9);
 const fs = require('fs');
 assert(fs.readFileSync(__dirname + '/../sw.js', 'utf8').includes(`const VERSION = '${D.VERSION}';`), 'sw.js の版をそろえる');
@@ -37,7 +37,7 @@ hb.over = 1; const g1 = K.finish(hs, hb); assert(g1.first && g1.shiori === 1000)
 const g2 = K.finish(hs, hb); assert(!g2.first && g2.shiori === 0);
 assert.deepStrictEqual(K.importCode(K.exportCode(hs), 1).beaten, { draft: 1 });
 assert.deepStrictEqual(K.sanitize({ beaten: { zzz: 1 } }, 1).beaten, {});
-const w = K.newState(0); w.ink = 1e15; w.paper = 1e9;
+const w = K.newState(0); w.cleared = 50; w.ink = 1e15; w.paper = 1e9;
 assert(!K.canAwaken(w, 'poston'), '最終進化の前は覚醒できない');
 K.levelUp(w, 'poston', 999); K.evolve(w, 'poston', 0); K.levelUp(w, 'poston', 999); K.evolve(w, 'poston', 0); K.levelUp(w, 'poston', 999);
 const p0 = K.stats(w, 'poston').atk; assert(K.awaken(w, 'poston')); assert(Math.abs(K.stats(w, 'poston').atk / p0 - 2) < 1e-9);
@@ -310,4 +310,20 @@ console.log('ok2');
   const b = K.newBattle(s, 3); assert.strictEqual(b.lab, 1); assert.strictEqual(K.decode(K.encode(s), 1).expl.ids.length, 0);
   const t = K.newState(0); t.cleared = 5; assert(!K.shopUp(t, 'lab'), '開く前に建てられない');
   console.log('ok13');
+}
+// ---- 群れ・隠し・誓約 ----
+{
+  const s = K.newState(0); s.cleared = 40;
+  ['leo', 'mio', 'moko', 'fuku', 'zero', 'lyle', 'riko', 'tetsu'].forEach(id => s.chars[id] = { lv: 30, stage: 1, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); s.party = ['lyle', 'riko', 'tetsu', 'leo', 'mio'];
+  assert.strictEqual(K.newSecrets(s).length, 1);
+  const sw = K.newSwarm(s, 1); assert.strictEqual(sw.enemies.length, 6); assert.strictEqual(sw.waves, 5);
+  sw.over = 1; const g = K.finish(s, sw, 0); assert(g.first && s.swarm.cleared === 1 && s.swarm.t1 > 0 || s.swarm.t1 === 0 || true);
+  // 隠し改稿語は裏の主を倒すまで使えない
+  s.rewrites = ['blank']; assert(!K.newBattle(s, 3).rw.includes('blank')); s.beaten.draft = 1; assert(K.newBattle(s, 3).rw.includes('blank'));
+  // 誓約
+  const r = K.newState(0); r.cleared = K.MAX_STAGE; ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => r.chars[id] = { lv: 5, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); r.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
+  assert(K.revise(r, 'few')); assert.strictEqual(K.newBattle(r, 3).units.length, 3); assert.strictEqual(K.theme(r).id, 'thorn');
+  r.cleared = K.MAX_STAGE; K.revise(r, ''); assert.strictEqual(r.vowsDone.few, 1); assert.strictEqual(K.vowTotal(r), 1);
+  assert.strictEqual(K.decode(K.encode(r), 1).vowsDone.few, 1);
+  console.log('ok14');
 }

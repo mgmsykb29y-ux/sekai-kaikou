@@ -66,6 +66,8 @@ const TIPS = [
   { id: 'trait', sel: '[data-g=trait]', when: () => true, text: '仲間には一人ずつ<b>特性</b>があります。「覆われる」「怒る」などの敵には、対策の特性を持つ仲間（★1・★2にも多い）が活躍します。' },
   { id: 'hero', sel: '#hero:not([disabled])', when: () => true, text: '主人公の力<b>「書き換え」</b>が使えます。押すと敵が4秒止まり、味方が回復して必殺がたまります。ここぞの場面で使いましょう。' },
   { id: 'expl', sel: '[data-g=expl]', when: () => true, text: '<b>探索所</b>：編成にいない仲間を送り出すと、4時間後にインク・紙・しおり飾りを持ち帰ります。' },
+  { id: 'swarm', sel: '#swarm:not([disabled])', when: () => true, text: '<b>群れの頁</b>：小さな敵が30体、波で押し寄せます。必殺でまとめて倒す爽快な戦いです。最短記録も残ります。' },
+  { id: 'diff', sel: '[data-g=diff] [data-diff="1"]:not([disabled])', when: () => true, text: '読み終えたステージは、<b>HARD</b>で再挑戦できます。敵がずっと強くなる代わりに、ごほうびが増えます。さらに<b>VERY HARD</b>も。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;

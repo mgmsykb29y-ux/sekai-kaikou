@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.27.0';
+D.VERSION = '0.28.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -190,6 +190,17 @@ D.BRANCH = {
   lyle: ['蜃気楼の盗賊王','蜃気楼斬り'], riko: ['影追いの捜査官','逆光の眼差し'],
   kanade: ['沈黙の指揮者','静寂の一拍'], hajime: ['麒麟の若王','麒麟薙ぎ'],
 };
+// 版ごとの趣向：改訂版の敵に、版の数に応じた性質が加わる
+// 難易度：敵の強さと、ごほうび（インク・紙）の倍率。HARDは読み終えたステージ、VERY HARDはHARDで読み終えたステージに挑める
+D.DIFFS = [{ id: 'normal', name: 'NORMAL', mult: 1, reward: 1 }, { id: 'hard', name: 'HARD', mult: 6, reward: 2, first: 60, firstBoss: 200 }, { id: 'vhard', name: 'VERY HARD', mult: 40, reward: 4, first: 150, firstBoss: 500 }];
+D.THEMES = [{ id: 'thorn', name: '棘の版', trait: 'thorn' }, { id: 'regen', name: '再生の版', trait: 'regen' }, { id: 'fast', name: '疾風の版', trait: 'fast' }, { id: 'sharp', name: '刃の版', trait: 'sharp' }, { id: 'pack', name: '群れの版', trait: 'pack' }];
+// 誓約：改訂版を始めるときに選べる縛り。重いほど朱墨が増える
+D.VOWS = [
+  { id: 'few', name: '三冊の誓い', text: '出撃は編成の左から3体だけ', sumi: 0.5 },
+  { id: 'norw', name: '無改稿の誓い', text: '改稿が使えない', sumi: 0.4 },
+  { id: 'noheal', name: '無傷の誓い', text: '回復がまったく効かない', sumi: 0.3 },
+  { id: 'brittle', name: '薄氷の誓い', text: '味方の体力が6割になる', sumi: 0.3 },
+];
 D.BONDS = [
   { name: '勇者と魔王', need: ['leo', 'noir'], atk: 0.3, hp: 0 },
   { name: '雨とひつじ雲', need: ['mio', 'moko'], atk: 0, hp: 0.3 },
@@ -209,6 +220,12 @@ D.BONDS = [
   { name: '朝を告げる', need: ['jiri', 'ringon'], atk: 0.3, hp: 0 },
   { name: 'お茶の時間', need: ['tipo', 'namakichi'], atk: 0, hp: 0.3 },
   { name: '森の散歩道', need: ['kinosuke', 'ganta'], atk: 0.15, hp: 0.25 },
+  // ひみつの組み合わせ：初めて組むまで、名前も効果も伏せられている
+  { name: 'ひみつの冒険団', need: ['lyle', 'riko', 'tetsu'], atk: 0.4, hp: 0.2, secret: '砂と探偵と汽車' },
+  { name: '氷と炎', need: ['hyoga', 'homura'], atk: 0.35, hp: 0.1, secret: '凍てつく少年と火消し' },
+  { name: '大舞台', need: ['piera', 'rose', 'kanade'], atk: 0.3, hp: 0.3, secret: '道化と舞姫と指揮者' },
+  { name: '海の約束', need: ['nagi', 'penta'], atk: 0.3, hp: 0.2, secret: '釣り少年と波乗りペンギン' },
+  { name: '名無しの王', need: ['kotoha', 'noir'], atk: 0.35, hp: 0.15, secret: '名を呼ぶ少女と夜の王' },
 ];
 // 改稿：敵の性質を書き換える。unlock は必要なクリア数
 // regen 以降は第2部（51ステージ〜）で登場する
@@ -221,6 +238,10 @@ D.REWRITES = [
   { id: 'regen', from: '治る', to: '治らない', unlock: 54, desc: '敵が回復しなくなる' },
   { id: 'pack', from: '群れる', to: 'はぐれる', unlock: 64, desc: '敵が仲間の数で強くならない' },
   { id: 'thorn', from: '痛い', to: '痛くない', unlock: 74, desc: '攻撃しても反撃を受けない' },
+  // 隠し改稿語：裏の頁の主を初めて倒すと使えるようになる（性質に関係なく効く）
+  { id: 'hush', from: '轟く', to: '静まる', unlock: 0, secret: 'giant', desc: '特別な敵の大技の威力が半分になる' },
+  { id: 'blank', from: '埋まる', to: '白紙', unlock: 0, secret: 'draft', desc: '敵の体力が15%減る' },
+  { id: 'rush', from: '遅れる', to: '間に合う', unlock: 0, secret: 'dragon', desc: '味方の必殺が3割たまった状態で始まる' },
   // ここから下は改訂版だけ
   { id: 'veil', from: '覆われる', to: 'むき出し', unlock: 0, rev: true, desc: '敵の覆いがはがれ、通常攻撃が通る' },
   { id: 'rage', from: '怒る', to: 'なだめる', unlock: 0, rev: true, desc: '敵が追いつめられても怒らない' },
