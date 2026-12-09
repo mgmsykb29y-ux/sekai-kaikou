@@ -327,3 +327,9 @@ console.log('ok2');
   assert.strictEqual(K.decode(K.encode(r), 1).vowsDone.few, 1);
   console.log('ok14');
 }
+
+// 誤植の版：第2版からだけ現れ、敵の姿の仲間が出やすい
+{ const a = K.newState(0); assert(!K.banners(0, a).some(b => b.typo)); a.rev = 1; const tb = K.banners(0, a).find(b => b.typo); assert(tb);
+  a.shiori = 1e6; let hit = 0, all = 0; for (let i = 0; i < 40; i++) K.pull(a, tb, 10).forEach(x => { all++; if (D.TYPO.includes(x.id)) hit++; });
+  assert(hit / all > 0.3, '誤植の版で敵の姿の仲間が出やすい ' + hit / all); assert(D.TYPO.every(id => D.charById(id))); }
+console.log('ok15');

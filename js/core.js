@@ -222,10 +222,12 @@ K.autoFor = (s, info) => {
 K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 0);
 // ---- 召喚 ----
 K.PULL_COST = 100; K.PITY = 60;
-K.banners = now => {
+// 改訂版（第2版〜）だけ、敵の姿を持つ仲間（D.TYPO）が出やすい「誤植の版」の召喚が加わる
+K.banners = (now, s) => {
   const stars = D.CHARS.filter(c => c.rarity === 3);
   const pick = stars[Math.floor(now / 6048e5) % stars.length];
   return [{ id: 'normal', name: '通常召喚' }, { id: 'pickup', name: '今週の注目：' + pick.name, pick: pick.id }]
+    .concat(s && s.rev > 0 ? [{ id: 'typo', name: '誤植の版', typo: true }] : [])
     .concat(Object.keys(D.ATTRS).map(a => ({ id: a, name: D.ATTRS[a].name + 'の召喚', attr: a })));
 };
 K.pull = (s, banner, n, rnd = Math.random) => {
@@ -239,6 +241,7 @@ K.pull = (s, banner, n, rnd = Math.random) => {
     if (n >= 10 && i === n - 1 && r === 1 && out.every(o => o.rarity === 1)) r = 2;
     let pool = D.CHARS.filter(c => c.rarity === r && (!banner.attr || c.attr === banner.attr));
     if (!pool.length) pool = D.CHARS.filter(c => c.rarity === r);
+    if (banner.typo && rnd() < 0.5) { const t = pool.filter(c => D.TYPO.includes(c.id)); if (t.length) pool = t; }
     let c = pool[Math.floor(rnd() * pool.length)];
     if (r === 3) { s.pity = 0; if (banner.pick && rnd() < 0.5) c = D.charById(banner.pick); }
     const isNew = !s.chars[c.id]; let bonus = 0;

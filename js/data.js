@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.30.0';
+D.VERSION = '0.30.1';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -980,6 +980,8 @@ D.EVO_NAMES = {
   mochi: ['モチ守手', 'カガミモチ将'],
   yado: ['ヤド殻守', 'ヤド図書殻'],
 };
+// 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
+D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'];
 // 魔物の分岐Bの名前
 D.EVO_B = {kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王', ryuji: '栞守リュウジ'};
 // ---- 仲間の特性 ----

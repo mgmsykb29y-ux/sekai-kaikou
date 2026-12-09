@@ -993,14 +993,14 @@ function evolveShow(id, br) {
 
 // ---- 召喚 ----
 function summon() {
-  const list = K.banners(Date.now()); const b = list[banner] || list[0];
-  const figs = b.pick ? [b.pick] : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
-  const color = b.pick ? attrColor(b.pick) : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
+  const list = K.banners(Date.now(), S); const b = list[banner] || list[0];
+  const figs = b.pick ? [b.pick] : b.typo ? ['hiruru', 'hoshihami', 'kemutori', 'makuran'] : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
+  const color = b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
   $('#view').innerHTML = `<div class="summon">${A.scene('summon')}<div class="pad">
     <div class="banners">${list.map((x, i) => `<button class="btn small ${i === banner ? 'on' : ''}" data-b="${i}">${x.name}</button>`).join('')}</div>
     <div class="hero-banner" style="--a:${color}"><div class="label stroke">${b.name}</div>
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 2, 0)}</div>`).join('')}</div>
-      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(D.RARITY[r].rate * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最終進化の姿）</div></div>
+      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(D.RARITY[r].rate * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? 'ヒルルなど、敵の姿を持つ10体が半分の確率で出る' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最終進化の姿）</div></div>
     <div class="center">あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div>
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
     <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
