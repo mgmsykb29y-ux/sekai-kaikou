@@ -30,7 +30,7 @@ function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
 K.EVO_MULT = [1, 20, 600];
 K.LV_CAP = [30, 80, 150];
 // 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10。6段階目からは第1部（50ステージ）を読み終えると解放
-K.AW_MAX = 10; K.AW_PART = 5; K.awMax = s => s.cleared >= 50 ? K.AW_MAX : K.AW_PART; K.AW_MULT = 2; K.AW_LV = 10;
+K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => s.cleared >= 100 ? K.AW_MAX : s.cleared >= 50 ? 10 : K.AW_PART; K.AW_MULT = 2; K.AW_LV = 10;
 K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0);
 K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => s.cleared >= h.at ? i : r, 0);
 K.stats = (s, id) => {

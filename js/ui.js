@@ -615,6 +615,7 @@ function result() {
     if (b.n === D.SHOP_OPEN) news.push({ kind: 'unlock', kicker: '新しい場所', title: '古書店「余白堂」', sub: '町の右上「拠点」から入れます', bg: 'yohaku' });
     D.REWRITES.filter(r => r.unlock === b.n && r.unlock > 0).forEach(r => news.push({ kind: 'unlock', kicker: '新しい改稿', title: `${r.from} → ${r.to}`, sub: r.desc }));
     if (b.n === 50) news.push({ kind: 'unlock', kicker: '解放', title: '覚醒の先へ', sub: '覚醒が10段階目まで進められます' });
+    if (b.n === 100) news.push({ kind: 'unlock', kicker: '解放', title: '覚醒の果てへ', sub: '覚醒が20段階目まで進められます' });
   }
   news.push(...hiddenNews());
   const next = () => { closeOverlay(); stageSel = null; enterStage(b.n + 1); };
@@ -689,7 +690,7 @@ function detail(id) {
     <div class="card" data-g="evo"><h2>進化</h2>${o.stage < 2 ? `<div>必要：Lv${cap}と${PAPER(K.evoCost(S, id))}</div><div class="sub">能力が${o.stage ? 30 : 20}倍になり、姿が変わる</div>
       <button class="btn red giant wide" id="evo" style="margin-top:8px" ${K.canEvolve(S, id) ? '' : 'disabled'}>進化する</button>` : '最終進化です'}</div>
     ${o.stage === 2 ? `<div class="card"><h2>覚醒 ${o.aw}/${K.awMax(S)}</h2>${o.aw < K.awMax(S) ? `<div>必要：Lv${cap}と${PAPER(K.awCost(S, id))}</div><div class="sub">能力が${K.AW_MULT}倍、レベル上限が+${K.AW_LV}</div>
-      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : (o.aw < K.AW_MAX ? '第1部を読み終えると、さらに覚醒できます' : '最大まで覚醒しました')}</div>` : ''}</div>`;
+      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : (o.aw < K.AW_MAX ? (S.cleared >= 50 ? '第2部' : '第1部') + 'を読み終えると、さらに覚醒できます' : '最大まで覚醒しました')}</div>` : ''}</div>`;
   $('#back').onclick = () => { sel = null; render(); };
   $('#prof').onclick = () => profile(id);
   $('#charm').onclick = () => pickCharm(id);
@@ -783,7 +784,7 @@ function more() {
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
     <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}</div>
-    <div class="card"><h2>これから追加</h2><div class="sub">11章より先、転生「改訂版」</div></div>
+    <div class="card"><h2>これから追加</h2><div class="sub">15章と結末、転生「改訂版」</div></div>
     <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>

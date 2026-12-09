@@ -54,7 +54,7 @@ const rb = mk('regen', false); rb.enemies[0].hp = rb.enemies[0].max / 2; rb.unit
 const th = mk('thorn', false); th.units.forEach(u => { u.cd = 0; }); K.step(th, 0.01); assert(th.units.some(u => u.hp < u.max) , '反撃'); assert(th.units.every(u => u.hp > 0));
 D.HIDDEN[0].traits = keep;
 // 第2部
-assert.strictEqual(K.MAX_STAGE, 100);
+assert.strictEqual(K.MAX_STAGE, 140);
 // 人物帳は全員分
 const GR = require('../js/lore2.js'); D.CHARS.forEach(c => assert(GR.G[c.id] && GR.G[c.id].length === 4 && GR.G[c.id].every(Boolean), c.id + ' の進化後の人物帳'));
 Object.keys(D.BRANCH).forEach(id => assert(GR.B[id] && GR.B[id].length === 2, id + ' の分岐の人物帳'));
@@ -63,7 +63,7 @@ D.CHARS.filter(c => c.rarity === 3).forEach(c => assert(D.BRANCH[c.id] && D.IMAG
 D.CHARS.forEach(c => [0, 1, 2].forEach(i => assert(D.IMAGES.includes(c.id + '_' + i), c.id + i)));
 D.CHAPTERS.forEach(c => assert(D.BGS.includes(c.id), c.id + ' の背景'));
 D.BONDS.forEach(b => b.need.forEach(i => assert(D.charById(i), b.name)));
-for (let n = 2; n <= 100; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
+for (let n = 2; n <= 140; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
 const aw = K.newState(0); aw.chars.poston = { lv: 200, stage: 2, br: 0, lb: 0, ult: 1, aw: 5 }; aw.paper = 1e9; aw.chars.poston.lv = K.cap(aw.chars.poston);
 assert(!K.canAwaken(aw, 'poston'), '6段階目は第1部の後'); aw.cleared = 50; assert(K.canAwaken(aw, 'poston'));
 // 物語
@@ -174,4 +174,10 @@ console.log('ok2');
   const old = K.sanitize({ cleared: 20 }, t0);
   assert.strictEqual(old.mat.n, 5); assert.strictEqual(old.rep.n, 0);
   console.log('ok3');
+}
+
+{
+  const s = K.newState(0); const at = n => { s.cleared = n; return K.awMax(s); };
+  assert.deepStrictEqual([0, 50, 99, 100].map(at), [5, 10, 10, 20]);
+  console.log('ok4');
 }

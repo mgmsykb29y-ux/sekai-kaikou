@@ -56,5 +56,14 @@ python3 -I tools/slice.py stock/ch9_13/33_mob9.webp 3 2 mob9_0 mob9_1 mob9_2 mob
 python3 -I tools/slice.py stock/ch9_13/26_boss10_boss11.webp 2 1 boss10_0 - --auto
 python3 -I tools/slice.py stock/ch9_13/34_mob10.webp 3 2 mob10_0 mob10_1 mob10_2 mob10_3 mob10_4 mob10_5 --auto
 python3 -I tools/feather.py img/c/boss10_0.webp 0.14
+# 11〜14章の敵とボス（26の右、27、28、35・37は描き直し、36、38）。背景は届くまで手持ちの絵の色違い
+python3 -I tools/slice.py stock/ch9_13/26_boss10_boss11.webp 2 1 - boss11_0 --auto
+python3 -I tools/slice.py stock/ch9_13/27_boss12_boss13.webp 2 1 boss12_0 boss13_0 --auto
+python3 -I tools/slice.py stock/ch11_14/28_boss14.webp 1 1 boss14_0 --auto
+python3 -I tools/slice.py stock/ch11_14/r_35_mob11.webp 3 2 mob11_0 mob11_1 mob11_2 mob11_3 mob11_4 mob11_5 --auto
+python3 -I tools/slice.py stock/ch9_13/36_mob12.webp 3 2 mob12_0 mob12_1 mob12_2 mob12_3 mob12_4 mob12_5 --auto
+python3 -I tools/slice.py stock/ch11_14/r_37_mob13.webp 3 2 mob13_0 mob13_1 mob13_2 mob13_3 mob13_4 mob13_5 --auto
+python3 -I tools/slice.py stock/ch11_14/38_mob14.webp 3 2 mob14_0 mob14_1 mob14_2 mob14_3 mob14_4 mob14_5 --auto
+for i in 11 12 13 14; do python3 -I tools/feather.py img/c/boss${i}_0.webp 0.14; done
 # 裏ボス第2部
 python3 -I tools/slice.py stock/ch11_14/30_hidden_part2.webp 3 1 hid2_0 hid2_1 hid2_2 --auto --gap=848,36 --gap=819,47 --gap=779,62 --gap=837,70 --gap=847,72 --gap=842,107 --gap=814,125 --gap=745,107 --gap=751,157 --gap=735,124 --gap=703,184 --gap=828,145 --gap=761,163 --gap=860,183 --gap=851,195 --gap=555,218 --gap=744,225 --gap=701,229 --gap=648,235 --gap=875,237 --gap=838,238 --gap=673,260 --gap=962,251 --gap=718,274 --gap=842,264 --gap=823,280 --gap=800,290 --gap=771,299 --gap=794,294 --gap=758,305 --gap=805,291 --gap=742,311 --gap=915,317 --gap=834,317 --gap=756,334 --gap=919,334 --gap=528,329 --gap=839,332 --gap=845,351 --gap=830,347 --gap=821,353 --gap=911,354 --gap=799,382 --gap=893,361 --gap=883,381 --gap=905,370 --gap=841,377 --gap=829,386 --gap=808,390 --gap=819,390 --gap=906,386 --gap=952,386 --gap=967,416 --gap=823,423 --gap=885,437 --gap=899,448 --gap=947,457 --gap=941,468 --gap=927,474 --gap=906,475 --gap=958,467 --gap=892,486 --gap=971,509 --gap=881,507
