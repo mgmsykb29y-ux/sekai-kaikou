@@ -619,3 +619,12 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .btn.towerbtn:not(:disabled){background:linear-gradient(#3b2a6e,#150f33);color:#ffe9a0;border-color:#ffd34d;box-shadow:0 0 14px #8b5bd1aa,0 3px 0 #241a08}
 .towerstage{border-color:#ffd34d;box-shadow:0 0 18px #8b5bd1}
 .towercond{box-shadow:0 0 14px #8b5bd1aa}
+
+/* 操作の整理 */
+.aff{position:absolute;right:2px;bottom:16px;font-size:12px;font-weight:900;text-shadow:0 0 3px #000,0 0 3px #000;z-index:3}
+.aff.up{color:#ffe14d}.aff.down{color:#8ab4ff}
+.advice{margin-top:6px;color:#ffe9a0}
+.btn.sidebtn{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#2d4a7a,#14233f);color:#fff;border-color:#8fb4ff}
+.btn.sidebtn small{opacity:.85;font-weight:400}
+#claim.questdot::after{content:'★';position:absolute;top:-6px;right:-4px;color:#ffe14d;font-size:14px}
+#claim{position:relative}

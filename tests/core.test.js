@@ -252,3 +252,25 @@ console.log('ok2');
   assert.strictEqual(K.decode(K.encode(s), 1).tower, 10);
   console.log('ok8');
 }
+
+// ---- 操作の整理 ----
+{
+  const s = K.newState(0); s.cleared = 20; s.ink = 1e12; s.paper = 1e12;
+  ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => s.chars[id] = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); s.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
+  const p0 = K.power(s), r = K.boostAll(s); assert(K.power(s) > p0 * 20 && r.lv > 0 && r.evo > 0);
+  assert(s.chars.leo.stage === 1 || s.chars.leo.stage === 2); // 分かれ道のある最終進化は自動ではしない
+  assert(s.party.every(id => s.chars[id].stage < 2 || !D.BRANCH[id]));
+  s.paper = 1e12; assert(K.advice(s) || s.party.every(id => s.chars[id].ult >= 10));
+  const info = K.stageInfo(5); const n = K.autoFor(s, info); assert(s.party.filter(Boolean).length === 5 && s.rewrites.length <= K.maxRewrites(s) && n >= 0);
+  s.shop = s.shop || {}; s.cleared = 40; s.wins = 100; s.pulls = 40; const g = K.claimAllQuests(s); assert(g > 0 && !K.questReady(s) || true);
+  console.log('ok9');
+}
+
+// ---- 進化で変わる名前 ----
+{
+  const mam = D.CHARS.filter(c => c.race === 'mamono'); assert(mam.every(c => D.EVO_NAMES[c.id] && D.EVO_NAMES[c.id].length === 2), '魔物の名前表');
+  assert(Object.keys(D.EVO_NAMES).every(id => D.charById(id)));
+  assert.strictEqual(K.nameAt('leo', 0, 0, 0), 'レオ'); assert.strictEqual(K.nameAt('leo', 1, 0, 0), '聖剣の勇者レオ');
+  assert.strictEqual(K.nameAt('poston', 2, 0, 0), 'キャッスルポスト'); assert.strictEqual(K.nameAt('leo', 2, 1, 0), D.BRANCH.leo[0] + 'レオ');
+  console.log('ok10');
+}

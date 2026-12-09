@@ -107,6 +107,14 @@ K.partyMods = s => {
 };
 K.charPower = (s, id) => { const t = K.stats(s, id); return t.atk * 6 + t.hp; };
 K.power = s => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce((a, id) => { const t = K.stats(s, id); return a + t.atk * m.atk * 6 + t.hp * m.hp; }, 0); };
+// 姿ごとの名前：魔物は名前そのものが変わり、ほかは「異名＋名前」になる
+K.nameAt = (id, stage, br, shu) => {
+  const c = D.charById(id), m = D.EVO_NAMES[id];
+  if (m) return stage === 0 ? c.name : m[Math.min(stage, 2) - 1];
+  const epithet = shu ? D.SHU[id][0] : stage === 2 && br === 1 && D.BRANCH[id] ? D.BRANCH[id][0] : stage ? c.forms[stage] : '';
+  return epithet + c.name;
+};
+K.dispName = (s, id) => { const o = s.chars[id]; return K.nameAt(id, o.stage, o.br, o.shu); };
 K.formName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.shu ? D.SHU[id][0] : o.stage === 2 && o.br === 1 ? D.BRANCH[id][0] : c.forms[o.stage]; };
 K.ultName = (s, id) => { const c = D.charById(id), o = s.chars[id]; return o.shu ? D.SHU[id][1] : o.stage === 2 && o.br === 1 ? D.BRANCH[id][1] : c.ultNames[o.stage]; };
 
@@ -158,6 +166,48 @@ K.autoParty = (s, weight = () => 1) => {
   s.party = [0, 1, 2, 3, 4].map(i => all[i] || null);
 };
 
+// まとめて強化：編成の全員を、インクでレベル上限まで → 紙で進化・覚醒・必殺の順に、安いものから上げていく
+// 分かれ道のある進化（最終進化）は選ぶ楽しみを残して、自動では行わない
+K.boostAll = s => {
+  const r = { lv: 0, evo: 0, aw: 0, ult: 0 };
+  for (let guard = 0; guard < 400; guard++) {
+    r.lv += K.trainAll(s);
+    const opts = [];
+    s.party.filter(Boolean).forEach(id => {
+      const o = s.chars[id];
+      if (K.canEvolve(s, id) && !(o.stage === 1 && D.BRANCH[id])) opts.push({ id, k: 'evo', cost: K.evoCost(s, id) });
+      if (K.canAwaken(s, id)) opts.push({ id, k: 'aw', cost: K.awCost(s, id) });
+      if (o.ult < 10 && s.paper >= K.ultCost(o.ult)) opts.push({ id, k: 'ult', cost: K.ultCost(o.ult) });
+    });
+    if (!opts.length) break;
+    opts.sort((a, b) => a.cost - b.cost);
+    const x = opts[0];
+    if (x.k === 'evo') K.evolve(s, x.id, 0); else if (x.k === 'aw') K.awaken(s, x.id); else K.ultUp(s, x.id);
+    r[x.k]++;
+  }
+  return r;
+};
+// 紙のおすすめ：編成の中で、いま上げると戦力がいちばん伸びる割に安いもの
+K.advice = s => {
+  let best = null;
+  s.party.filter(Boolean).forEach(id => {
+    const o = s.chars[id], c = D.charById(id);
+    const push = (k, text, cost, gain) => { if (s.paper >= cost && (!best || gain / cost > best.rate)) best = { id, k, text: `${c.name}の${text}`, cost, rate: gain / cost }; };
+    if (K.canEvolve(s, id)) push('evo', '進化', K.evoCost(s, id), K.EVO_MULT[o.stage + 1] / K.EVO_MULT[o.stage]);
+    if (K.canAwaken(s, id)) push('aw', '覚醒', K.awCost(s, id), K.AW_MULT);
+    if (o.ult < 10) push('ult', '必殺強化', K.ultCost(o.ult), 1.12);
+  });
+  return best;
+};
+// 敵に合わせた編成と改稿を一度に決める
+K.autoFor = (s, info) => {
+  const foes = info.ch.enemies.concat(info.boss ? [info.ch.boss] : []);
+  K.autoParty(s, c => foes.reduce((a, e) => a + K.affinity(c, { attr: e[1], race: e[2] }), 0) / foes.length);
+  const can = D.REWRITES.filter(r => info.traits.includes(r.id) && r.unlock <= K.reach(s) && (s.rev || !r.rev)).map(r => r.id);
+  s.rewrites = can.slice(0, K.maxRewrites(s));
+  return can.length;
+};
+K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 0);
 // ---- 召喚 ----
 K.PULL_COST = 100; K.PITY = 60;
 K.banners = now => {
@@ -300,7 +350,7 @@ function make(s, n, rnd, info, scale) {
     if (!id) return;
     const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
     const w = K.worn(s, id), has = k => w && w.eff === k ? w.v : 0;
-    units.push({ side: 0, slot, id, name: c.name, attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
+    units.push({ side: 0, slot, id, name: K.nameAt(id, o.stage, o.br, o.shu), attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
       ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, shu: o.shu || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
       cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
       regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
