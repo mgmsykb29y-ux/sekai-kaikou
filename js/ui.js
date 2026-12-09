@@ -124,7 +124,7 @@ function home() {
   });
   plaza.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   const say = (html, cls) => { const v = $('#plaza'); pop(v, v.clientWidth / 2, v.clientHeight * .5, html, cls); };
-  $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
+  $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
   const aw = $('#autow'); if (aw) aw.onclick = () => { const n = K.autoWear(S); save(); render(); SFX.levelUp(); pop($('#view'), $('#view').clientWidth / 2, 200, `${n}体に飾りを付けた！`, 'crit'); };
   $('#train').onclick = () => { boostAll(); document.querySelectorAll('#map .actor').forEach(x => sparkle(x, FX.THEME.sui)); };
   $('#toBattle').onclick = () => go('battle');
@@ -141,6 +141,22 @@ function powerLine(rec) {
   return `<div class="power"><div>推奨戦力<b>${f(rec)}</b></div><div>あなた<b class="p-${d}">${f(mine)}</b></div><span class="tag p-${d}">${{ easy: '余裕', ok: '適正', hard: '危険' }[d]}</span></div>`;
 }
 
+// 探索所：控えを送り出して、時間がたったら受け取る
+let explPick = [];
+function explCard() {
+  const now = Date.now(), going = S.expl.ids.length, slots = K.explSlots(S);
+  if (going) {
+    const left = K.explLeft(S, now), ready = left <= 0;
+    return `<div class="card" data-g="expl"><h2>探索所</h2><div class="row">${S.expl.ids.map(id => card(id, S.chars[id].stage, S.chars[id].br, { tag: 'div', name: K.dispName(S, id) })).join('')}</div>
+      <div class="sub center">${ready ? '帰ってきました！' : `あと ${Math.floor(left / 3600)}時間${Math.floor(left / 60) % 60}分`}</div>
+      <button class="btn pri wide" id="exget" ${ready ? '' : 'disabled'}>持ち帰りを受け取る</button></div>`;
+  }
+  explPick = explPick.filter(id => S.chars[id] && !S.party.includes(id)).slice(0, slots);
+  const bench = Object.keys(S.chars).filter(id => !S.party.includes(id)).sort((a, b) => D.charById(b).rarity - D.charById(a).rarity || S.chars[b].lv - S.chars[a].lv);
+  return `<div class="card" data-g="expl"><h2>探索所　${explPick.length}/${slots}人</h2><div class="sub">控えの仲間を送ると、4時間後にインク・紙・しおり飾りを持ち帰ります</div>
+    <div class="grid exgrid">${bench.slice(0, 30).map(id => card(id, S.chars[id].stage, S.chars[id].br, { tag: 'button', attrs: `data-ex="${id}"`, cls: explPick.includes(id) ? 'sel' : '', name: K.dispName(S, id) })).join('') || '<div class="sub">控えの仲間がいません</div>'}</div>
+    <button class="btn blue wide" id="exgo" ${explPick.length ? '' : 'disabled'}>送り出す</button></div>`;
+}
 // まとめて強化（戦闘・仲間のどちらからも）
 function boostAll() {
   const before = K.power(S), r = K.boostAll(S); save(); render();
@@ -155,8 +171,10 @@ function shop() {
   $('#view').innerHTML = `<div class="pad">
     <div class="card center"><h2>古書店「余白堂」</h2><div class="sub">消されかけた物語が集まる店。紙で改装すると、仲間がずっと強くなる</div></div>
     <div class="card" data-g="shop"><h2>改装（上限Lv${cap}）</h2>${D.SHOP.map(x => { const lv = K.shopLv(S, x.id), cost = K.shopCost(lv);
-      return `<div class="shoprow" data-row="${x.id}"><div class="grow"><b>${x.name}</b> Lv${lv}<div class="sub">${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}</div></div>
+      if (!K.shopUnlocked(S, x)) return `<div class="shoprow"><div class="grow"><b>？？？</b><div class="sub">${x.open}ステージまで読むと開く</div></div></div>`;
+      return `<div class="shoprow" data-row="${x.id}"><div class="grow"><b>${x.name}</b> Lv${lv}<div class="sub">${x.text ? `${x.note}<br>${lv ? x.text(lv) : '未建設'}${lv < cap ? ` → ${x.text(lv + 1)}` : ''}` : `${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}`}</div></div>
         ${lv >= K.SHOP_MAX ? '<span class="sub">最大</span>' : `<button class="btn green small" data-up="${x.id}" ${open && lv < cap && S.paper >= cost ? '' : 'disabled'}>${lv >= cap ? '読み進めて解放' : PAPER(cost)}</button>`}</div>`; }).join('')}</div>
+    ${K.shopLv(S, 'expl') ? explCard() : ''}
     <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}</div>`}</div>
       ${q.end ? '' : `<button class="btn pri small" data-q="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`).join('')}</div>
     ${K.questReady(S) ? '<button class="btn pri wide" id="qall">頼まれごとをまとめて受け取る</button>' : ''}
@@ -173,6 +191,10 @@ function shop() {
     const id = b.dataset.q, got = K.claimQuest(S, id); if (!got) return; save(); render(); SFX.claim(); SFX.reveal(2);
     burst($(`[data-row="${id}"]`), FX.THEME.kin, `${SHIORI(got)}`);
   });
+  $('#view').querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { const id = b.dataset.ex, i = explPick.indexOf(id); if (i >= 0) explPick.splice(i, 1); else if (explPick.length < K.explSlots(S)) explPick.push(id); render(); });
+  const eg = $('#exgo'); if (eg) eg.onclick = () => { if (K.explStart(S, explPick, Date.now())) { explPick = []; save(); render(); SFX.march(); popTop(innerWidth / 2, innerHeight * .4, '探索に出発！', 'crit'); } };
+  const ex = $('#exget'); if (ex) ex.onclick = () => { const got = K.explClaim(S, Date.now()); if (!got) return; save(); render(); SFX.claim(); SFX.reveal(3); FX.confetti(60);
+    popTop(innerWidth / 2, innerHeight * .35, `${INK(got.ink)} ${PAPER(got.paper)} ${SHIORI(got.shiori)}${got.charm ? '　しおり飾り！' : ''}`, 'crit'); };
   const qa = $('#qall'); if (qa) qa.onclick = () => { const got = K.claimAllQuests(S); save(); render(); SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(got), 'crit'); };
   $('#back-home').onclick = () => go('home');
 }

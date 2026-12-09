@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.26.0';
+D.VERSION = '0.27.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -684,7 +684,12 @@ D.SHOP = [
   { id: 'tea', name: '茶の間', note: '全員の体力', per: 0.03 },
   { id: 'desk', name: '帳場', note: '巡回のインクと紙', per: 0.08 },
   { id: 'box', name: 'しおり箱', note: '巡回のしおり', per: 0.1 },
+  // ここから下は後半の施設。open は必要なクリア数
+  { id: 'dojo', name: '訓練場', note: '控えの仲間が、巡回のあいだに育つ', per: 0, open: 20, text: lv => `1時間ごとに控え全員がLv+${(lv * 0.6).toFixed(1)}` },
+  { id: 'lab', name: '研究室', note: '改稿の効果が強くなる', per: 0, open: 40, text: lv => `合う改稿の効きが +${lv * 6}%` },
+  { id: 'expl', name: '探索所', note: '控えの仲間を探索に送り出せる', per: 0, open: 30, text: lv => `${K_EXPL_SLOTS(lv)}人まで派遣` },
 ];
+const K_EXPL_SLOTS = lv => lv ? 1 + Math.floor(lv / 3) : 0;
 D.SHOP_OPEN = 5; // このステージを読み終えると開く
 // 頼まれごと。steps を過ぎたあとは every ごと
 D.QUESTS = [

@@ -633,3 +633,5 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .herobtn{background:linear-gradient(#fff4c2,#e8a91f)!important;color:#3a2200!important;box-shadow:0 0 12px #ffd34d}
 .herobtn:disabled{filter:grayscale(.8);box-shadow:none}
 .unit.frozen,.foe.frozen,.ally.frozen,[class*=frozen]{filter:drop-shadow(0 0 8px #9fd4ff) saturate(.4) brightness(1.3)}
+
+.exgrid{grid-template-columns:repeat(5,1fr)!important}.exgrid .cell.sel{outline:3px solid #ffe14d;box-shadow:0 0 12px #ffd34d}

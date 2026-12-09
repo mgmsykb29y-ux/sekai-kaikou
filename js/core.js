@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, rev: 0, sumi: 0, tower: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -280,19 +280,45 @@ K.accrue = (s, now) => {
   s.bank = Math.min(K.IDLE_CAP, s.bank + dt); s.last = now;
 };
 K.idleLoot = s => { const r = K.idleRate(s); return { ink: Math.floor(r.ink * s.bank), paper: Math.floor(r.paper * s.bank), shiori: Math.floor((s.bank + s.rem) / (3600 / K.SHIORI_HOUR) * K.shopBonus(s, 'box')) }; };
-K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.shiori += l.shiori; s.rem = (s.bank + s.rem) % (3600 / K.SHIORI_HOUR); s.bank = 0; return l; };
+K.claim = s => { const l = K.idleLoot(s); s.ink = K.num(s.ink + l.ink); s.paper = K.num(s.paper + l.paper); s.shiori += l.shiori; s.rem = (s.bank + s.rem) % (3600 / K.SHIORI_HOUR); l.dojo = K.dojo(s, s.bank); s.bank = 0; return l; };
 K.tap = s => { s.taps++; const v = Math.max(1, Math.floor(K.idleRate(s).ink * 1.5)); s.ink = K.num(s.ink + v); return v; };
 
+// 訓練場：控え（編成にいない仲間）が、巡回の時間ぶんだけ育つ
+K.dojo = (s, sec) => {
+  const lv = K.shopLv(s, 'dojo'); if (!lv) return 0;
+  s.dojoFrac = (s.dojoFrac || 0) + sec / 3600 * lv * 0.6; const n = Math.floor(s.dojoFrac); s.dojoFrac -= n; let total = 0;
+  if (!n) return 0;
+  Object.keys(s.chars).filter(id => !s.party.includes(id)).forEach(id => { const o = s.chars[id], to = Math.min(K.cap(o), o.lv + n); total += to - o.lv; o.lv = to; });
+  return total;
+};
+// 探索所：控えの仲間を送り出し、4時間後に素材としおり飾りを持ち帰る
+K.EXPL_SEC = 4 * 3600;
+K.explSlots = s => K.shopLv(s, 'expl') ? 1 + Math.floor(K.shopLv(s, 'expl') / 3) : 0;
+K.explStart = (s, ids, now) => {
+  const ok = ids.filter(id => s.chars[id] && !s.party.includes(id)).slice(0, K.explSlots(s));
+  if (!ok.length || s.expl.ids.length) return false; s.expl = { t: now, ids: ok }; return true;
+};
+K.explLeft = (s, now) => s.expl.ids.length ? Math.max(0, K.EXPL_SEC - (now - s.expl.t) / 1000) : 0;
+K.explReady = (s, now) => s.expl.ids.length > 0 && K.explLeft(s, now) <= 0;
+K.explClaim = (s, now, rnd = Math.random) => {
+  if (!K.explReady(s, now)) return null;
+  const r = K.idleRate(s), got = { ink: 0, paper: 0, shiori: 0, charm: null, n: s.expl.ids.length };
+  s.expl.ids.forEach(id => { const c = D.charById(id), k = 0.6 + c.rarity * 0.3 + K.shopLv(s, 'expl') * 0.05; got.ink += Math.floor(r.ink * K.EXPL_SEC * k); got.paper += Math.floor(r.paper * K.EXPL_SEC * k); got.shiori += 15 * c.rarity;
+    if (rnd() < 0.12 + 0.06 * c.rarity) { const open = D.CHARMS.filter(x => K.trialOpen(s, x)); if (open.length) { const x = open[Math.floor(rnd() * open.length)]; s.charms[x.id] = (s.charms[x.id] || 0) + 1; got.charm = x.id; } } });
+  s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori; s.expl = { t: 0, ids: [] };
+  return got;
+};
 // ---- 余白堂 ----
 K.SHOP_MAX = 10;
 K.shopOpen = s => K.reach(s) >= D.SHOP_OPEN;
 K.shopLv = (s, id) => (s.shop && s.shop[id]) || 0;
+K.shopUnlocked = (s, x) => K.shopOpen(s) && K.reach(s) >= (x.open || 0);
 K.shopBonus = (s, id) => 1 + D.SHOP.find(x => x.id === id).per * K.shopLv(s, id);
 K.shopCap = s => Math.min(K.SHOP_MAX, 1 + Math.floor(K.reach(s) / 7));
 K.shopCost = lv => Math.round(200 * Math.pow(1.9, lv));
 K.shopUp = (s, id) => {
   const lv = K.shopLv(s, id);
-  if (!K.shopOpen(s) || lv >= K.shopCap(s) || s.paper < K.shopCost(lv)) return false;
+  if (!K.shopUnlocked(s, D.SHOP.find(x => x.id === id)) || lv >= K.shopCap(s) || s.paper < K.shopCost(lv)) return false;
   s.paper -= K.shopCost(lv); s.shop[id] = lv + 1; return true;
 };
 const questHave = (s, id) => id === 'evos' ? Object.values(s.chars).reduce((a, o) => a + o.stage, 0) : id === 'cleared' ? K.reach(s) : s[id] || 0;
@@ -368,8 +394,8 @@ function make(s, n, rnd, info, scale) {
   if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
   if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
   if (T.has('holy')) all(u => { u.atk *= 1.1; });
-  const hr = K.heroRank(s), heroUse = hr >= 7 ? 2 : hr >= 6 ? 1 : 0;
-  const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
+  const lab = K.shopLv(s, 'lab'), hr = K.heroRank(s), heroUse = hr >= 7 ? 2 : hr >= 6 ? 1 : 0;
+  const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, lab, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
   spawn(b);
   return b;
 }
@@ -417,20 +443,20 @@ function spawn(b) {
   for (let i = 0; i < count; i++) {
     const e = isBoss ? info.ch.boss : info.ch.enemies[(n + i + b.wave) % info.ch.enemies.length];
     let hp = sc * (isBoss ? 50 : 14 / Math.sqrt(count / 3)), atk = sc * (isBoss ? 3 : 1.05 * 3 / count), cd = isBoss ? 1.6 : 2.2, taken = 1;
-    const tr = info.traits, has = k => tr.includes(k), edit = k => b.rw.includes(k);
-    if (has('hard')) taken *= 0.5; if (edit('hard')) taken *= has('hard') ? 2.4 : 1.15;
-    if (has('fast')) cd *= 0.55; if (edit('fast')) cd *= has('fast') ? 2.1 : 1.15;
-    if (has('big')) hp *= 2; if (edit('big')) hp *= has('big') ? 0.45 : 0.9;
-    if (has('sharp')) atk *= 1.9; if (edit('sharp')) atk *= has('sharp') ? 0.45 : 0.9;
+    const tr = info.traits, has = k => tr.includes(k), edit = k => b.rw.includes(k), P = x => Math.pow(x, 1 + (b.lab || 0) * 0.06);
+    if (has('hard')) taken *= 0.5; if (edit('hard')) taken *= has('hard') ? P(2.4) : 1.15;
+    if (has('fast')) cd *= 0.55; if (edit('fast')) cd *= has('fast') ? P(2.1) : 1.15;
+    if (has('big')) hp *= 2; if (edit('big')) hp *= has('big') ? P(0.45) : 0.9;
+    if (has('sharp')) atk *= 1.9; if (edit('sharp')) atk *= has('sharp') ? P(0.45) : 0.9;
     // 治る・群れる・痛い：改稿すると打ち消せる。合わない敵に使うと少しだけ弱らせる
     const regen = has('regen') && !edit('regen') ? 0.03 : 0, pack = has('pack') && !edit('pack') ? 0.15 : 0, thorn = has('thorn') && !edit('thorn') ? 0.04 : 0;
-    if (edit('regen')) hp *= has('regen') ? 0.85 : 0.95;
-    if (edit('pack')) atk *= has('pack') ? 0.85 : 0.95;
-    if (edit('thorn')) taken *= has('thorn') ? 1.2 : 1.05;
+    if (edit('regen')) hp *= has('regen') ? P(0.85) : 0.95;
+    if (edit('pack')) atk *= has('pack') ? P(0.85) : 0.95;
+    if (edit('thorn')) taken *= has('thorn') ? P(1.2) : 1.05;
     // 改訂版の性質。覆われる：必殺以外の傷が半分。怒る：体力が半分を切ると強く速くなる
     const veil = has('veil') && !edit('veil') ? 0.5 : 0, rage = has('rage') && !edit('rage') ? 0.5 : 0;
-    if (edit('veil')) taken *= has('veil') ? 1.15 : 1.05;
-    if (edit('rage')) atk *= has('rage') ? 0.85 : 0.95;
+    if (edit('veil')) taken *= has('veil') ? P(1.15) : 1.05;
+    if (edit('rage')) atk *= has('rage') ? P(0.85) : 0.95;
     if (b.mult) { hp *= b.mult; atk *= b.mult; }
     b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn, veil, rage, sig: isBoss && !!b.special, sigN: 0 });
   }
@@ -699,6 +725,8 @@ K.sanitize = (raw, now) => {
   s.fresh = Object.fromEntries(Object.keys(s.fresh || {}).filter(id => s.chars[id]).map(id => [id, 1]));
   s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));
+  s.expl = { t: K.num(s.expl && s.expl.t), ids: Array.isArray(s.expl && s.expl.ids) ? s.expl.ids.filter(id => s.chars[id] && !s.party.includes(id)).slice(0, 6) : [] };
+  s.dojoFrac = Math.min(1, Math.max(0, K.num(s.dojoFrac)));
   s.shop = Object.fromEntries(D.SHOP.map(x => [x.id, Math.max(0, Math.min(K.SHOP_MAX, Math.floor(K.num(raw.shop && raw.shop[x.id]))))]));
   s.claimed = Object.fromEntries(D.QUESTS.map(x => [x.id, Math.floor(K.num(raw.claimed && raw.claimed[x.id]))]));
   return s;

@@ -298,3 +298,16 @@ console.log('ok2');
   s.cleared = 150; assert.strictEqual(K.newBattle(s, 3).heroUse, 2); s.cleared = 60; assert.strictEqual(K.newBattle(s, 3).heroUse, 0);
   console.log('ok12');
 }
+
+// ---- 拠点の施設 ----
+{
+  const s = K.newState(1000); s.cleared = 60; s.paper = 1e12; s.ink = 1e12;
+  ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].forEach(id => s.chars[id] = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); s.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
+  for (const id of ['dojo', 'lab', 'expl']) assert(K.shopUp(s, id), id); for (let i = 0; i < 2; i++) K.shopUp(s, 'expl');
+  s.bank = 7200; K.claim(s); assert(s.chars.noir.lv > 1, '訓練場');
+  assert(K.explStart(s, ['noir', 'leo'], 0) && s.expl.ids.length === 1 && !K.explReady(s, 1000)); assert(K.explReady(s, K.EXPL_SEC * 1000 + 1));
+  const p = s.paper, got = K.explClaim(s, K.EXPL_SEC * 1000 + 1, () => 0); assert(got && s.paper > p && got.charm && s.expl.ids.length === 0);
+  const b = K.newBattle(s, 3); assert.strictEqual(b.lab, 1); assert.strictEqual(K.decode(K.encode(s), 1).expl.ids.length, 0);
+  const t = K.newState(0); t.cleared = 5; assert(!K.shopUp(t, 'lab'), '開く前に建てられない');
+  console.log('ok13');
+}
