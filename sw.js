@@ -1,10 +1,10 @@
 // 公開のたびに VERSION を js/data.js と同じ値へ上げる（このファイルが変わらないと iPhone が更新に気づかないことがある）
-const VERSION = '0.15.0';
+const VERSION = '0.16.0';
 importScripts('js/data.js?v=' + VERSION, 'js/artrev.js?v=' + VERSION);
 const CACHE = 'kaikou-' + VERSION;
 // 絵は版が上がっても残す。中身が変わった絵だけ取り直す（印は js/artrev.js）
 const ART = 'kaikou-art';
-const CORE = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/lore.js', 'js/balance.js', 'js/core.js', 'js/art.js', 'js/scene.js', 'js/sfx.js', 'js/bgm.js', 'js/fx.js', 'js/show.js', 'js/guide.js', 'js/ui.js', 'fonts/gothic.woff', 'fonts/mincho.woff', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CORE = ['./', 'index.html', 'css/style.css', 'js/data.js', 'js/lore.js', 'js/lore2.js', 'js/balance.js', 'js/core.js', 'js/art.js', 'js/scene.js', 'js/sfx.js', 'js/bgm.js', 'js/fx.js', 'js/show.js', 'js/guide.js', 'js/ui.js', 'fonts/gothic.woff', 'fonts/mincho.woff', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const fresh = f => new Request(f, { cache: 'reload' });
 const base = new URL('./', self.location).href;
 const artKey = f => base + f + '?h=' + (self.ART_REV[f] || '0');

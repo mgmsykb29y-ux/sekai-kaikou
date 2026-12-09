@@ -56,6 +56,8 @@ D.HIDDEN[0].traits = keep;
 // 第2部
 assert.strictEqual(K.MAX_STAGE, 100);
 // 人物帳は全員分
+const GR = require('../js/lore2.js'); D.CHARS.forEach(c => assert(GR.G[c.id] && GR.G[c.id].length === 4 && GR.G[c.id].every(Boolean), c.id + ' の進化後の人物帳'));
+Object.keys(D.BRANCH).forEach(id => assert(GR.B[id] && GR.B[id].length === 2, id + ' の分岐の人物帳'));
 const LORE = require('../js/lore.js'); D.CHARS.forEach(c => assert(LORE[c.id] && LORE[c.id].length === 7 && LORE[c.id].every(Boolean), c.id + ' の人物帳'));
 D.CHARS.filter(c => c.rarity === 3).forEach(c => assert(D.BRANCH[c.id] && D.IMAGES.includes(c.id + '_2b'), c.name + ' の分岐'));
 D.CHARS.forEach(c => [0, 1, 2].forEach(i => assert(D.IMAGES.includes(c.id + '_' + i), c.id + i)));

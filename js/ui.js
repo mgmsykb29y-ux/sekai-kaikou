@@ -612,7 +612,9 @@ function summon() {
 const LORE_HEADS = ['生い立ち', '夢', '好きなもの', '苦手なもの', 'くせ', 'ないしょの話'];
 function profile(id) {
   const c = D.charById(id), own = S.chars[id]; if (!own) return;
-  const [voice, ...texts] = D.LORE[id];
+  const [voice0, ...texts] = D.LORE[id];
+  // 姿ごとの [ひとこと, 生い立ち]
+  const story = i => { if (!i) return [voice0, texts[0]]; if (i === 2 && own.br === 1 && D.GROWN_B[id]) return D.GROWN_B[id]; return D.GROWN[id].slice((i - 1) * 2, i * 2); };
   const formName = i => i === 2 && own.br === 1 && D.BRANCH[id] ? D.BRANCH[id][0] : c.forms[i];
   const friends = D.BONDS.filter(b => b.need.includes(id)).map(b => `<p><b>${b.name}</b>　${b.need.filter(n => n !== id).map(n => S.chars[n] ? D.charById(n).name : '？？？').join('・')}</p>`).join('');
   const first = !!S.fresh[id];
@@ -622,13 +624,15 @@ function profile(id) {
     <div class="show" style="--a:${D.ATTRS[c.attr].color}"><button id="ppic" class="bob" aria-label="${c.name}にふれる"></button><button class="btn small corner" id="pback">◀ 戻る</button>
       <div class="plate"><small id="pform"></small><b>${c.name}</b>${stars(c.rarity)} ${orb(c.attr)}</div></div>
     ${own.stage ? `<div class="row forms">${c.forms.slice(0, own.stage + 1).map((x, i) => `<button class="btn small grow" data-form="${i}">姿${i + 1}</button>`).join('')}</div>` : ''}
-    <div class="voice">${voice}</div>
-    ${texts.map((t, i) => `<div class="card"><h2>${LORE_HEADS[i]}</h2><p>${t}</p></div>`).join('')}
+    <div class="voice" id="pvoice"></div>
+    ${texts.map((t, i) => `<div class="card"><h2>${LORE_HEADS[i]}</h2><p${i ? '' : ' id="porigin"'}>${t}</p></div>`).join('')}
+    ${own.stage < 2 ? '<div class="sub center">進化すると、ひとことと生い立ちの続きが読めます</div>' : ''}
     ${friends ? `<div class="card"><h2>仲良し</h2>${friends}</div>` : ''}
     <div class="card"><h2>戦いの記録</h2><p>${D.RACES[c.race].name}・${D.ROLES[c.role].name}　必殺「${K.ultName(S, id)}」</p><p>Lv${own.lv}　限界突破${own.lb}${own.aw ? '　覚醒' + own.aw : ''}</p></div>
     <button class="btn pri" id="pclose">閉じる</button></div>`, 'yohaku');
   const show = i => {
     $('#ppic', o).innerHTML = A.char(id, i, own.br); $('#pform', o).textContent = formName(i);
+    const [v, t] = story(i); $('#pvoice', o).textContent = v; $('#porigin', o).textContent = t;
     o.querySelectorAll('[data-form]').forEach(b => b.classList.toggle('on', +b.dataset.form === i));
   };
   o.querySelectorAll('[data-form]').forEach(b => b.onclick = () => show(+b.dataset.form));
