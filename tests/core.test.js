@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 110);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [64, 30, 16]);
+assert.strictEqual(D.CHARS.length, 120);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [70, 33, 17]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -219,7 +219,7 @@ console.log('ok2');
   assert(Math.abs(K.stats(s, 'natsuki').atk / a0 - 3) < 1e-9); assert.strictEqual(K.formName(s, 'natsuki'), D.SHU.natsuki[0]);
   assert.strictEqual(K.shu(s, 'natsuki'), false);
   const r = K.decode(K.encode(s), 1); assert.strictEqual(r.rev, 1); assert.strictEqual(r.chars.natsuki.shu, 1);
-  assert.strictEqual(Object.keys(D.SHU).length, 24); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
+  assert.strictEqual(Object.keys(D.SHU).length, 36); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
   for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
   console.log('ok6');
 }

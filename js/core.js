@@ -119,7 +119,7 @@ K.power = s => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce
 // 姿ごとの名前：魔物は名前そのものが変わり、ほかは「異名＋名前」になる
 K.nameAt = (id, stage, br, shu) => {
   const c = D.charById(id), m = D.EVO_NAMES[id];
-  if (m) return stage === 0 ? c.name : m[Math.min(stage, 2) - 1];
+  if (m) return stage === 0 ? c.name : stage === 2 && br === 1 && D.EVO_B[id] ? D.EVO_B[id] : m[Math.min(stage, 2) - 1];
   const epithet = shu ? D.SHU[id][0] : stage === 2 && br === 1 && D.BRANCH[id] ? D.BRANCH[id][0] : stage ? c.forms[stage] : '';
   return epithet + c.name;
 };
