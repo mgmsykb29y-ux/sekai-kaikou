@@ -333,3 +333,21 @@ console.log('ok2');
   a.shiori = 1e6; let hit = 0, all = 0; for (let i = 0; i < 40; i++) K.pull(a, tb, 10).forEach(x => { all++; if (D.TYPO.includes(x.id)) hit++; });
   assert(hit / all > 0.3, '誤植の版で敵の姿の仲間が出やすい ' + hit / all); assert(D.TYPO.every(id => D.charById(id))); }
 console.log('ok15');
+// 曜日の召喚：月〜金は1属性、土は全属性、日は特別な召喚
+{ const at = d => new Date(2026, 11, 6 + d, 12).getTime(); // 2026-12-06は日曜
+  const attrs = d => K.banners(at(d)).filter(b => b.attr).map(b => b.attr);
+  assert(attrs(1).join() === 'shi' && attrs(2).join() === 'beni' && attrs(3).join() === 'sou' && attrs(4).join() === 'sui' && attrs(5).join() === 'kin', '月〜金は1属性');
+  assert(attrs(6).length === 5, '土曜は全属性'); assert(attrs(0).length === 0 && K.banners(at(0)).some(b => b.sun), '日曜は特別召喚のみ'); assert(!K.banners(at(3)).some(b => b.sun));
+  const sb = K.banners(at(0)).find(b => b.sun); const rt = K.rates(sb); assert(rt[3] > D.RARITY[3].rate && Math.abs(rt[1] + rt[2] + rt[3] - 1) < 1e-9);
+  const g = K.newState(0); g.shiori = 1e6; g.pity = 0; assert(K.pull(g, sb, 10).length === 10);
+  // 召喚専用外の仲間は通常の枠に出ない
+  const n = K.newState(0); n.shiori = 1e6; const seen = new Set(); for (let i = 0; i < 30; i++) K.pull(n, K.banners(0)[0], 10).forEach(x => seen.add(x.id));
+  assert([...D.QUEST_ONLY, ...D.SUN_ONLY].every(id => !seen.has(id))); }
+console.log('ok16');
+
+// 頼まれごと：種類が増え、報酬の仲間は召喚に出ない
+{ const q = K.newState(0); q.cleared = 150; q.shiori = 0; const names = K.quests(q).map(x => x.id); assert(names.length >= 15, '頼まれごとの種類 ' + names.length);
+  assert(D.QUESTS.every(x => x.steps.length && x.shiori > 0 && (!x.chr || x.chr.every(c => D.charById(c[1]) && D.QUEST_ONLY.includes(c[1])))));
+  q.shop = { desk: 3 }; q.chars.natsuki.lv = 30; const on = K.quests(q); assert(on.find(x => x.id === 'lv').done && on.find(x => x.id === 'shopl').done && !on.find(x => x.id === 'st3').done);
+  const fake = D.QUESTS[0]; const old = fake.chr; fake.chr = [[0, 'poston']]; q.wins = 10; K.claimQuest(q, 'wins'); fake.chr = old; }
+console.log('ok17');

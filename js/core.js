@@ -222,26 +222,34 @@ K.autoFor = (s, info) => {
 K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 0);
 // ---- 召喚 ----
 K.PULL_COST = 100; K.PITY = 60;
-// 改訂版（第2版〜）だけ、敵の姿を持つ仲間（D.TYPO）が出やすい「誤植の版」の召喚が加わる
+// 召喚の枠。属性の召喚は曜日ごとに開く（月紫・火紅・水蒼・木翠・金金、土は全部、日は特別な召喚）。改訂版（第2版〜）だけ「誤植の版」も加わる
+K.SUN_R3 = 0.045;
+K.gachaPool = c => !D.QUEST_ONLY.includes(c.id) && !D.SUN_ONLY.includes(c.id);
 K.banners = (now, s) => {
-  const stars = D.CHARS.filter(c => c.rarity === 3);
+  const day = new Date(now).getDay();
+  const stars = D.CHARS.filter(c => c.rarity === 3 && K.gachaPool(c));
   const pick = stars[Math.floor(now / 6048e5) % stars.length];
+  const attrs = Object.keys(D.ATTRS).filter(a => day === 6 || D.WEEK[day] === a);
   return [{ id: 'normal', name: '通常召喚' }, { id: 'pickup', name: '今週の注目：' + pick.name, pick: pick.id }]
     .concat(s && s.rev > 0 ? [{ id: 'typo', name: '誤植の版', typo: true }] : [])
-    .concat(Object.keys(D.ATTRS).map(a => ({ id: a, name: D.ATTRS[a].name + 'の召喚', attr: a })));
+    .concat(day === 0 ? [{ id: 'sun', name: '日曜の特別召喚', sun: true, r3: K.SUN_R3 }] : [])
+    .concat(attrs.map(a => ({ id: a, name: D.ATTRS[a].name + 'の召喚', attr: a, day: day === 6 ? '土' : D.DAYS[day] })));
 };
+K.rates = b => { const r3 = b && b.r3 || D.RARITY[3].rate; return { 3: r3, 2: D.RARITY[2].rate, 1: 1 - r3 - D.RARITY[2].rate }; };
 K.pull = (s, banner, n, rnd = Math.random) => {
   const cost = K.PULL_COST * n; if (s.shiori < cost) return null;
   s.shiori -= cost; const out = [];
   for (let i = 0; i < n; i++) {
     s.pity++; s.pulls++;
-    const x = rnd();
-    let r = x < D.RARITY[3].rate ? 3 : x < D.RARITY[3].rate + D.RARITY[2].rate ? 2 : 1;
+    const x = rnd(), rt = K.rates(banner);
+    let r = x < rt[3] ? 3 : x < rt[3] + rt[2] ? 2 : 1;
     if (s.pity >= K.PITY) r = 3;
     if (n >= 10 && i === n - 1 && r === 1 && out.every(o => o.rarity === 1)) r = 2;
-    let pool = D.CHARS.filter(c => c.rarity === r && (!banner.attr || c.attr === banner.attr));
-    if (!pool.length) pool = D.CHARS.filter(c => c.rarity === r);
-    if (banner.typo && rnd() < 0.5) { const t = pool.filter(c => D.TYPO.includes(c.id)); if (t.length) pool = t; }
+    let pool = D.CHARS.filter(c => c.rarity === r && K.gachaPool(c) && (!banner.attr || c.attr === banner.attr));
+    if (!pool.length) pool = D.CHARS.filter(c => c.rarity === r && K.gachaPool(c));
+    if (banner.sun) pool = D.CHARS.filter(c => c.rarity === r && (K.gachaPool(c) || D.SUN_ONLY.includes(c.id)));
+    const boost = banner.typo ? D.TYPO : banner.sun ? D.SUN_ONLY : null;
+    if (boost && rnd() < 0.5) { const t = pool.filter(c => boost.includes(c.id)); if (t.length) pool = t; }
     let c = pool[Math.floor(rnd() * pool.length)];
     if (r === 3) { s.pity = 0; if (banner.pick && rnd() < 0.5) c = D.charById(banner.pick); }
     const isNew = !s.chars[c.id]; let bonus = 0;
@@ -338,17 +346,29 @@ K.shopUp = (s, id) => {
   if (!K.shopUnlocked(s, D.SHOP.find(x => x.id === id)) || lv >= K.shopCap(s) || s.paper < K.shopCost(lv)) return false;
   s.paper -= K.shopCost(lv); s.shop[id] = lv + 1; return true;
 };
-const questHave = (s, id) => id === 'evos' ? Object.values(s.chars).reduce((a, o) => a + o.stage, 0) : id === 'cleared' ? K.reach(s) : s[id] || 0;
+const ownN = (s, f) => Object.values(s.chars).reduce((a, o) => a + f(o), 0);
+const QHAVE = {
+  evos: s => ownN(s, o => o.stage), cleared: s => K.reach(s), own: s => Object.keys(s.chars).length,
+  lv: s => ownN(s, o => 0) + Math.max(0, ...Object.values(s.chars).map(o => o.lv)), st3: s => ownN(s, o => o.stage === 2 ? 1 : 0),
+  lb: s => ownN(s, o => o.lb), aw: s => ownN(s, o => o.aw || 0), shopl: s => Object.values(s.shop || {}).reduce((a, v) => a + v, 0),
+  charm: s => Object.keys(s.charms || {}).filter(k => s.charms[k] > 0).length, trial: s => Object.keys(s.trial || {}).filter(k => s.trial[k] > 0).length,
+  boss: s => Object.keys(s.beaten || {}).length, secret: s => Object.keys(s.secrets || {}).length, shu: s => ownN(s, o => o.shu ? 1 : 0),
+};
+const questHave = (s, id) => QHAVE[id] ? QHAVE[id](s) : s[id] || 0;
 K.questGoal = (q, tier) => tier < q.steps.length ? q.steps[tier] : q.steps[q.steps.length - 1] + q.every * (tier - q.steps.length + 1);
-K.quests = s => D.QUESTS.map(q => {
+K.questGot = []; // 受け取りで新しく加わった仲間（画面が知らせる）
+K.quests = s => D.QUESTS.filter(q => !q.at || K.reach(s) >= q.at).map(q => {
   const tier = (s.claimed && s.claimed[q.id]) || 0, goal = K.questGoal(q, tier), have = questHave(s, q.id);
-  const max = q.id === 'cleared' ? K.MAX_STAGE : Infinity;
-  return { id: q.id, name: q.name, unit: q.unit, have: Math.min(have, goal), goal, shiori: q.shiori, done: have >= goal, end: goal > max };
+  const max = q.id === 'cleared' ? K.MAX_STAGE : q.max || Infinity, c = (q.chr || []).find(x => x[0] === tier);
+  return { id: q.id, name: q.name, unit: q.unit, have: Math.min(have, goal), goal, shiori: q.shiori, done: have >= goal && goal <= max, end: goal > max, chr: c ? c[1] : null };
 });
 K.claimQuest = (s, id) => {
   const q = K.quests(s).find(x => x.id === id);
   if (!K.shopOpen(s) || !q || !q.done || q.end) return 0;
-  s.claimed[id] = (s.claimed[id] || 0) + 1; s.shiori += q.shiori; return q.shiori;
+  s.claimed[id] = (s.claimed[id] || 0) + 1; s.shiori += q.shiori;
+  if (q.chr && !s.chars[q.chr]) { s.chars[q.chr] = c0(); s.fresh[q.chr] = 1; K.questGot.push(q.chr); }
+  else if (q.chr) s.paper += 1000;
+  return q.shiori;
 };
 K.questReady = s => K.shopOpen(s) && K.quests(s).some(q => q.done && !q.end);
 

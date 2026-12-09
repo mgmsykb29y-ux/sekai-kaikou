@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.30.1';
+D.VERSION = '0.31.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -746,13 +746,29 @@ D.SHOP = [
 ];
 const K_EXPL_SLOTS = lv => lv ? 1 + Math.floor(lv / 3) : 0;
 D.SHOP_OPEN = 5; // このステージを読み終えると開く
-// 頼まれごと。steps を過ぎたあとは every ごと
+// 頼まれごと。steps を過ぎたあとは every ごと。at は読み進めた章の目安（K.reach がこれ以上で現れる）、max は目標の上限（超えたら「すべて達成」）
+// chr：[達成の段, 仲間のid] ＝その段を受け取ると仲間が加わる（召喚には出ない仲間 D.QUEST_ONLY）
 D.QUESTS = [
   { id: 'wins', name: '戦いに勝つ', unit: '回', steps: [10, 30, 60, 100], every: 50, shiori: 150 },
   { id: 'cleared', name: 'ステージを読み進める', unit: '', steps: [5], every: 5, shiori: 200 },
   { id: 'pulls', name: '仲間を呼ぶ', unit: '回', steps: [10, 30], every: 30, shiori: 150 },
   { id: 'evos', name: '仲間を進化させる', unit: '回', steps: [1, 3, 6, 10], every: 5, shiori: 200 },
   { id: 'taps', name: '町でインクを集める', unit: '回', steps: [30, 150, 400], every: 400, shiori: 100 },
+  { id: 'own', name: '仲間をそろえる', unit: '体', steps: [6, 10, 20, 40, 70, 100], every: 10, shiori: 250, max: 130, at: 3 },
+  { id: 'lv', name: '仲間を育てる（いちばん高いLv）', unit: '', steps: [10, 25, 50, 80], every: 40, shiori: 200, at: 5 },
+  { id: 'st3', name: '最後の姿まで進化させる', unit: '体', steps: [1, 3, 6, 12, 20], every: 8, shiori: 300, max: 130, at: 30 },
+  { id: 'lb', name: '重なりを積む（限界突破）', unit: '段', steps: [3, 10, 30, 60], every: 40, shiori: 200, at: 5 },
+  { id: 'aw', name: '仲間を目覚めさせる', unit: '回', steps: [1, 5, 15, 30], every: 20, shiori: 250, at: 20 },
+  { id: 'shopl', name: '余白堂を改装する', unit: '段', steps: [3, 8, 15, 30], every: 15, shiori: 200, at: 5 },
+  { id: 'charm', name: 'しおり飾りを集める', unit: '種', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10 },
+  { id: 'trial', name: '特別な頁を読む', unit: '頁', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10 },
+  { id: 'boss', name: '裏ボスを倒す', unit: '体', steps: [1, 3, 6, 9], every: 1, shiori: 400, max: 9, at: 30 },
+  { id: 'secret', name: '秘密の絆を見つける', unit: '', steps: [1, 3, 6, 10], every: 5, shiori: 250, at: 20 },
+  { id: 'hard', name: 'HARDで読み進める（ステージ）', unit: '', steps: [10, 30, 60, 100, 150], every: 10, shiori: 400, max: 150, at: 30 },
+  { id: 'vhard', name: 'VERY HARDで読み進める（ステージ）', unit: '', steps: [10, 30, 60, 100, 150], every: 10, shiori: 600, max: 150, at: 100 },
+  { id: 'rev', name: '版を重ねる', unit: '版', steps: [1, 2, 3, 5], every: 5, shiori: 600, at: 150 },
+  { id: 'shu', name: '朱を入れる', unit: '体', steps: [1, 3, 6, 12, 24, 36], every: 1, shiori: 500, max: 36, at: 150 },
+  { id: 'tower', name: '果てなき書庫を登る（階）', unit: '', steps: [5, 20, 50, 100], every: 50, shiori: 500, at: 150 },
 ];
 // 部の区切り（at のステージを初めてクリアした後に読む）
 D.PART_END = [{ at: 50, title: '第1部　幕', lines: [
@@ -981,6 +997,12 @@ D.EVO_NAMES = {
   yado: ['ヤド殻守', 'ヤド図書殻'],
 };
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
+// 属性の召喚が開く曜日（0=日…6=土）。土曜は全属性、日曜は特別な召喚
+D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
+D.DAYS = ['日', '月', '火', '水', '木', '金', '土'];
+// 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
+D.QUEST_ONLY = [];
+D.SUN_ONLY = [];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'];
 // 魔物の分岐Bの名前
 D.EVO_B = {kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王', ryuji: '栞守リュウジ'};

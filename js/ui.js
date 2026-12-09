@@ -129,7 +129,7 @@ function home() {
   });
   plaza.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   const say = (html, cls) => { const v = $('#plaza'); pop(v, v.clientWidth / 2, v.clientHeight * .5, html, cls); };
-  $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
+  $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); questNews(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
   const aw = $('#autow'); if (aw) aw.onclick = () => { const n = K.autoWear(S); save(); render(); SFX.levelUp(); pop($('#view'), $('#view').clientWidth / 2, 200, `${n}体に飾りを付けた！`, 'crit'); };
   $('#train').onclick = () => { boostAll(); document.querySelectorAll('#map .actor').forEach(x => sparkle(x, FX.THEME.sui)); };
   $('#toBattle').onclick = () => go('battle');
@@ -180,7 +180,7 @@ function shop() {
       return `<div class="shoprow" data-row="${x.id}"><div class="grow"><b>${x.name}</b> Lv${lv}<div class="sub">${x.text ? `${x.note}<br>${lv ? x.text(lv) : '未建設'}${lv < cap ? ` → ${x.text(lv + 1)}` : ''}` : `${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}`}</div></div>
         ${lv >= K.SHOP_MAX ? '<span class="sub">最大</span>' : `<button class="btn green small" data-up="${x.id}" ${open && lv < cap && S.paper >= cost ? '' : 'disabled'}>${lv >= cap ? '読み進めて解放' : PAPER(cost)}</button>`}</div>`; }).join('')}</div>
     ${K.shopLv(S, 'expl') ? explCard() : ''}
-    <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}</div>`}</div>
+    <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}${q.chr ? `　<b style="color:#ffe27a">報酬：仲間「${D.charById(q.chr).name}」</b>` : ''}</div>`}</div>
       ${q.end ? '' : `<button class="btn pri small" data-q="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`).join('')}</div>
     ${K.questReady(S) ? '<button class="btn pri wide" id="qall">頼まれごとをまとめて受け取る</button>' : ''}
     <button class="btn wide" id="back-home">町にもどる</button></div>`;
@@ -193,14 +193,14 @@ function shop() {
     burst(row, FX.THEME.sui, K.power(S) > before ? `戦力 ${f(before)}→${f(K.power(S))}` : `${x.name} Lv${K.shopLv(S, id)}！`);
   });
   $('#view').querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
-    const id = b.dataset.q, got = K.claimQuest(S, id); if (!got) return; save(); render(); SFX.claim(); SFX.reveal(2);
+    const id = b.dataset.q, got = K.claimQuest(S, id); if (!got) return; save(); render(); questNews(); SFX.claim(); SFX.reveal(2);
     burst($(`[data-row="${id}"]`), FX.THEME.kin, `${SHIORI(got)}`);
   });
   $('#view').querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { const id = b.dataset.ex, i = explPick.indexOf(id); if (i >= 0) explPick.splice(i, 1); else if (explPick.length < K.explSlots(S)) explPick.push(id); render(); });
   const eg = $('#exgo'); if (eg) eg.onclick = () => { if (K.explStart(S, explPick, Date.now())) { explPick = []; save(); render(); SFX.march(); popTop(innerWidth / 2, innerHeight * .4, '探索に出発！', 'crit'); } };
   const ex = $('#exget'); if (ex) ex.onclick = () => { const got = K.explClaim(S, Date.now()); if (!got) return; save(); render(); SFX.claim(); SFX.reveal(3); FX.confetti(60);
     popTop(innerWidth / 2, innerHeight * .35, `${INK(got.ink)} ${PAPER(got.paper)} ${SHIORI(got.shiori)}${got.charm ? '　しおり飾り！' : ''}`, 'crit'); };
-  const qa = $('#qall'); if (qa) qa.onclick = () => { const got = K.claimAllQuests(S); save(); render(); SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(got), 'crit'); };
+  const qa = $('#qall'); if (qa) qa.onclick = () => { const got = K.claimAllQuests(S); save(); render(); questNews(); SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(got), 'crit'); };
   $('#back-home').onclick = () => go('home');
 }
 
@@ -505,6 +505,9 @@ function sparkle(el, th, big) {
   FX.spark(x, y + 40, th, big ? 40 : 20, { speed: 200, size: 9, life: 900, grav: -160 });
 }
 // ダメージの数字は光の演出より手前に出す
+function questNews() { // 頼まれごとの報酬で新しい仲間が加わったら知らせる
+  const ids = K.questGot.splice(0); ids.forEach((id, i) => setTimeout(() => { popTop(innerWidth / 2, innerHeight * (.3 + i * .08), `新しい仲間「${D.charById(id).name}」`, 'crit'); SFX.reveal(3); }, i * 600));
+}
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
   stopBattle(); PRESS.reset();
@@ -994,13 +997,13 @@ function evolveShow(id, br) {
 // ---- 召喚 ----
 function summon() {
   const list = K.banners(Date.now(), S); const b = list[banner] || list[0];
-  const figs = b.pick ? [b.pick] : b.typo ? ['hiruru', 'hoshihami', 'kemutori', 'makuran'] : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
-  const color = b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
+  const figs = b.pick ? [b.pick] : b.typo ? D.TYPO.filter(id => D.charById(id).rarity === 3).slice(0, 3).concat(['hoshihami']) : b.sun ? (D.SUN_ONLY.length ? D.SUN_ONLY.slice(0, 4) : ['hiruru']) : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
+  const color = b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.sun ? '#f0b83a' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
   $('#view').innerHTML = `<div class="summon">${A.scene('summon')}<div class="pad">
-    <div class="banners">${list.map((x, i) => `<button class="btn small ${i === banner ? 'on' : ''}" data-b="${i}">${x.name}</button>`).join('')}</div>
+    <div class="banners">${list.map((x, i) => `<button class="btn small ${i === banner ? 'on' : ''}" data-b="${i}">${x.name}${x.day ? `<small>（${x.day}）</small>` : ''}</button>`).join('')}</div>
     <div class="hero-banner" style="--a:${color}"><div class="label stroke">${b.name}</div>
-      <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 2, 0)}</div>`).join('')}</div>
-      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(D.RARITY[r].rate * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? 'ヒルルなど、敵の姿を持つ10体が半分の確率で出る' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最終進化の姿）</div></div>
+      <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 0, 0)}</div>`).join('')}</div>
+      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
     <div class="center">あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div>
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
     <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
