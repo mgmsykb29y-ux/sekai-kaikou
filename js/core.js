@@ -21,7 +21,7 @@ K.newState = now => ({
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
-  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {},
+  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
   mat: { n: 5, t: now }, rep: { day: '', n: 0 },
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
@@ -260,6 +260,9 @@ K.library = s => D.CHAPTERS.map((ch, i) => {
 
 // ---- 戦闘 ----
 K.maxRewrites = s => K.heroRank(s) >= 2 ? 2 : 1;
+// 特別なボス：部の区切りの章の10話目と、裏の頁。数回に一度、全体への大技を出す
+K.SIG_EVERY = 4; K.SIG_POWER = 0.45;
+K.special = info => info.boss && info.no === D.STAGES_PER_CHAPTER && info.ci % 5 === 4 ? D.SIGS[['part1', 'part2', 'final'][Math.floor(info.ci / 5)]] : null;
 K.newBattle = (s, n, rnd = Math.random) => {
   const info = K.stageInfo(n), mods = K.partyMods(s);
   const rw = s.rewrites.slice(0, K.maxRewrites(s));
@@ -273,7 +276,7 @@ K.newBattle = (s, n, rnd = Math.random) => {
       cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
       regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
   });
-  const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd };
+  const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info) };
   spawn(b);
   return b;
 };
@@ -298,7 +301,7 @@ K.newTrial = (s, id, tier, rnd = Math.random) => {
   b.info = { n: b.n, boss: true, traits: K.trialTraits(s, t), label: K.trialName(t) + ' ' + tier, no: 0, ch: K.trialChapter(t) };
   b.trial = { id, tier }; b.mult = K.TRIAL_MULT; b.wave = 0;
   b.units.forEach(u => { if (K.boosted(t, D.charById(u.id))) { u.atk *= K.TRIAL_BOOST; u.hp *= K.TRIAL_BOOST; u.max = u.hp; u.boost = true; } });
-  spawn(b);
+  b.special = null; spawn(b);
   return b;
 };
 // ---- 裏ボス ----
@@ -307,7 +310,7 @@ K.hiddenOpen = (s, h) => s.cleared >= h.clear && Object.keys(s.chars).length >= 
 K.newHidden = (s, id, rnd = Math.random) => {
   const h = K.hidden(id), b = K.newBattle(s, h.stage, rnd);
   b.info = { n: h.stage, boss: true, traits: h.traits, label: h.name, no: 0, ch: { id: h.bg, name: h.name, enemies: [], boss: [h.name, h.attr, h.race, 'human', h.img] } };
-  b.hidden = id; b.waves = 1; b.wave = 0;
+  b.hidden = id; b.waves = 1; b.wave = 0; b.special = D.SIGS[id];
   spawn(b);
   b.enemies.forEach(e => { e.hp *= h.mult; e.max *= h.mult; });
   return b;
@@ -332,7 +335,7 @@ function spawn(b) {
     if (edit('pack')) atk *= has('pack') ? 0.85 : 0.95;
     if (edit('thorn')) taken *= has('thorn') ? 1.2 : 1.05;
     if (b.mult) { hp *= b.mult; atk *= b.mult; }
-    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn });
+    b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn, sig: isBoss && !!b.special, sigN: 0 });
   }
 }
 K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
@@ -406,7 +409,13 @@ K.step = (b, dt) => {
     if (e.hp <= 0) continue;
     if (e.regen) e.hp = Math.min(e.max, e.hp + e.max * e.regen * dt);
     e.cd -= dt;
-    if (e.cd <= 0 && alive(b.units).length) { e.cd = e.spd; hit(b, e, target(b, 1), 1, ev); }
+    if (e.cd <= 0 && alive(b.units).length) {
+      e.cd = e.spd;
+      if (e.sig && ++e.sigN % K.SIG_EVERY === 0) {
+        ev.push({ type: 'sig', from: e, name: b.special.name });
+        alive(b.units).forEach(u => { hit(b, e, u, K.SIG_POWER, ev); ev[ev.length - 1].sig = true; });
+      } else hit(b, e, target(b, 1), 1, ev);
+    }
   }
   if (!alive(b.units).length) b.over = -1;
   else if (!alive(b.enemies).length) {
@@ -427,7 +436,7 @@ K.matRefresh = (s, now) => {
 };
 K.matWait = (s, now) => { const m = K.matRefresh(s, now); return m.n >= K.MAT_MAX ? 0 : m.t + K.MAT_REGEN - now; };
 K.matGain = (s, kind) => Math.floor(K.idleRate(s)[kind] * K.MAT_SEC);
-K.newMaterial = (s, kind, rnd = Math.random) => Object.assign(K.newBattle(s, s.cleared, rnd), { material: kind });
+K.newMaterial = (s, kind, rnd = Math.random) => Object.assign(K.newBattle(s, s.cleared, rnd), { material: kind, special: null });
 // ---- 再勝利のしおりは1日30回まで ----
 K.REPEAT_DAILY = 30;
 K.day = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -508,6 +517,7 @@ K.sanitize = (raw, now) => {
   s.mat = { n: Math.min(K.MAT_MAX, Math.floor(K.num(mat.n))), t: mat.t > 0 && mat.t <= now ? mat.t : now };
   const rep = raw.rep || {};
   s.rep = { day: String(rep.day || ''), n: Math.min(K.REPEAT_DAILY, Math.floor(K.num(rep.n))) };
+  s.myline = typeof raw.myline === 'string' ? raw.myline.slice(0, 40) : '';
   s.fresh = Object.fromEntries(Object.keys(s.fresh || {}).filter(id => s.chars[id]).map(id => [id, 1]));
   s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));

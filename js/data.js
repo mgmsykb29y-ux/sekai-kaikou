@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.19.0';
+D.VERSION = '0.20.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -527,6 +527,37 @@ D.CHAPTERS = [
     ],
     enemies: [['紙束の大口','beni','mamono','box','mob14_0'],['墨吸いの硝子蚊','shi','mamono','beast','mob14_1'],['破れ頁の長虫','sui','mamono','beast','mob14_2'],['零れる欠け茶杯','kin','mamono','jelly','mob14_3'],['腕這う額縁','sou','mamono','box','mob14_4'],['瞳の水晶球','shi','kami','jelly','mob14_5']],
     boss: ['没稿の多頭蛇','kin','mamono','beast','boss14_0'] },
+  { id: 'hajime', name: '最初の頁', sky: ['#f0c46a', '#fff6d8'], ground: '#e8d8b0',
+    intro: [
+      'インクの道の終わりに、金色の夜明けが広がっていた。地面は、まだ何も刷られていない紙だ。',
+      '遠くに一行だけ、文章が立っている。「あるところに、一人の子がいました」。続きは、ない。',
+      '行の前に、机も椅子もなく、誰かが膝を抱えて座っていた。背中だけが見える。',
+      'ポストンが、ずっと預かっていた手紙を胸の奥から出した。宛名は「作者へ」。',
+      'ナツキ「あの人だね。……渡そう。でも、その前に、ここを通してもらわなきゃ」',
+    ],
+    mid: [
+      '作者は振り向かずに話した。「ユイという子を、消える役にした。わたしが」',
+      '「悲しい話のほうが、読まれると思った。書いてから、あの子の声が聞こえた」',
+      'ナツキの手が震えた。長いあいだ、何も言わなかった。',
+      'ナツキ「怒ってるよ。すごく。……でも、ユイはもう帰ってきた。あなたの知らないところで」',
+      '作者の肩が動いた。「知らないところで……？　わたしが書かなくても？」',
+    ],
+    pre: [
+      '白い大地が割れ、本の頭を持つ巨神が立ち上がった。胸の奥で、世界が一つ回っている。',
+      '巨神「終わりを打てば、誰も傷つかない。続きがなければ、誰も消えない」',
+      '作者がつぶやく。「あれは、わたしだ。もう終わりにしたい、と思ったわたしだ」',
+      'ナツキ「終わらせたい日があってもいいよ。でも、勝手に全部は終わらせないで」',
+      'あなたは「終」の一文字を見つめた。いままでの書き換えは、この一文字のためにあった。',
+    ],
+    outro: [
+      '巨神の本が閉じかけて、止まった。挟まれたのは、古いしおりが一枚。',
+      '胸の中の世界が、静かに回り続ける。巨神はひざをつき、紙の山に戻っていった。',
+      '作者は手紙を読んだ。「好きだったよ」の一行を、何度も指でなぞった。',
+      '作者「わたしの手は、まだ震える。……君は、一文字ずつ直してきたね」',
+      '差し出されたのは、乾いた羽根ペン。「続きは、君が書いてくれないか」',
+    ],
+    enemies: [['走り書きの黒獣','shi','mamono','beast','mob15_0'],['読点の大群','sou','mamono','jelly','mob15_2'],['欠けゆく白像','kin','kami','human','mob15_3'],['逆巻く砂時計','beni','kijin','box','mob15_4'],['手の籠る黒卵','sui','mamono','box','mob15_5']],
+    boss: ['終止の巨神','shi','kami','box','boss15_0'] },
 ];
 D.STAGES_PER_CHAPTER = 10;
 // 第1部の物語（章ごと：始め intro／中盤 mid（5の前）／ボス前 pre（10の前）／終わり outro）
@@ -675,6 +706,15 @@ D.PART_END = [{ at: 50, title: '第1部　幕', lines: [
   '「もう刷られない」「もう読まれない」。そう決められた子たちがいる。',
   'あなたのしおりに、うっすらと霜が降りた。',
   '第2部　了。次の頁は「絶版の氷庫」へ。',
+] }, { at: 150, title: '終幕', lines: [
+  '朝の教室。窓が開いていて、カーテンが紙のようにめくれていた。',
+  'ユイが隣の席で、寝ぐせを直している。ナツキは応援の練習で声がかれた。',
+  'ポストンは返事の手紙を一通預かった。差出人の名前は、まだ練習中らしい。',
+  'ぷかりが机の上で丸くなる。町の看板の文字は、もう勝手に動かない。',
+  'ユイ「ねえ、この話は、これからどうなるの？」',
+  'ナツキは笑って、あなたを見た。「それは、書く人に聞かないと」',
+  'あなたの手には、羽根ペンと、白い頁が一枚。',
+  'もう書き換えるのではない。ここからは、あなたが書く。',
 ] }];
 // 画像が用意できた姿は 'leo_0' のように足す（img/c/leo_0.webp を読む）
 D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b'])
@@ -687,12 +727,13 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat([0, 1, 2, 3, 4, 5].map(n => 'mob9_' + n), 'boss9_0')
   .concat([0, 1, 2, 3, 4, 5].map(n => 'mob10_' + n), 'boss10_0')
   .concat(['11', '12', '13', '14'].flatMap(c => [0, 1, 2, 3, 4, 5].map(n => 'mob' + c + '_' + n).concat('boss' + c + '_0')))
+  .concat('mob15_0', 'mob15_2', 'mob15_3', 'mob15_4', 'mob15_5', 'boss15_0', 'hid3_0', 'hid3_1', 'hid3_2')
   .concat('hid2_0', 'hid2_1', 'hid2_2')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
 D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'jihan', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
   ['tetsu', 'nagi', 'piera', 'hyoga', 'lyle', 'riko', 'kanade', 'hajime'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
 // 背景（img/bg/）
-D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa', 'kikai', 'sakuin', 'yohaku', 'yume', 'hyoko', 'sabaku', 'sumi', 'shosai'];
+D.BGS = ['town', 'gendai', 'ikai', 'makai', 'shinkai', 'tajigen', 'summon', 'title', 'inn', 'library', 'hakushi', 'dowa', 'kikai', 'sakuin', 'yohaku', 'yume', 'hyoko', 'sabaku', 'sumi', 'shosai', 'hajime', 'asa'];
 // 裏ボス。stage は強さと報酬の目安、mult は体力の倍率
 D.HIDDEN = [
   { id: 'draft', name: '捨てられた下書き', attr: 'shi', race: 'hito', img: 'boss2_0', bg: 'title', stage: 24, mult: 1.3, traits: ['fast'], clear: 20, chars: 0, shiori: 1000,
@@ -707,7 +748,28 @@ D.HIDDEN = [
     hint: '索引の海を読み終え、仲間を40人集める', intro: ['引き出しの塔の陰から、帆の破れた船が現れた。', '「迎えに来る者の名を、もう思い出せない。それでも港を探している」'], outro: '船は錨を下ろした。誰かの名を一つ呼んで、静かに霧へ溶けた。' },
   { id: 'chimera', name: '継ぎ書きの合成獣', attr: 'shi', race: 'mamono', img: 'hid2_2', bg: 'yume', stage: 100, mult: 1, traits: ['big', 'sharp'], clear: 100, chars: 0, shiori: 8000,
     hint: '夢の余白を読み終える', intro: ['夢の端に、書き損じを縫い合わせた獣が立っていた。', '「どれも途中で捨てられた。全部合わせれば、一つの話になれるか」'], outro: '縫い目がほどけ、それぞれが小さな物語に戻っていった。どれにも、続きを書く余白があった。' },
+  { id: 'shiorimushi', name: '栞喰いの大顎虫', attr: 'beni', race: 'mamono', img: 'hid3_0', bg: 'sabaku', stage: 120, mult: 1, traits: ['fast', 'thorn'], clear: 120, chars: 0, shiori: 8000,
+    hint: '誤訳の砂漠を読み終える', intro: ['砂の下で、何かがしおりだけを食べていた。', 'どこまで読んだか分からなくなった物語が、渦の中で迷っている。'], outro: '大顎が吐き出したしおりは、それぞれの頁へ帰っていった。' },
+  { id: 'bull', name: '活字鎧の闘牛', attr: 'kin', race: 'kijin', img: 'hid3_1', bg: 'sumi', stage: 135, mult: 1, traits: ['hard', 'regen'], clear: 135, chars: 50, shiori: 9000,
+    hint: '墨塗りの都を越えた先まで読み、仲間を50人集める', intro: ['刷られなかった活字が積み重なって、牛の形で息をしていた。', '「並べてくれる手を、ずっと待っていた」'], outro: '鎧が崩れ、活字が一列に並んだ。読める言葉は「またね」だった。' },
+  { id: 'namazu', name: '白黒の大鯰', attr: 'sou', race: 'mamono', img: 'hid3_2', bg: 'shosai', stage: 150, mult: 1, traits: ['big', 'pack'], clear: 150, chars: 0, shiori: 12000,
+    hint: '最初の頁を読み終える', intro: ['書斎の机の下に、白と黒の海があった。', '書かれたことと書かれなかったことを、大鯰が全部飲んで眠っている。'], outro: '大鯰は背中の町をゆすって、また眠った。町の窓から、誰かが手を振った。' },
 ];
+// 特別なボス（章の区切りの主と裏の頁）の大技と曲。fx は js/sig.js の演出の名前
+D.SIGS = {
+  part1: { name: '白紙の大津波', fx: 'tide', bgm: 'nushi1', title: '第1部の主' },
+  part2: { name: '醒めない子守歌', fx: 'roots', bgm: 'nushi2', title: '第2部の主' },
+  final: { name: '終止符', fx: 'period', bgm: 'saigo', title: '最終決戦' },
+  draft: { name: '書き損じの嵐', fx: 'storm', bgm: 'ura1', title: '裏の頁の主' },
+  dragon: { name: '鎖縛の咆哮', fx: 'chains', bgm: 'ura1', title: '裏の頁の主' },
+  giant: { name: '万年の一筆', fx: 'stroke', bgm: 'ura1', title: '裏の頁の主' },
+  musicbox: { name: '終わらない旋律', fx: 'rings', bgm: 'ura2', title: '裏の頁の主' },
+  ship: { name: '忘却の一斉砲撃', fx: 'barrage', bgm: 'ura2', title: '裏の頁の主' },
+  chimera: { name: '継ぎ接ぎの大顎', fx: 'fangs', bgm: 'ura2', title: '裏の頁の主' },
+  shiorimushi: { name: '栞喰いの大渦', fx: 'vortex', bgm: 'ura3', title: '裏の頁の主' },
+  bull: { name: '活字雪崩', fx: 'blocks', bgm: 'ura3', title: '裏の頁の主' },
+  namazu: { name: '白黒の大地鳴り', fx: 'quake', bgm: 'ura3', title: '裏の頁の主' },
+};
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
   { id: 'c_beni', kind: 'attr', key: 'beni', mark: '紅', name: '紅蓮のしおり', eff: 'atk', base: 0.12, step: 0.042, text: '攻撃が上がる', bg: 'makai', trait: 'sharp' },

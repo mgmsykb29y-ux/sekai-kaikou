@@ -15,7 +15,13 @@ const TRACKS = {
   shop: T(96, 'G Em C D G Bm Am D', 'b4 d5 g5 . d5 . b4 .|g4 b4 e5 . b4 . g4 .|c5 e5 g5 - e5 c5 . e5|f#5 - d5 - a4 - . .|b4 . d5 g5 . b5 a5 g5|f#5 - d5 b4 . d5 f#5 .|e5 . c5 a4 . c5 e5 g5|f#5 - - d5 a4 . . .', { drum: 'x...s...', arp: '..1...1.' }),
   story: T(66, 'Am Em F C Dm Am E E', 'e5 - - - c5 - - -|b4 - - - g4 - - -|a4 - - c5 f5 - - -|e5 - - - - - - -|d5 - - - f5 - e5 -|c5 - - - a4 - - -|b4 - - - g#4 - - -|b4 - - - . . . .', { arp: '0...1...', leadVol: .8 }),
   boss: T(152, 'Dm Dm Bb A Dm F Gm A', 'd5 . d5 f5 a5 - g5 f5|d5 . d5 f5 a5 - c6 a5|bb5 - f5 d5 bb4 d5 f5 bb5|a5 - e5 c#5 a4 c#5 e5 a5|d6 - - a5 f5 - a5 d6|c6 - - a5 f5 - c5 f5|bb5 - g5 d5 g5 bb5 d6 -|c#6 - a5 - e5 - c#5 e5', { lead: 'sawtooth', leadVol: .6, bass: 'sawtooth', drum: 'xhshxxsh', arp: '' }),
-  hidden: T(138, 'Cm Ab Fm G Cm Eb Db G', 'c5 - g5 - d#5 - c6 -|g#5 - - d#5 c5 - d#5 g#5|f5 - c6 - g#5 - f5 -|g5 - - d5 b4 d5 g5 b5|c6 . c6 b5 c6 - g5 -|a#5 . a#5 g#5 a#5 - d#5 -|g#5 - f5 - c#5 - f5 g#5|g5 - - - d6 - b5 -', { lead: 'square', leadVol: .5, bass: 'sawtooth', drum: 'x.sxxxs.', arp: '02120212' }),
+  // 特別なボスの曲：合唱と地鳴りを重ねる
+  nushi1: T(144, 'Cm Cm Ab G Cm Eb Fm G Ab Bb Cm Cm Fm Ab G G', 'c5 - - g5 - - d#5 -|c5 d5 d#5 g5 c6 - b5 g5|g#5 - - d#6 - - c6 -|b5 - g5 - d5 - g5 b5|c6 - - g5 c6 d6 d#6 -|d#6 - d6 c6 a#5 - g5 -|g#5 - f5 g#5 c6 - f6 -|d6 - - - b5 - g5 -|d#6 - - - c6 - g#5 -|f6 - - - d6 - a#5 -|g6 - - d#6 - - c6 -|g5 c6 d#6 g6 - - . .|f6 - d#6 - c6 - g#5 -|d#6 - c6 - g#5 - d#5 -|d6 - - - g5 - b5 -|d6 - g6 - - - . .', { lead: 'sawtooth', leadVol: .5, bass: 'sawtooth', drum: 'T.xhs.xxT.xhsxss', arp: '02120212', choir: 1, drone: .8, bell: 4 }),
+  nushi2: T(120, 'Am F Dm E Am C Bb E', 'e5 - - a5 - - c6 -|a5 - - f5 - c5 f5 -|d6 - - a5 - f5 a5 -|g#5 - - b5 - e6 - -|a5 c6 e6 - d6 c6 b5 a5|g5 - c6 - e6 - g6 -|f6 - d6 - a#5 - f5 -|e6 - - - g#5 - b5 -', { lead: 'square', leadVol: .45, bass: 'sawtooth', drum: 'T..hT.hhs..hTxsx', arp: '01210121', choir: 1.2, drone: .8, bell: 2 }),
+  saigo: T(160, 'Dm Bb Gm A Dm F Bb A Gm Dm Eb A Dm C# D A', 'd5 . a5 . d6 - c#6 a5|a#5 - - f5 d5 f5 a#5 -|g5 . d6 . g6 - f6 d6|e6 - - c#6 a5 - e5 a5|f6 - e6 d6 a5 - d6 f6|a6 - - f6 c6 - f6 -|a#5 d6 f6 a#6 - a6 f6 d6|e6 - - - c#6 - a5 -|d6 - - - a#5 - g5 -|a5 - - - d6 - f6 -|g6 - - d#6 a#5 - d#6 -|c#6 - e6 - a6 - - -|d6 d6 . d6 f6 - a6 -|g#6 - - f6 c#6 - g#5 -|a6 - f#6 - d6 - a5 -|c#6 - e6 - a5 - . .', { lead: 'sawtooth', leadVol: .55, bass: 'sawtooth', drum: 'c.xxsxxhTxxhsxsx', arp: '01230123', choir: 1.4, drone: 1, bell: 2 }),
+  ura1: T(134, 'Cm Db Cm G Fm Db Ab G', 'c5 - c#5 - g5 - f#5 -|f5 - g#5 - c#6 - c6 g#5|g5 - d#5 - c5 d#5 g5 c6|b5 - - f5 d5 - g4 -|g#5 - f5 g#5 c6 - f6 -|f6 - c#6 - g#5 - f5 -|d#6 - c6 - g#5 - d#5 -|d6 - b5 - g5 - . .', { lead: 'square', leadVol: .45, bass: 'sawtooth', drum: 'x.sxTxs.', arp: '02120212', choir: .8, drone: 1 }),
+  ura2: T(108, 'Em Eb Em C Am F B B', 'b5 - g5 - e5 - b5 -|a#5 - g5 - d#5 - a#5 -|e6 - b5 - g5 - e6 -|c6 - g5 - e5 - g5 c6|a5 - c6 - e6 - a6 -|f6 - c6 - a5 - f5 -|d#6 - b5 - f#5 - b5 d#6|f#6 - - - b5 - . .', { lead: 'sine', leadVol: 1.2, bass: 'sawtooth', drum: 'T...x..hT.x.s...', arp: '0.1.2.1.', choir: 1, drone: .9, bell: 1 }),
+  ura3: T(148, 'F#m F#m D C# F#m G F#m C#', 'f#5 . f#5 g5 f#5 . c#6 -|a5 . f#5 c#5 f#5 a5 c#6 f#6|d6 - a5 - f#5 a5 d6 -|f6 - c#6 - g#5 - c#6 f6|f#6 - - c#6 a5 - f#5 -|g6 - d6 - b5 - g5 -|a5 c#6 f#6 a6 - g#6 f#6 c#6|f6 - g#6 - c#6 - . .', { lead: 'sawtooth', leadVol: .5, bass: 'square', drum: 'c.xhsxxxTxshsxss', arp: '02130213', choir: .9, drone: 1 }),
   // 章ごとの戦いの曲
   gendai: T(132, 'Em C D B Em G Am B', 'e5 g5 b5 . a5 g5 e5 .|g5 . e5 c5 e5 g5 c6 -|a5 . f#5 d5 f#5 a5 d6 -|b5 - f#5 - d#5 - f#5 b5|e6 - b5 g5 . b5 e6 .|d6 - b5 g5 . b5 d6 .|c6 b5 a5 e5 a5 c6 e6 -|d#6 - b5 - f#5 - . .', { lead: 'square', leadVol: .5, drum: 'x.h.s.hx', arp: '..2...1.' }),
   ikai: T(100, 'Am Am Dm E Am F Dm E', 'e5 - f5 e5 c5 - b4 -|a4 - b4 c5 e5 - - -|f5 - a5 f5 e5 - d5 -|e5 - - - b4 - - -|a5 - b5 a5 f5 - e5 -|f5 - e5 c5 a4 - c5 -|d5 - f5 - a5 - b5 a5|g#5 - e5 - - - . .', { drum: 'x..x..s.', arp: '0..1..2.' }),
@@ -30,6 +36,7 @@ const TRACKS = {
   sabaku: T(104, 'Em F Em B Em F Dm Em', 'e5 - f5 g#5 b5 - g#5 f5|a5 - - g#5 f5 - e5 -|b4 e5 f5 e5 g#5 - e5 -|d#5 - f#5 - b5 - - -|e6 - d6 c6 b5 - g#5 -|a5 c6 a5 - f5 - e5 -|d5 f5 a5 - g#5 f5 d5 -|e5 - - - . . b4 .', { lead: 'triangle', arp: '0.2.0.1.', drum: 'x..hs.h.' }),
   sumi: T(98, 'Cm Cm Ab G Cm Fm Ab G', 'c4 . c4 . d#4 . c4 .|g4 - . f4 d#4 - . .|g#4 . g#4 . c5 . d#5 .|d5 - - - b4 - g4 -|c5 . d#5 - g5 - . .|f5 - g#5 - f5 - c5 -|d#5 - c5 - g#4 - c5 -|g4 - b4 - d5 - . .', { lead: 'square', leadVol: .4, bass: 'square', drum: 'x...s..h', arp: '0..1..2.' }),
   shosai: T(86, 'Am F C G Am F Dm E', 'e5 - - a5 - - c6 -|a5 - - - f5 - - -|g5 - - c6 - - e6 -|d6 - - - b5 - g5 -|c6 - b5 - a5 - e5 -|f5 - a5 - c6 - - -|d6 - c6 - a5 - f5 -|g#5 - - - b5 - - -', { lead: 'sine', leadVol: 1.2, bass: 'sine', arp: '01232100', drum: '........' }),
+  hajime: T(118, 'D A Bm G D F#m G A', 'f#5 - a5 - d6 - - -|c#6 - a5 - e5 - a5 c#6|d6 - - b5 f#5 - b5 -|g5 - b5 - d6 - g6 -|a6 - f#6 - d6 - a5 -|c#6 - - a5 f#5 - c#6 -|b5 - d6 - g6 - f#6 d6|e6 - - - a5 - . .', { lead: 'triangle', leadVol: 1.1, drum: 'x.h.s.h.', arp: '01210121', choir: .6, bell: 4 }),
   kikai: T(128, 'Em Em C D Em G Am B', 'e4 e5 . e4 g4 . b4 .|e4 e5 . e4 a4 . g4 .|c5 . g4 c5 e5 - c5 .|d5 . a4 d5 f#5 - d5 .|e5 e5 b4 e5 g5 - f#5 e5|g5 . d5 g5 b5 - g5 .|a5 - e5 c5 a4 c5 e5 a5|b5 - f#5 - d#5 - b4 .', { lead: 'square', leadVol: .45, bass: 'square', drum: 'x.hhs.hh', arp: '0.2.1.2.' }),
 };
 BGM.TRACKS = TRACKS;
@@ -62,6 +69,16 @@ const note = (f, t, len, type, vol, attack = 0.015) => {
   gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(vol, t + attack); gn.gain.setValueAtTime(vol * .8, t + Math.max(attack, len * .6)); gn.gain.exponentialRampToValueAtTime(0.0001, t + len);
   o.connect(gn); gn.connect(bus); o.start(t); o.stop(t + len + 0.02);
 };
+// 特別な曲の厚み：少しずらした声を重ねた合唱、低いうなり、鐘
+const choir = (f, t, len, vol) => {
+  const lp = ac.createBiquadFilter(), gn = ac.createGain();
+  lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 3;
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.linearRampToValueAtTime(vol, t + len * .3); gn.gain.setValueAtTime(vol, t + len * .7); gn.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  lp.connect(gn); gn.connect(bus);
+  [-9, 0, 8].forEach(c => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = c; o.connect(lp); o.start(t); o.stop(t + len + 0.05); });
+};
+const bell = (f, t, vol) => [[1, 1], [2.76, .45], [5.4, .2]].forEach(([r, v]) => note(f * r, t, 1.8 / r + .2, 'sine', vol * v, .004));
+const timpani = (f, t, vol) => { const o = ac.createOscillator(), gn = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f * 1.6, t); o.frequency.exponentialRampToValueAtTime(f, t + .08); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + .5); o.connect(gn); gn.connect(bus); o.start(t); o.stop(t + .52); };
 const hat = (t, vol, from, len) => {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain();
   s.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = from;
@@ -80,7 +97,12 @@ function put(tr, i, t, e) {
   const a = tr.arp[k % (tr.arp.length || 1)];
   if (a && a !== '.') note(ch[Number(a) % ch.length] * 2, t, e * .85, 'triangle', .05);
   const d = tr.drum[k % (tr.drum.length || 1)];
-  if (d === 'x') kick(t, .22); else if (d === 's') hat(t, .09, 1500, .12); else if (d === 'h') hat(t, .045, 7000, .05);
+  if (tr.choir && k === 0) ch.forEach(f => choir(f, t, e * per * 1.05, .022 * tr.choir));
+  if (tr.drone && k === 0) note(ch[0] / 4, t, e * per * 1.05, 'sawtooth', .09 * tr.drone, .2);
+  if (tr.bell && k === 0 && bar % tr.bell === 0) bell(ch[0] * 2, t, .09);
+  if (d === 'T') { timpani(ch[0] / 2, t, .3); hat(t, .05, 900, .1); }
+  else if (d === 'c') { kick(t, .22); hat(t, .1, 3000, .7); }
+  else if (d === 'x') kick(t, .22); else if (d === 's') hat(t, .09, 1500, .12); else if (d === 'h') hat(t, .045, 7000, .05);
 }
 function tick() {
   if (!ac || ac.state !== 'running' || !cur) return;

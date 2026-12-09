@@ -1,0 +1,140 @@
+// 特別なボスの大技の演出。見せるだけで、当たる量は core.js が決める
+// SIG.play(名前, { from: ボスの中心, targets: 仲間の中心, rect: 戦場の四角 }) → 命中するまでの時間(ms)
+(function (g) {
+const SIG = {};
+const TAU = Math.PI * 2;
+const th = (c, bit, grav = 200) => ({ c, bit, g: grav });
+const each = (n, fn) => { for (let i = 0; i < n; i++) fn(i); };
+const rand = (a, b) => a + Math.random() * (b - a);
+// 前ぶれ：ボスに力が集まる
+const omen = (p, t) => {
+  FX.gather(p.x, p.y, t, 46, { r: 190, size: 10, life: 800 });
+  FX.sigil(p.x, p.y + 70, t, 130, { life: 1200, style: 2 });
+  FX.glow(p.x, p.y, t.c[0], 190, { life: 900, alpha: .7 });
+};
+// 命中：全員の足元で弾ける
+const burst = (targets, t, at, big) => targets.forEach((q, i) => {
+  const d = at + FX.dur(i * 45);
+  FX.ring(q.x, q.y + 16, t.c[1], big ? 110 : 80, { width: 12, delay: d, squash: .5 });
+  FX.glow(q.x, q.y, t.c[0], big ? 120 : 80, { delay: d });
+  FX.spark(q.x, q.y, t, big ? 26 : 16, { speed: 380, size: 11, delay: d });
+});
+const FXS = {
+  // 白い大波が画面を横切る
+  tide({ from, targets, rect, hit }) {
+    const t = th(['#3aa0ff', '#dff4ff', '#ffffff'], 'paper', 260); omen(from, t);
+    each(9, k => each(7, i => {
+      const y = rect.top + rect.height * (.28 + i * .11), d = FX.dur(480 + k * 55 + i * 12);
+      FX.shot(rect.right + 40, y - 30, rect.left - 40, y + rand(-20, 40), t, { bit: k % 2 ? 'paper' : 'drop', size: 16, life: 520, delay: d, arc: 60, spin: 8 });
+    }));
+    burst(targets, t, hit, true);
+  },
+  // 地面から根が突き上げ、花びらが舞う
+  roots({ from, targets, rect, hit }) {
+    const t = th(['#7a3dd0', '#f0a8ff', '#fff0ff'], 'petal', 40); omen(from, t);
+    each(46, i => FX.fall(rect.left + rand(0, rect.width), rect.top + rect.height * rand(.4, .9), t, { bit: 'petal', size: 10, life: 900, delay: FX.dur(rand(100, 900)), from: 300, spin: 5 }));
+    targets.forEach((q, i) => each(3, k => {
+      const x = q.x + (k - 1) * 26, d = hit - FX.dur(140) + FX.dur(i * 40 + k * 30);
+      FX.line(x + rand(-30, 30), rect.bottom, x, q.y - 40, th(['#2a1250', '#8a4fd0', '#f0c8ff']), { width: 13, delay: d, life: 520 });
+    }));
+    burst(targets, t, hit, false);
+  },
+  // 巨大な黒い点が落ち、世界が一瞬止まる
+  period({ from, targets, rect, hit }) {
+    const t = th(['#ff1f4b', '#ffd34d', '#ffffff'], 'shard', 120); omen(from, t);
+    const cx = rect.left + rect.width * .36, cy = rect.top + rect.height * .55;
+    FX.rays(cx, cy, '#ff1f4b', { n: 18, r: 460, life: FX.dur(1500), speed: 1.4 });
+    each(4, i => FX.ring(cx, cy, i % 2 ? '#ffd34d' : '#ff1f4b', 260 - i * 40, { width: 6, life: 700, delay: FX.dur(i * 150) }));
+    FX.fall(cx, cy, th(['#05010a', '#1a0010', '#3a0018']), { bit: 'ball', size: 74, life: 520, delay: hit - FX.dur(520), from: 520, spin: 0, dx: 0 });
+    each(14, i => { const a = i * TAU / 14; FX.zap(cx, cy, cx + Math.cos(a) * 300, cy + Math.sin(a) * 300, t, { width: 6, delay: hit + FX.dur(i % 3 * 50), life: 420 }); });
+    FX.glow(cx, cy, '#ff1f4b', 420, { delay: hit, life: 700 });
+    burst(targets, t, hit, true);
+  },
+  // 紙くずと墨の竜巻
+  storm({ from, targets, rect, hit }) {
+    const t = th(['#4a3a7a', '#d8ccff', '#14102c'], 'paper', -60); omen(from, t);
+    each(80, i => { const y = rect.top + rect.height * rand(.25, .95), x = rect.left + rand(-40, rect.width * .8);
+      FX.shot(x, y, x + rand(-90, 90), y - rand(60, 200), t, { bit: i % 3 ? 'paper' : 'shadow', size: rand(8, 16), life: 520, delay: FX.dur(rand(200, 1100)), arc: rand(-120, 120), spin: 12 }); });
+    burst(targets, t, hit, false);
+  },
+  // 鎖が四方から締めつけ、咆哮の輪が広がる
+  chains({ from, targets, rect, hit }) {
+    const t = th(['#1f9a5a', '#b6ffcb', '#e8fff0'], 'ring', 300); omen(from, t);
+    each(5, i => FX.ring(from.x, from.y, '#b6ffcb', 180 + i * 60, { width: 8, delay: FX.dur(300 + i * 110), life: 650 }));
+    targets.forEach((q, i) => each(2, k => {
+      const sx = k ? rect.right : rect.left, sy = rect.top + rect.height * (.2 + i * .14), d = hit - FX.dur(260) + FX.dur(i * 30);
+      FX.line(sx, sy, q.x, q.y, th(['#3a4a44', '#9fb4aa', '#ffffff']), { width: 7, delay: d, life: 560 });
+      each(6, n => FX.shot(sx + (q.x - sx) * n / 6, sy + (q.y - sy) * n / 6, q.x, q.y, t, { bit: 'ring', size: 9, life: 300, delay: d, trail: false }));
+    }));
+    burst(targets, t, hit, false);
+  },
+  // 万年筆の一閃
+  stroke({ from, targets, rect, hit }) {
+    const t = th(['#1a1440', '#ffd34d', '#fff6c8'], 'drop', 420); omen(from, t);
+    const y = rect.top + rect.height * .55;
+    FX.slash(rect.left + rect.width * .4, y, t, -.5, rect.width * 1.1, { width: 34, delay: hit - FX.dur(160), life: 520 });
+    FX.slash(rect.left + rect.width * .4, y, th(['#ffd34d', '#fff6c8', '#ffffff']), .55, rect.width, { width: 20, delay: hit, life: 460 });
+    each(40, () => FX.fall(rect.left + rand(0, rect.width * .8), y + rand(-80, 160), t, { bit: 'drop', size: rand(7, 15), life: 600, delay: hit + FX.dur(rand(0, 200)), from: 120, spin: 1 }));
+    burst(targets, t, hit, true);
+  },
+  // 音の輪と音符
+  rings({ from, targets, rect, hit }) {
+    const t = th(['#ffb13d', '#ff6fb0', '#fff0d0'], 'note', -80); omen(from, t);
+    each(9, i => FX.ring(from.x, from.y, t.c[i % 3], 90 + i * 55, { width: 5, delay: FX.dur(250 + i * 100), life: 800 }));
+    each(40, i => FX.shot(from.x, from.y, rect.left + rand(0, rect.width * .6), rect.top + rect.height * rand(.2, .95), t, { bit: i % 4 ? 'note' : 'bell', size: 13, life: 560, delay: FX.dur(rand(250, 900)), arc: rand(-90, 90), spin: 4 }));
+    burst(targets, t, hit, false);
+  },
+  // 砲弾の雨
+  barrage({ from, targets, rect, hit }) {
+    const t = th(['#0f6a8a', '#7fe8ff', '#ffffff'], 'ember', -120); omen(from, t);
+    each(18, i => {
+      const q = targets[i % targets.length] || from, x = q.x + rand(-45, 45), y = q.y + rand(-25, 30), d = hit - FX.dur(300) + FX.dur(i * 45);
+      FX.shot(from.x, from.y - 60, x, y, th(['#123040', '#2f6070', '#bfefff']), { bit: 'ball', size: 14, life: 300, delay: d - FX.dur(150), arc: 170 });
+      FX.glow(x, y, '#7fe8ff', 70, { delay: d + FX.dur(150) }); FX.spark(x, y, t, 12, { speed: 300, delay: d + FX.dur(150) });
+    });
+    burst(targets, t, hit, false);
+  },
+  // 上下から大顎が閉じる
+  fangs({ from, targets, rect, hit }) {
+    const t = th(['#8a1030', '#ff5a6e', '#ffe8ec'], 'spike', 200); omen(from, t);
+    targets.forEach((q, i) => each(5, k => {
+      const x = q.x + (k - 2) * 20, d = hit - FX.dur(200) + FX.dur(i * 25);
+      FX.line(x, q.y - 110, x + (2 - k) * 5, q.y - 8, th(['#4a0818', '#ffe8ec', '#ffffff']), { width: 11, delay: d, life: 380 });
+      FX.line(x + 10, q.y + 110, x + (2 - k) * 5, q.y + 8, th(['#4a0818', '#ffe8ec', '#ffffff']), { width: 11, delay: d, life: 380 });
+    }));
+    burst(targets, t, hit, true);
+  },
+  // しおりの赤い渦
+  vortex({ from, targets, rect, hit }) {
+    const t = th(['#d0213f', '#ffb13d', '#fff0d0'], 'tag', 0); omen(from, t);
+    const cx = rect.left + rect.width * .34, cy = rect.top + rect.height * .58;
+    each(70, i => { const a = i * .55, r = 300 - i * 3.4;
+      FX.shot(cx + Math.cos(a) * r, cy + Math.sin(a) * r * .6, cx + Math.cos(a + 1.6) * r * .4, cy + Math.sin(a + 1.6) * r * .24, t, { bit: 'tag', size: 13, life: 460, delay: FX.dur(150 + i * 13), arc: 40, spin: 9 }); });
+    each(3, i => FX.sigil(cx, cy, t, 190 - i * 50, { life: 1500, squash: .55, delay: FX.dur(i * 150), style: 2 }));
+    burst(targets, t, hit, true);
+  },
+  // 活字のかたまりが降り注ぐ
+  blocks({ from, targets, rect, hit }) {
+    const t = th(['#4a4458', '#ffd34d', '#f4ecdc'], 'piece', 500); omen(from, t);
+    each(44, i => FX.fall(rect.left + rand(0, rect.width * .75), rect.top + rect.height * rand(.4, .92), t, { bit: i % 3 ? 'piece' : 'frame', size: rand(14, 30), life: 420, delay: FX.dur(300 + i * 20), from: 460, spin: 2, dx: 0 }));
+    burst(targets, t, hit, true);
+  },
+  // 地面が割れて白と黒の波が噴き上がる
+  quake({ from, targets, rect, hit }) {
+    const t = th(['#101018', '#ffffff', '#8aa0c8'], 'drop', 380); omen(from, t);
+    each(6, i => FX.ring(rect.left + rect.width * .35, rect.bottom - 60, i % 2 ? '#ffffff' : '#3a3a58', 140 + i * 70, { width: 14, delay: FX.dur(350 + i * 90), life: 700, squash: .3 }));
+    each(7, i => { const x = rect.left + rect.width * (.04 + i * .11);
+      FX.zap(x, rect.bottom, x + rand(-60, 60), rect.top + rect.height * .4, t, { width: 6, delay: hit - FX.dur(180) + FX.dur(i * 35), life: 420 });
+      FX.pillar(x, rect.bottom - 30, t, { w: 34, h: rect.height * .55, delay: hit + FX.dur(i * 30) }); });
+    burst(targets, t, hit, false);
+  },
+};
+SIG.names = Object.keys(FXS);
+SIG.play = (name, o) => {
+  const hit = FX.dur(1200);
+  (FXS[name] || FXS.storm)(Object.assign({ hit }, o));
+  return hit;
+};
+g.SIG = SIG;
+if (typeof module !== 'undefined') module.exports = SIG;
+})(typeof window !== 'undefined' ? window : globalThis);

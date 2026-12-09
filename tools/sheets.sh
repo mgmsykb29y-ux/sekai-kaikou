@@ -65,5 +65,12 @@ python3 -I tools/slice.py stock/ch9_13/36_mob12.webp 3 2 mob12_0 mob12_1 mob12_2
 python3 -I tools/slice.py stock/ch11_14/r_37_mob13.webp 3 2 mob13_0 mob13_1 mob13_2 mob13_3 mob13_4 mob13_5 --auto
 python3 -I tools/slice.py stock/ch11_14/38_mob14.webp 3 2 mob14_0 mob14_1 mob14_2 mob14_3 mob14_4 mob14_5 --auto
 for i in 11 12 13 14; do python3 -I tools/feather.py img/c/boss${i}_0.webp 0.14; done
+# 15章・裏ボス第3部・11〜13章の背景（元絵は stock/ch15）。敵の中上（白い長虫）は14章の長虫と似るので使わない
+python3 -I tools/slice.py stock/ch15/29_boss15.webp 1 1 boss15_0 --auto && python3 -I tools/feather.py img/c/boss15_0.webp 0.12
+python3 -I tools/slice.py stock/ch15/31_hidden_part3.webp 3 1 hid3_0 hid3_1 hid3_2 --auto
+for i in 0 1 2; do python3 -I tools/feather.py img/c/hid3_$i.webp 0.14; done
+python3 -I tools/slice.py stock/ch15/39_mob15.webp 3 2 mob15_0 - mob15_2 mob15_3 mob15_4 mob15_5 --auto --to=1030,330,1536,478,2
+python3 -I tools/dewhite.py img/c/mob15_0.webp
+# 背景は bg_ch11_13 を x0-510（氷庫）、514-1022（砂漠）、1026-1536（墨の都）で直接切る
 # 裏ボス第2部
 python3 -I tools/slice.py stock/ch11_14/30_hidden_part2.webp 3 1 hid2_0 hid2_1 hid2_2 --auto --gap=848,36 --gap=819,47 --gap=779,62 --gap=837,70 --gap=847,72 --gap=842,107 --gap=814,125 --gap=745,107 --gap=751,157 --gap=735,124 --gap=703,184 --gap=828,145 --gap=761,163 --gap=860,183 --gap=851,195 --gap=555,218 --gap=744,225 --gap=701,229 --gap=648,235 --gap=875,237 --gap=838,238 --gap=673,260 --gap=962,251 --gap=718,274 --gap=842,264 --gap=823,280 --gap=800,290 --gap=771,299 --gap=794,294 --gap=758,305 --gap=805,291 --gap=742,311 --gap=915,317 --gap=834,317 --gap=756,334 --gap=919,334 --gap=528,329 --gap=839,332 --gap=845,351 --gap=830,347 --gap=821,353 --gap=911,354 --gap=799,382 --gap=893,361 --gap=883,381 --gap=905,370 --gap=841,377 --gap=829,386 --gap=808,390 --gap=819,390 --gap=906,386 --gap=952,386 --gap=967,416 --gap=823,423 --gap=885,437 --gap=899,448 --gap=947,457 --gap=941,468 --gap=927,474 --gap=906,475 --gap=958,467 --gap=892,486 --gap=971,509 --gap=881,507

@@ -143,6 +143,7 @@ SFX.ultHit = (st, t = 0) => play('ult', 0.12, () => {
   if (t >= 3) chime([1047, 1319, 1568, 2093], { step: 0.06, dur: 0.6, vol: 0.09, at: 0.2 });
 });
 SFX.support = type => play('sup', 0.15, () => chime(type === 'heal' ? [523, 659, 784, 1047, 1319] : type === 'guard' ? [294, 440, 587, 880] : [392, 523, 659, 988], { step: 0.07, dur: 0.5, vol: 0.11, type: type === 'guard' ? 'square' : 'triangle' }));
+SFX.dread = () => play('dread', 0.4, () => { boom(0.7, 0, 1.4); boom(0.5, 0.35, 1.1); tone(55, 1.3, { type: 'sawtooth', vol: 0.2, to: 38 }); tone(58, 1.3, { type: 'sawtooth', vol: 0.14, to: 41 }); noise(1.1, { vol: 0.16, from: 2600, to: 90, q: 3, echo: 0.4 }); });
 SFX.warning = () => play('warn', 0.5, () => { for (let i = 0; i < 3; i++) { tone(330, 0.22, { type: 'sawtooth', vol: 0.17, at: i * 0.3, to: 220 }); boom(0.2, i * 0.3, 0.2); } });
 SFX.page = () => play('page', 0.12, () => { noise(0.28, { vol: 0.16, from: 500, to: 4200, q: 0.8 }); noise(0.12, { vol: 0.09, at: 0.2, from: 3000, to: 900 }); });
 SFX.warp = () => play('warp', 0.5, () => { noise(1.0, { vol: 0.18, from: 200, to: 5000, q: 2, attack: 0.5 }); tone(90, 1.0, { type: 'sawtooth', vol: 0.07, to: 520, echo: 0.5 }); boom(0.3, 0.92, 0.5); });

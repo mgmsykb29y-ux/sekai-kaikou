@@ -28,7 +28,7 @@ const used = ['data', 'core', 'art', 'scene', 'ui', 'show', 'guide'].map(n => fs
 const lack = [...new Set([...used].filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c) && !have.has(c)))];
 assert.strictEqual(lack.join(''), '', 'フォントに無い字（tools/font.py）');
 D.BGS.forEach(k => assert(fs.existsSync(__dirname + `/../img/bg/${k}.webp`), k + ' の背景がない'));
-assert.strictEqual(D.HIDDEN.length, 6);
+assert.strictEqual(D.HIDDEN.length, 9);
 D.CHAPTERS.slice(5).forEach(c => ['intro', 'mid', 'pre', 'outro'].forEach(k => assert(Array.isArray(c[k]) && c[k].length >= 4, c.name + ' ' + k)));
 D.HIDDEN.forEach(h => assert(D.IMAGES.includes(h.img) && D.BGS.includes(h.bg), h.name));
 const hs = K.newState(0); assert(!K.hiddenOpen(hs, D.HIDDEN[0])); hs.cleared = 20; assert(K.hiddenOpen(hs, D.HIDDEN[0]));
@@ -54,7 +54,7 @@ const rb = mk('regen', false); rb.enemies[0].hp = rb.enemies[0].max / 2; rb.unit
 const th = mk('thorn', false); th.units.forEach(u => { u.cd = 0; }); K.step(th, 0.01); assert(th.units.some(u => u.hp < u.max) , '反撃'); assert(th.units.every(u => u.hp > 0));
 D.HIDDEN[0].traits = keep;
 // 第2部
-assert.strictEqual(K.MAX_STAGE, 140);
+assert.strictEqual(K.MAX_STAGE, 150);
 // 人物帳は全員分
 const GR = require('../js/lore2.js'); D.CHARS.forEach(c => assert(GR.G[c.id] && GR.G[c.id].length === 4 && GR.G[c.id].every(Boolean), c.id + ' の進化後の人物帳'));
 Object.keys(D.BRANCH).forEach(id => assert(GR.B[id] && GR.B[id].length === 2, id + ' の分岐の人物帳'));
@@ -63,7 +63,7 @@ D.CHARS.filter(c => c.rarity === 3).forEach(c => assert(D.BRANCH[c.id] && D.IMAG
 D.CHARS.forEach(c => [0, 1, 2].forEach(i => assert(D.IMAGES.includes(c.id + '_' + i), c.id + i)));
 D.CHAPTERS.forEach(c => assert(D.BGS.includes(c.id), c.id + ' の背景'));
 D.BONDS.forEach(b => b.need.forEach(i => assert(D.charById(i), b.name)));
-for (let n = 2; n <= 140; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
+for (let n = 2; n <= 150; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1), 'だんだん強く ' + n);
 const aw = K.newState(0); aw.chars.poston = { lv: 200, stage: 2, br: 0, lb: 0, ult: 1, aw: 5 }; aw.paper = 1e9; aw.chars.poston.lv = K.cap(aw.chars.poston);
 assert(!K.canAwaken(aw, 'poston'), '6段階目は第1部の後'); aw.cleared = 50; assert(K.canAwaken(aw, 'poston'));
 // 物語
@@ -101,9 +101,9 @@ const ir = K.newState(0); ir.bank = 90; assert.strictEqual(K.claim(ir).shiori, 1
 const SFX = require('../js/sfx.js'); Object.keys(FX.STYLES).forEach(k => assert(SFX.FAMILY[k], k + ' の音がない'));
 // 曲：全章にあり、譜面が正しい
 const BGM = require('../js/bgm.js');
-['title', 'home', 'team', 'summon', 'library', 'shop', 'story', 'boss', 'hidden'].concat(D.CHAPTERS.map(c => c.id)).forEach(id => assert(BGM.TRACKS[id], id + ' の曲がない'));
+['title', 'home', 'team', 'summon', 'library', 'shop', 'story', 'boss', 'nushi1', 'nushi2', 'saigo', 'ura1', 'ura2', 'ura3'].concat(D.CHAPTERS.map(c => c.id)).forEach(id => assert(BGM.TRACKS[id], id + ' の曲がない'));
 for (const [id, t] of Object.entries(BGM.TRACKS)) {
-  assert.strictEqual(t.mel.length, 8, id); t.chords.forEach(c => assert(BGM.chord(c), id + ' ' + c)); assert.strictEqual(t.chords.length, 8, id);
+  assert([8, 16].includes(t.mel.length), id); t.chords.forEach(c => assert(BGM.chord(c), id + ' ' + c)); assert.strictEqual(t.chords.length, t.mel.length, id);
   t.mel.forEach((bar, i) => { assert.strictEqual(bar.length, t.beats * 2, id + ' ' + i + ' ' + bar.join(' ')); bar.forEach(n => assert(n === '.' || n === '-' || BGM.freq(n) > 0, id + ' ' + n)); });
 }
 // 初めての仲間には NEW の印（fresh）が付き、保存にも残る
@@ -180,4 +180,23 @@ console.log('ok2');
   const s = K.newState(0); const at = n => { s.cleared = n; return K.awMax(s); };
   assert.deepStrictEqual([0, 50, 99, 100].map(at), [5, 10, 10, 20]);
   console.log('ok4');
+}
+
+// 特別なボスと大技
+{
+  const SIG = require('../js/sig.js'), BGM = require('../js/bgm.js');
+  Object.values(D.SIGS).forEach(x => { assert.ok(SIG.names.includes(x.fx), x.fx); assert.ok(BGM.TRACKS[x.bgm], x.bgm); });
+  D.HIDDEN.forEach(h => assert.ok(D.SIGS[h.id], h.id));
+  const s = K.newState(0); s.cleared = 149;
+  assert.strictEqual(K.newBattle(s, 50).special, D.SIGS.part1);
+  assert.strictEqual(K.newBattle(s, 100).special, D.SIGS.part2);
+  assert.strictEqual(K.newBattle(s, 150).special, D.SIGS.final);
+  assert.strictEqual(K.newBattle(s, 140).special, null);
+  assert.strictEqual(K.newMaterial(Object.assign(K.newState(0), { cleared: 50 }), 'ink').special, null);
+  assert.strictEqual(K.newTrial(s, 'c_beni', 5).special, null);
+  const b = K.newHidden(s, 'draft'); b.units.forEach(u => { u.hp = u.max = 1e30; u.atk = 1; });
+  let sig = 0, sigHits = 0; for (let i = 0; i < 400 && !b.over; i++) K.step(b, 0.1).forEach(e => { if (e.type === 'sig') sig++; if (e.sig) sigHits++; });
+  assert.ok(sig >= 2); assert.strictEqual(sigHits, sig * 3);
+  assert.strictEqual(K.sanitize({ myline: 'x'.repeat(99) }, 0).myline.length, 40);
+  console.log('ok5');
 }

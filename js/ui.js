@@ -164,7 +164,7 @@ let telling = false;
 function syncBgm() {
   if (telling) return BGM.play('story');
   if (!S.hero || !S.hero.name) return BGM.play('title');
-  if (battle) return BGM.play(battle.hidden ? 'hidden' : battle.info.boss && battle.wave === battle.waves ? 'boss' : battle.info.ch.id);
+  if (battle) return BGM.play(battle.special && battle.wave === battle.waves ? battle.special.bgm : battle.info.boss && battle.wave === battle.waves ? 'boss' : battle.info.ch.id);
   BGM.play(tab === 'battle' ? K.stageInfo(stageSel || Math.min(K.MAX_STAGE, S.cleared + 1)).ch.id : { home: 'home', team: 'team', summon: 'summon', more: 'library', shop: 'shop' }[tab]);
 }
 
@@ -329,6 +329,17 @@ function enterStage(n) {
     S.seen[sc.key] = 1; save(); story(sc.title, sc.lines, run, bg); };
   run();
 }
+// 結末：続きの一行は、主人公（あなた）が書く
+function writeLine() {
+  telling = true; syncBgm();
+  const o = overlay(`<div class="card center"><h2>続きの一行</h2><p>白い頁に、あなたの言葉で最初の一行を書いてください。</p>
+    <input id="myline" class="myline" maxlength="40" placeholder="また、あした。" value="${esc(S.myline || '')}"></div><button class="btn pri" id="wl">書く</button>`, 'asa');
+  $('#wl', o).onclick = () => {
+    S.myline = $('#myline', o).value.trim().slice(0, 40) || 'また、あした。'; save(); telling = false; closeOverlay(); syncBgm();
+    SFX.epic(); FX.rate = 1; FX.confetti(160); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2600, rainbow: true });
+    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', sub: `${esc(S.hero.name)}の物語は、ここから続く`, bg: 'title' }]);
+  };
+}
 function story(title, lines, done, bg) {
   let i = 0;
   telling = true; syncBgm();
@@ -384,7 +395,7 @@ function startBattle(n, hid, trial, mat) {
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる
   const wipe = document.createElement('div'); wipe.className = 'pagewipe'; field.appendChild(wipe); setTimeout(() => wipe.remove(), 700); SFX.page();
-  if (hid || (info.boss && me.waves === 1)) setTimeout(() => { if (battle === me) { bossIn(); SFX.warning(); } }, 300);
+  if (hid || (info.boss && me.waves === 1)) setTimeout(() => { if (battle === me) { bossIn(); if (me.special) dread(); else SFX.warning(); } }, 300);
   const bonds = K.partyMods(S).list;
   if (bonds.length) setTimeout(() => { if (battle === me) say('絆：' + bonds.slice(0, 3).join('・'), 'bond'); }, battle.rw.length ? 1100 : 300);
   if (battle.rw.length) say('改稿：' + battle.rw.map(id => { const r = D.REWRITES.find(x => x.id === id); return r.from + '→' + r.to; }).join('　'));
@@ -439,7 +450,7 @@ function startBattle(n, hid, trial, mat) {
     return ms;
   };
   // 開幕の頁めくり（ボス戦は登場の演出）が終わるまで戦いを始めない
-  let hold = performance.now() + (hid || (info.boss && me.waves === 1) ? 300 + FX.dur(1400) : FX.dur(650)), lastImpact = 0, moving = 0;
+  let hold = performance.now() + (hid || (info.boss && me.waves === 1) ? 300 + FX.dur(me.special ? 2600 : 1400) : FX.dur(650)), lastImpact = 0, moving = 0;
   // 次の敵へ走る：仲間が駆け、背景が流れる
   const march = ms => {
     field.style.setProperty('--ms', ms + 'ms');
@@ -450,14 +461,38 @@ function startBattle(n, hid, trial, mat) {
   // ボスの登場：名前の帯と大きな姿
   const bossIn = () => {
     const e = me.enemies[0]; if (!e) return;
-    const d = document.createElement('div'); d.className = 'bossin'; const ms = FX.dur(1400); d.style.setProperty('--ms', ms + 'ms');
-    d.innerHTML = `<div class="art">${A.enemy(e)}</div><div class="txt"><small>強敵出現</small><b>${e.name}</b></div>`;
+    const sp = me.special, d = document.createElement('div'); d.className = 'bossin' + (sp ? ' grand' : ''); const ms = FX.dur(sp ? 2600 : 1400); d.style.setProperty('--ms', ms + 'ms');
+    d.innerHTML = `<div class="art">${A.enemy(e)}</div><div class="txt"><small>${sp ? sp.title : '強敵出現'}</small><b>${e.name}</b></div>`;
     field.appendChild(d); setTimeout(() => d.remove(), ms + 60);
+  };
+  // 特別なボスの登場：地鳴り、赤い光、揺れ
+  const dread = () => {
+    SFX.dread();
+    const r = field.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .45;
+    FX.flash('#d0213f', { alpha: .55, life: 700 });
+    if (!S.lite) { FX.rays(x, y, '#ff2a4a', { n: 16, r: 480, life: FX.dur(2400) }); [0, 1, 2].forEach(i => FX.ring(x, y, '#ffd34d', 160 + i * 90, { width: 10, delay: FX.dur(250 + i * 280), life: 800 })); }
+    [200, 900, 1700].forEach(t => later(() => shake(14, 450), FX.dur(t)));
+  };
+  // 大技：画面が暗くなり、名前が出て、全員に降りかかる
+  const signature = (e, begin) => {
+    const a = els.get(e.from); if (!a) return begin;
+    const show = begin + FX.dur(150), ms = FX.dur(1900);
+    later(() => {
+      const d = document.createElement('div'); d.className = 'sigcut'; d.style.setProperty('--ms', ms + 'ms');
+      d.innerHTML = `<div class="dim"></div><div class="txt"><small>${e.from.name}の大技</small><b>${e.name}</b></div>`;
+      field.appendChild(d); setTimeout(() => d.remove(), ms + 60);
+      SFX.dread();
+      a.pic.animate([{ transform: 'none' }, { transform: 'scale(1.28) translateY(-18px)', offset: .5 }, { transform: 'scale(1.34) translateY(-18px)', offset: .75 }, { transform: 'none' }], { duration: ms });
+      const hit = SIG.play(me.special.fx, { from: center(a.d), rect: field.getBoundingClientRect(), targets: [...els].filter(([x, v]) => !x.side && !v.d.classList.contains('dead')).map(([, v]) => center(v.d)) });
+      later(() => { shake(18, 700); FX.flash('#ff2a4a', { alpha: .4, life: 420 }); SFX.shatter(true); }, hit);
+    }, show);
+    return show + FX.dur(1200);
   };
   const schedule = (ms, fn) => { lastImpact = Math.max(lastImpact, performance.now() + ms); later(fn, ms); };
   const handle = ev => {
     let ult = null; // 直前の必殺。続く命中はその演出に合わせる
     let queue = 0; // 同時に出た必殺は、重ならないよう順番に見せる
+    let sigAt = 0, sigK = 0;
     for (let i = 0; i < ev.length; i++) {
       const e = ev[i];
       if (e.type === 'ult') {
@@ -481,9 +516,13 @@ function startBattle(n, hid, trial, mat) {
         });
         ult = { from: u, at: start + FX.ultHit(), k: 0 };
         schedule(ult.at, () => shake(6 + a.tier * 4, 300 + a.tier * 80));
+      } else if (e.type === 'sig') {
+        sigAt = signature(e, queue); sigK = 0; queue = sigAt + FX.dur(500);
+        hold = Math.max(hold, performance.now() + queue);
       } else if (e.type === 'hit') {
         const a = els.get(e.from), t = els.get(e.to); if (!t) continue;
         t.pend++;
+        if (e.sig) { schedule(sigAt + (sigK++) * FX.dur(45), () => impact(e, t)); continue; }
         if (e.ult && ult) { schedule(ult.at + (ult.k++) * FX.dur(55), () => impact(e, t)); continue; }
         if (!a) { impact(e, t); continue; }
         a.u = e.from;
@@ -505,13 +544,13 @@ function startBattle(n, hid, trial, mat) {
         if (a) { a.u = e.from; motion(a, t, false, FX.dur(260)); const p = center(a.d), q = center(t.d); FX.shot(p.x, p.y, q.x, q.y, { c: ['#3ee686', '#b6ffcb', '#fff'], bit: 'cross' }, { bit: 'cross', size: 9, arc: 50, spin: 6, life: 220 }); }
         schedule(delay + (a ? FX.dur(100) : 0), () => { const p = center(t.d); FX.healFx(p.x, p.y, a ? a.tier : 1); popTop(p.x, p.y - 30, '+' + f(e.v), 'heal'); if (!t.pend) refresh(e.to, t); });
       } else if (e.type === 'wave') {
-        const boss = info.boss && me.wave === me.waves, wait = FX.dur(boss ? 1500 : 800), after = Math.max(FX.dur(450), lastImpact - performance.now() + FX.dur(250));
+        const boss = info.boss && me.wave === me.waves, wait = FX.dur(boss ? (me.special ? 2700 : 1500) : 800), after = Math.max(FX.dur(450), lastImpact - performance.now() + FX.dur(250));
         hold = Math.max(hold, performance.now() + after + wait);
         moving = performance.now() + after + wait;
         later(() => march(after + wait > 0 ? wait : 0), Math.max(0, after - FX.dur(200)));
         later(() => {
           placeFoes(); say(boss ? '強敵出現：' + info.ch.boss[0] : `第${me.wave}波`, boss ? 'warn' : '');
-          if (boss) { SFX.warning(); syncBgm(); } else SFX.wave();
+          if (boss) { if (me.special) dread(); else SFX.warning(); syncBgm(); } else SFX.wave();
           if (boss) bossIn();
           if (boss) { FX.flash('#d0213f', { alpha: .45, life: 600 }); const r = field.getBoundingClientRect(); FX.speedlines('#ff5a6e', { x: r.left + r.width * .75, y: r.top + r.height * .6, life: 1000 }); shake(10, 600); }
         }, after);
@@ -606,7 +645,7 @@ function result() {
   FX.rate = 1; FX.confetti(70); SFX.win(); BGM.duck(2);
   const o = overlay(`<div class="huge reveal">勝利！</div>${got.first ? '<div class="firststamp">初クリア</div>' : ''}<div class="card center loot-in"><h2>手に入れたもの</h2>${INK(got.ink)}　${PAPER(got.paper)}${got.shiori ? `　${SHIORI(got.shiori)}` : ''}${!got.first && !b.hidden && !got.shiori ? '<div class="sub">再勝利のしおりは、今日の分を受け取り済み</div>' : ''}</div>
     ${rankUp ? `<div class="card center"><b>能力が進化：「${rankUp.name}」</b><br>${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b></div>` : ''}
-    ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : b.hidden ? '' : '<div>いまの版の最後まで到達しました。</div>'}<button class="btn" id="b" data-g="back">もどる</button>`);
+    ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : b.hidden ? '' : '<div>物語を最後まで読みました。裏の頁や特別な頁は、このあとも挑めます。</div>'}<button class="btn" id="b" data-g="back">もどる</button>`);
   $('#b', o).onclick = close;
   // この勝利で開いたものは、大きく知らせる
   const news = [];
@@ -625,7 +664,8 @@ function result() {
   if (got.first && info.no === D.STAGES_PER_CHAPTER) {
     const end = D.PART_END.find(p => p.at === b.n);
     close();
-    const part = () => end && story(end.title, end.lines, () => SHOW.cards([{ kind: 'part', kicker: '読了', title: end.title, sub: '物語は、次の頁へ', bg: 'title' }]));
+    const last = b.n === K.MAX_STAGE;
+    const part = () => end && story(end.title, end.lines, () => last ? writeLine() : SHOW.cards([{ kind: 'part', kicker: '読了', title: end.title, sub: '物語は、次の頁へ', bg: 'title' }]), last ? 'asa' : undefined);
     SHOW.cards([{ kind: 'clear', kicker: `第${info.ci + 1}章`, title: info.ch.name + '　読了', sub: '', bg: info.ch.id }].concat(news),
       () => story(info.ch.name + '　幕引き', [].concat(info.ch.outro), end ? part : null, info.ch.id)); return; }
   if (news.length) SHOW.cards(news);
@@ -783,14 +823,15 @@ function more() {
       : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
-    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}</div>
-    <div class="card"><h2>これから追加</h2><div class="sub">15章と結末、転生「改訂版」</div></div>
+    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : S.cleared >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>
+    <div class="card"><h2>これから追加</h2><div class="sub">転生「改訂版」</div></div>
     <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
       <div class="sub">版 ${D.VERSION}</div></div></div>`;
   $('#view').querySelectorAll('[data-prof]').forEach(b => b.onclick = () => profile(b.dataset.prof));
+  const rw = $('#rewrite'); if (rw) rw.onclick = writeLine;
   const lib = K.library(S);
   $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
   $('#replay').onclick = () => { go('home'); GUIDE.start(true); };
