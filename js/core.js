@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0 }, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -746,6 +746,14 @@ K.dqClaim = (s, id, now) => {
   s.dq.got[id] = 1; s.shiori += r.shiori; return r.shiori;
 };
 K.dqReady = (s, now) => { if (!K.shopOpen(s)) return false; const l = K.dqList(s, now); return l.day.concat(l.week).some(x => x.done && !x.got) || (l.all && !l.allGot); };
+// ---- 実績 ----
+K.achHave = (s, kind) => ({ own: Object.keys(s.chars).length, star3: Object.keys(s.chars).filter(id => D.charById(id).rarity === 3).length,
+  final: Object.values(s.chars).filter(o => o.stage === 2).length, reach: K.reach(s), rev: s.rev, pulls: s.pulls, wins: s.wins || 0,
+  hidden: Object.keys(s.beaten).length, tower: s.tower, login: s.login.total })[kind] || 0;
+K.achList = s => D.ACH.map(a => { const have = K.achHave(s, a[2]); return { id: a[0], name: a[1], goal: a[3], have: Math.min(have, a[3]), shiori: a[4], done: have >= a[3], got: !!s.ach[a[0]] }; });
+K.achClaim = (s, id) => { const a = K.achList(s).find(x => x.id === id); if (!a || !a.done || a.got) return 0; s.ach[id] = 1; s.shiori += a.shiori; return a.shiori; };
+K.achReady = s => K.achList(s).some(a => a.done && !a.got);
+K.achTitle = s => s.ach.own151 ? '蒐集家' : '';
 // ---- 再勝利のしおりは1日30回まで ----
 K.REPEAT_DAILY = 30;
 K.day = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -834,7 +842,7 @@ K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
   ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi', 'tower', 'hard', 'vhard'].forEach(k => s[k] = K.num(s[k]));
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower)); s.hard = Math.min(s.cleared, Math.floor(s.hard)); s.vhard = Math.min(s.hard, Math.floor(s.vhard));
-  const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) };
+  const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) }; s.ach = Object.fromEntries(Object.keys(s.ach && typeof s.ach === 'object' ? s.ach : {}).filter(k => D.ACH.some(a => a[0] === k)).map(k => [k, 1]));
   const dq = Object.assign({ d: '', w: '', b: {}, wb: {}, got: {} }, s.dq || {}); s.dq = { d: String(dq.d || ''), w: String(dq.w || ''), b: dq.b && typeof dq.b === 'object' ? dq.b : {}, wb: dq.wb && typeof dq.wb === 'object' ? dq.wb : {}, got: dq.got && typeof dq.got === 'object' ? dq.got : {} };
   const chars = {};
   for (const id in s.chars) {

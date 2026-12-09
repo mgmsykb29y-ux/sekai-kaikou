@@ -389,3 +389,13 @@ console.log('ok17');
   assert.notStrictEqual(K.weekKey(t), K.weekKey(t + 5 * DAY));
   console.log('ok20');
 }
+{ // 実績
+  const s = K.newState(0); assert.strictEqual(K.achList(s).length, D.ACH.length); assert.strictEqual(new Set(D.ACH.map(a => a[0])).size, D.ACH.length);
+  assert.strictEqual(K.achReady(s), false); s.pulls = 10; assert.strictEqual(K.achReady(s), true);
+  s.shiori = 0; assert.strictEqual(K.achClaim(s, 'pl10'), 200); assert.strictEqual(K.achClaim(s, 'pl10'), 0);
+  s.chars = {}; D.CHARS.forEach(c => s.chars[c.id] = { lv: 1, stage: 2, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 });
+  assert.strictEqual(K.achList(s).find(a => a.id === 'own151').done, true); assert.strictEqual(K.achList(s).find(a => a.id === 's3c').done, true);
+  K.achClaim(s, 'own151'); assert.strictEqual(K.achTitle(s), '蒐集家');
+  assert.deepStrictEqual(Object.keys(K.sanitize({ ach: { pl10: 1, zzz: 1 } }, 0).ach), ['pl10']);
+  console.log('ok21');
+}

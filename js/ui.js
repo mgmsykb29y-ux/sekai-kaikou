@@ -1089,12 +1089,19 @@ function profile(id) {
   show(own.shu ? 3 : own.stage);
 }
 
+function achCard() {
+  const l = K.achList(S), done = l.filter(a => a.got).length, ready = l.filter(a => a.done && !a.got).length;
+  return `<div class="card" data-g="ach"><h2>実績 ${done}/${l.length}${K.achTitle(S) ? `　<span style="color:#ffe27a">称号「${K.achTitle(S)}」</span>` : ''}</h2>
+    ${ready ? '<button class="btn pri wide" id="achall">受け取れる実績をまとめて受け取る</button>' : ''}
+    <details ${ready ? 'open' : ''}><summary class="sub">一覧を見る</summary>${l.map(a => `<div class="shoprow"><div class="grow"><b>${a.name}</b>${a.got ? '<div class="sub">達成済み</div>' : `<div class="meter"><i style="width:${a.have / a.goal * 100}%"></i></div><div class="sub">${f(a.have)}/${f(a.goal)}</div>`}</div>${a.got ? '' : `<button class="btn pri small" data-ach="${a.id}" ${a.done ? '' : 'disabled'}>${SHIORI(a.shiori)}</button>`}</div>`).join('')}</details></div>`;
+}
 // ---- 図鑑・他 ----
 function more() {
   const own = Object.keys(S.chars).length;
   $('#view').innerHTML = `<div class="pad">
     <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="grid">${lazy(D.CHARS.map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
       : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>
+    ${achCard()}
     <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
     <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>
@@ -1111,6 +1118,9 @@ function more() {
   const rw = $('#rewrite'); if (rw) rw.onclick = writeLine;
   const r2 = $('#revise2'); if (r2) r2.onclick = reviseAsk;
   const lib = K.library(S);
+  const achGo = ids => { let t = 0; ids.forEach(i => t += K.achClaim(S, i)); if (!t) return; save(); const open = $('#view').scrollTop; render(); $('#view').scrollTop = open; SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(t), 'crit'); };
+  $('#view').querySelectorAll('[data-ach]').forEach(b => b.onclick = () => achGo([b.dataset.ach]));
+  const aa = $('#achall'); if (aa) aa.onclick = () => achGo(K.achList(S).filter(a => a.done && !a.got).map(a => a.id));
   $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
   $('#replay').onclick = () => { go('home'); GUIDE.start(true); };
   $('#bgm').onclick = () => { S.bgm = (BGM.volume + 2) % 3; BGM.volume = S.bgm; SFX.unlock(); BGM.setVolume(S.bgm); save(); render(); };
