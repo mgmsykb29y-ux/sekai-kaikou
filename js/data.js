@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.31.0';
+D.VERSION = '0.32.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -158,6 +158,25 @@ const C = [
 ['warashi','ワラシ',1,'shi','hito','sup','rally',['おかっぱの小さな子', '市松の福まき', '大屋敷の座敷主'],['ふふ', '福まき', '屋敷の福'],'human'],
 ['dial','ダイヤル',1,'sou','kijin','sup','rally',['小さな電話の子', '伝言の機兵', '大交換機の将'],['じりりん', '伝言結び', '大交換'],'robot'],
 ['yado','ヤド',1,'sou','mamono','def','guard',['本背負いの子ヤドカリ', '殻の隠れ守り', '大図書館の殻'],['きゅう', '殻ごもり', '書架の大殻'],'beast'],
+['mikazuki','ミカヅキ',3,'shi','mamono','sup','rally',['三日月の子', '夜の見守り', '三日月の聖獣'],['にこっ', '月の欠片', '月光の祝福'],'beast'],
+['sazanami','サザナミ',3,'sou','mamono','atk','burst',['透き骨の子魚', '泳ぎの若き騎士', '空泳ぐ光の大鯨'],['ぱくっ', '骨のさざ波', '天泳ぐ大波'],'beast'],
+['mizore','ミゾレ',3,'kin','mamono','def','guard',['氷かぶりの子蛇', '氷鱗の蛇将', '氷河の守護大蛇'],['ちゅる', '氷鱗の鎧', '氷河の囲い'],'beast'],
+['nuiba','ヌイバ',3,'beni','mamono','atk','burst',['糸巻きの子ミシン', '縫い針の仕立て屋', '光糸の大ミシン'],['ちくちく', '縫い針の連撃', '光糸の縫い上げ'],'robot'],
+['mokuma','モクマ',2,'kin','mamono','def','guard',['小さな木馬', '鞍盾の木馬騎士', '黄金の大木馬'],['ぱかっ', '鞍の盾', '金の円舞'],'beast'],
+['tsuriba','ツリバ',2,'sou','mamono','sup','rally',['フックの子起重機', '鎖腕の引き上げ手', '天の大起重機'],['ぎぃっ', '鎖の引き上げ', '天の吊り上げ'],'robot'],
+['yurari','ユラリ',2,'sui','mamono','heal','heal',['ぷかぷかの湯船', '薬湯の癒し手', '大薬湯の泉'],['ぽちゃ', '薬湯', '癒しの泉'],'jelly'],
+['sasora','サソラ',2,'beni','mamono','atk','burst',['石甲の子蠍', '石甲の鋏剣士', '金甲の大蠍将'],['かちっ', '石の鋏', '朱尾の一閃'],'beast'],
+['hibiki','ヒビキ',1,'shi','mamono','sup','rally',['割れ画面の子蜘蛛', '合図の光画面', '虹画面の大通信蜘蛛'],['ぴこっ', '光の合図', '虹の通信網'],'beast'],
+['burako','ブラコ',1,'sui','mamono','sup','rally',['小さなブランコ', '励ましの蔓ブランコ', '天空の大ブランコ'],['ゆらっ', '励ましの揺れ', '花の大揺れ'],'box'],
+['mushirin','ムシリン',1,'beni','mamono','heal','heal',['かじられ林檎の子', '蜜集めの守り手', '黄金林檎の大樹精'],['しゃり', '蜜の雫', '黄金の恵み'],'beast'],
+['saboro','サボロ',1,'kin','mamono','def','guard',['丸いサボテンの子', '花咲くトゲの盾', '砂漠の大輪守'],['ちくっ', 'トゲの盾', '大輪の花守'],'beast'],
+['fudehime','フデヒメ',3,'beni','jutsu','atk','burst',['筆抱く書道の子', '文字書く見習い', '大書の巫女'],['ぷるん', '墨の一筆', '大書の一閃'],'human'],
+['tojime','トジメ',3,'shi','kami','def','guard',['綴じ紐の本の精', '表紙の護り手', '裏表紙の大守護'],['ぱたん', '表紙の盾', '裏表紙の結界'],'human'],
+['fusen','フセン',2,'kin','kishi','def','guard',['付箋まみれの迷子', '付箋盾の少年騎士', '付箋外套の守護騎士'],['ぺたっ', '付箋の盾', '付箋の大外套'],'human'],
+['pota','ポタ',1,'sou','mamono','heal','heal',['インクの雫の子', '瓶マントの癒し手', 'インク泉の主'],['ぽたり', 'インクの癒し', '泉の恵み'],'jelly'],
+['berna','ベルナ',3,'kin','kami','sup','rally',['鐘抱く聖歌隊の子', '鐘紐引く見習い', '日曜の大鐘守'],['りーん', '鐘の祝福', '大鐘の讃歌'],'human'],
+['daiku','ダイク',3,'beni','hito','atk','burst',['釘箱の見習い', '工具ベルトの大工', '木組みの大匠'],['とんかち', '釘の連打', '大足場の一撃'],'human'],
+['enikki','エニッキ',2,'sou','jutsu','sup','rally',['クレヨンの子', '絵を描く少年', '絵の具渦の大画家'],['ぬりぬり', '絵の実体化', '大画の祝福'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
@@ -200,6 +219,25 @@ D.STYLE = {
   chikyu: ['charge','time','star'], kamono: ['smash','smash','water'], wata: ['feather','feather','petal'],
   kusha: ['claw','claw','paper','dark'], hirara: ['feather','paper','light','dark'], torori: ['water','water','potion','bubble'], hoshihami: ['charge','star','star','shard'], kemutori: ['bubble','sound','feather','dark'], makuran: ['smash','shield','shield','dark'], tsurara: ['shard','feather','shard','spear'], honeraku: ['charge','spike','shield','claw'], garaka: ['potion','potion','light','dark'], hiruru: ['ball','ribbon','light','dark'],
   uta: ['sound','orb','sound','dark'], ryuji: ['charge','flame','flame','light'], minato: ['smash','smash','shield'], kasumi: ['water','potion','potion'], poro: ['claw','claw','ribbon'], peta: ['feather','paper','feather'], mochi: ['smash','smash','smash'], warashi: ['ball','petal','light'], dial: ['charge','spike','line'], yado: ['charge','shield','shield'],
+  mikazuki: ['moon', 'moon', 'moon', 'dark'],
+  sazanami: ['water', 'bubble', 'shard', 'dark'],
+  mizore: ['shard', 'shard', 'shield', 'dark'],
+  nuiba: ['spike', 'ribbon', 'ribbon', 'dark'],
+  mokuma: ['charge', 'shield', 'shield', 'dark'],
+  tsuriba: ['chain', 'chain', 'chain', 'dark'],
+  yurari: ['bubble', 'potion', 'water', 'dark'],
+  sasora: ['claw', 'spike', 'flame', 'dark'],
+  hibiki: ['sound', 'beam', 'beam', 'dark'],
+  burako: ['vine', 'petal', 'petal', 'dark'],
+  mushirin: ['potion', 'petal', 'light', 'dark'],
+  saboro: ['spike', 'shield', 'petal', 'dark'],
+  fudehime: ['ink', 'ink', 'ink', 'light'],
+  tojime: ['paper', 'shield', 'card', 'dark'],
+  fusen: ['tag', 'tag', 'shield'],
+  pota: ['ink', 'potion', 'water'],
+  berna: ['bell', 'bell', 'bell', 'light'],
+  daiku: ['smash', 'smash', 'smash', 'smash'],
+  enikki: ['ribbon', 'orb', 'petal'],
 };
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -223,6 +261,22 @@ D.BRANCH = {
   hiruru: ['色喰いの王', '色喰いの大渦'],
   uta: ['静寂の賢者', '静寂のレコード'],
   ryuji: ['栞の守護竜', '栞の護り'],
+  mikazuki: ['嗤う三日月', '嗤い月の呪歌'],
+  sazanami: ['透き骨の大魚', '骨の大渦'],
+  mizore: ['氷中の長蛇', '氷中の凍結'],
+  nuiba: ['縫い刃の蟷螂', '縫い刃の連撃'],
+  mokuma: ['外れ木馬', '止まらぬ円舞'],
+  tsuriba: ['逆さの起重機', '逆吊りの大鉤'],
+  yurari: ['手招く湯船', '湯底の手招き'],
+  sasora: ['石甲の大蠍', '毒尾の遅効'],
+  hibiki: ['割れ画面の大蜘蛛', '砂嵐の通信'],
+  burako: ['歩く大ブランコ', '錆びた揺れ'],
+  mushirin: ['虫食いの大林檎', '腐蜜の雫'],
+  saboro: ['目玉の大仙人掌', '千の瞳'],
+  fudehime: ['余白の絵師', '余白の光'],
+  tojime: ['閉ざされた物語の番人', '閉じた物語'],
+  berna: ['黄昏の鐘守', '黄昏の鐘'],
+  daiku: ['解体の巨匠', '大槌の解体'],
 };
 // 版ごとの趣向：改訂版の敵に、版の数に応じた性質が加わる
 // 難易度：敵の強さと、ごほうび（インク・紙）の倍率。HARDは読み終えたステージ、VERY HARDはHARDで読み終えたステージに挑める
@@ -753,16 +807,16 @@ D.QUESTS = [
   { id: 'cleared', name: 'ステージを読み進める', unit: '', steps: [5], every: 5, shiori: 200 },
   { id: 'pulls', name: '仲間を呼ぶ', unit: '回', steps: [10, 30], every: 30, shiori: 150 },
   { id: 'evos', name: '仲間を進化させる', unit: '回', steps: [1, 3, 6, 10], every: 5, shiori: 200 },
-  { id: 'taps', name: '町でインクを集める', unit: '回', steps: [30, 150, 400], every: 400, shiori: 100 },
-  { id: 'own', name: '仲間をそろえる', unit: '体', steps: [6, 10, 20, 40, 70, 100], every: 10, shiori: 250, max: 130, at: 3 },
+  { id: 'taps', name: '町でインクを集める', unit: '回', steps: [30, 150, 400], every: 400, shiori: 100, chr: [[1, 'pota']] },
+  { id: 'own', name: '仲間をそろえる', unit: '体', steps: [6, 10, 20, 40, 70, 100], every: 10, shiori: 250, max: 150, at: 3, chr: [[4, 'fusen']] },
   { id: 'lv', name: '仲間を育てる（いちばん高いLv）', unit: '', steps: [10, 25, 50, 80], every: 40, shiori: 200, at: 5 },
-  { id: 'st3', name: '最後の姿まで進化させる', unit: '体', steps: [1, 3, 6, 12, 20], every: 8, shiori: 300, max: 130, at: 30 },
+  { id: 'st3', name: '最後の姿まで進化させる', unit: '体', steps: [1, 3, 6, 12, 20], every: 8, shiori: 300, max: 150, at: 30, chr: [[3, 'fudehime']] },
   { id: 'lb', name: '重なりを積む（限界突破）', unit: '段', steps: [3, 10, 30, 60], every: 40, shiori: 200, at: 5 },
   { id: 'aw', name: '仲間を目覚めさせる', unit: '回', steps: [1, 5, 15, 30], every: 20, shiori: 250, at: 20 },
   { id: 'shopl', name: '余白堂を改装する', unit: '段', steps: [3, 8, 15, 30], every: 15, shiori: 200, at: 5 },
   { id: 'charm', name: 'しおり飾りを集める', unit: '種', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10 },
   { id: 'trial', name: '特別な頁を読む', unit: '頁', steps: [1, 3, 6, 10, 13], every: 1, shiori: 300, max: 13, at: 10 },
-  { id: 'boss', name: '裏ボスを倒す', unit: '体', steps: [1, 3, 6, 9], every: 1, shiori: 400, max: 9, at: 30 },
+  { id: 'boss', name: '裏ボスを倒す', unit: '体', steps: [1, 3, 6, 9], every: 1, shiori: 400, max: 9, at: 30, chr: [[2, 'tojime']] },
   { id: 'secret', name: '秘密の絆を見つける', unit: '', steps: [1, 3, 6, 10], every: 5, shiori: 250, at: 20 },
   { id: 'hard', name: 'HARDで読み進める（ステージ）', unit: '', steps: [10, 30, 60, 100, 150], every: 10, shiori: 400, max: 150, at: 30 },
   { id: 'vhard', name: 'VERY HARDで読み進める（ステージ）', unit: '', steps: [10, 30, 60, 100, 150], every: 10, shiori: 600, max: 150, at: 100 },
@@ -918,6 +972,7 @@ D.SHU = {
   nefe: ['王墓に咲く包帯の女王', '包帯の柱・永遠の戒め', '「ぐるぐる……ほどけない。大丈夫」', '包帯は翼になり、柱になった。静かに目を閉じて立つだけで、墓所の迷い子は道を思い出す。'],
 };
 D.IMAGES = D.IMAGES.concat(['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
+D.IMAGES = D.IMAGES.concat(['mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fudehime', 'tojime', 'berna', 'daiku'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fusen', 'pota', 'enikki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['uta', 'ryuji', 'minato', 'kasumi', 'poro', 'peta', 'mochi', 'warashi', 'dial', 'yado'].flatMap(id => [id + '_0', id + '_1', id + '_2']), ['uta_2b', 'ryuji_2b']);
 D.IMAGES = D.IMAGES.concat(['mob1_6', 'mob1_7', 'mob2_6', 'mob2_7', 'mob3_6', 'mob3_7', 'mob4_6', 'mob4_7', 'mob5_6', 'mob5_7', 'mob6_6', 'mob6_7', 'mob7_6', 'mob7_7', 'mob8_6', 'mob8_7', 'mob9_6', 'mob9_7', 'mob10_6', 'mob10_7', 'mob11_6', 'mob11_7', 'mob12_6', 'mob12_7', 'mob13_6', 'mob13_7', 'mob14_6', 'mob14_7', 'mob15_6', 'mob15_7']);
 D.IMAGES = D.IMAGES.concat(Object.keys(D.SHU).map(id => id + '_3'));
@@ -995,17 +1050,30 @@ D.EVO_NAMES = {
   peta: ['ペタ使者', 'ペタ大蝶'],
   mochi: ['モチ守手', 'カガミモチ将'],
   yado: ['ヤド殻守', 'ヤド図書殻'],
+  mikazuki: ['ミカ夜守', 'ツキ聖獣'],
+  sazanami: ['サザ若魚', 'ソラ大鯨'],
+  mizore: ['ミゾ氷将', 'コオリ守蛇'],
+  nuiba: ['ヌイ仕立て', 'ヒカリ大ミシン'],
+  mokuma: ['モク騎士', 'コガネ大木馬'],
+  tsuriba: ['ツリ鎖手', 'ソラ起重機'],
+  yurari: ['ユラ薬湯', 'イズミ湯'],
+  sasora: ['サソ鋏士', 'キン大蠍'],
+  hibiki: ['ヒビ合図', 'ニジ通信蜘蛛'],
+  burako: ['ブラ蔓揺', 'ソラ大揺'],
+  mushirin: ['ムシ蜜守', 'オウゴン林檎樹'],
+  saboro: ['サボ花盾', 'ダイリン守'],
+  pota: ['ポタ瓶癒', 'イズミの主'],
 };
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
 // 属性の召喚が開く曜日（0=日…6=土）。土曜は全属性、日曜は特別な召喚
 D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
 D.DAYS = ['日', '月', '火', '水', '木', '金', '土'];
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
-D.QUEST_ONLY = [];
-D.SUN_ONLY = [];
-D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'];
+D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota'];
+D.SUN_ONLY = ['berna', 'daiku', 'enikki'];
+D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
 // 魔物の分岐Bの名前
-D.EVO_B = {kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王', ryuji: '栞守リュウジ'};
+D.EVO_B = {mikazuki: '嗤う三日月', sazanami: '透き骨の大魚', mizore: '氷中の長蛇', nuiba: '縫い刃の蟷螂', mokuma: '外れ木馬', tsuriba: '逆さの起重機', yurari: '手招く湯船', sasora: '石甲の大蠍', hibiki: '割れ画面の大蜘蛛', burako: '歩く大ブランコ', mushirin: '虫食いの大林檎', saboro: '目玉の大仙人掌', kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王', ryuji: '栞守リュウジ'};
 // ---- 仲間の特性 ----
 // [名前, 説明]。★3は1人1つの専用、★1・★2は役割ごとの特性を順に割り当てる
 D.CTRAITS = {
@@ -1022,7 +1090,7 @@ D.CTRAITS = {
   drain: ['吸い取り', '与えた傷の5%を回復する'], healup: ['手当て上手', '回復量+30%'], opener: ['先手', '開幕の必殺ゲージ+40%'], rich: ['拾い上手', '勝利のインクと紙+10%'], tune: ['気配り', '味方全体の必殺のたまりが10%速くなる'],
 };
 (() => {
-  const own = { leo: 'brave', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
     atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn'],
     def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn'],
