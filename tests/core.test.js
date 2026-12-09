@@ -101,7 +101,7 @@ const ir = K.newState(0); ir.bank = 90; assert.strictEqual(K.claim(ir).shiori, 1
 const SFX = require('../js/sfx.js'); Object.keys(FX.STYLES).forEach(k => assert(SFX.FAMILY[k], k + ' の音がない'));
 // 曲：全章にあり、譜面が正しい
 const BGM = require('../js/bgm.js');
-['title', 'home', 'team', 'summon', 'library', 'shop', 'story', 'boss', 'nushi1', 'nushi2', 'saigo', 'ura1', 'ura2', 'ura3'].concat(D.CHAPTERS.map(c => c.id)).forEach(id => assert(BGM.TRACKS[id], id + ' の曲がない'));
+['title', 'home', 'team', 'summon', 'library', 'shop', 'story', 'boss', 'nushi1', 'nushi2', 'saigo', 'ura1', 'ura2', 'ura3', 'shoko'].concat(D.CHAPTERS.map(c => c.id)).forEach(id => assert(BGM.TRACKS[id], id + ' の曲がない'));
 for (const [id, t] of Object.entries(BGM.TRACKS)) {
   assert([8, 16].includes(t.mel.length), id); t.chords.forEach(c => assert(BGM.chord(c), id + ' ' + c)); assert.strictEqual(t.chords.length, t.mel.length, id);
   t.mel.forEach((bar, i) => { assert.strictEqual(bar.length, t.beats * 2, id + ' ' + i + ' ' + bar.join(' ')); bar.forEach(n => assert(n === '.' || n === '-' || BGM.freq(n) > 0, id + ' ' + n)); });
@@ -232,4 +232,23 @@ console.log('ok2');
   assert.strictEqual(K.step(b, 0.01).filter(x => x.type === 'rage').length, 1);
   assert.strictEqual(K.step(b, 0.01).filter(x => x.type === 'rage').length, 0);
   console.log('ok7');
+}
+
+// ---- 果てなき書庫 ----
+{
+  const s = K.newState(0); assert(!K.towerOpen(s)); s.cleared = K.MAX_STAGE; assert(K.towerOpen(s));
+  ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => s.chars[id] = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); s.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
+  assert(K.towerScale(300) > K.towerScale(200) * 1000 && isFinite(K.towerScale(2000)));
+  assert.strictEqual(K.towerCond(1).id, 'none'); assert.strictEqual(K.towerCond(81).id, 'none');
+  assert.strictEqual(K.newTower(s, 31).units.length, 3);
+  assert.deepStrictEqual(K.newTower(s, 11).rw, []);
+  assert(K.newTower(s, 21).noheal); assert.strictEqual(K.newTower(s, 61).limit, 45); assert.strictEqual(K.newTower(s, 51).gaugeRate, 0.5);
+  assert(K.affinity({ attr: 'beni', race: 'hito' }, { attr: 'sui', race: 'hito' }, true) < 1);
+  for (let n = 1; n <= 400; n++) { const i = K.towerInfo(n); assert.strictEqual(new Set(i.traits).size, i.traits.length); assert(i.ch.boss && i.ch.enemies.every(Boolean)); }
+  const b = K.newTower(s, 1); b.over = 1;
+  const got = K.finish(s, b, 0); assert(got.first && got.shiori === 20); assert.strictEqual(s.tower, 1);
+  assert.strictEqual(K.finish(s, b, 0).shiori, 0);
+  s.tower = 9; const t = K.newTower(s, 10); t.over = 1; assert.strictEqual(K.finish(s, t, 0).title, '司書見習い');
+  assert.strictEqual(K.decode(K.encode(s), 1).tower, 10);
+  console.log('ok8');
 }

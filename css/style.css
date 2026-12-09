@@ -614,3 +614,8 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .cutin.shucut .band{border-block:7px double #ffd34d;box-shadow:0 0 30px 10px #ff3b2f}
 .cutin.shucut .txt b{color:#ffe27a;text-shadow:0 0 10px #ff3b2f,0 0 22px #ff3b2f}
 .cutin.shucut .txt b{font-size:29px}
+
+/* 果てなき書庫 */
+.btn.towerbtn:not(:disabled){background:linear-gradient(#3b2a6e,#150f33);color:#ffe9a0;border-color:#ffd34d;box-shadow:0 0 14px #8b5bd1aa,0 3px 0 #241a08}
+.towerstage{border-color:#ffd34d;box-shadow:0 0 18px #8b5bd1}
+.towercond{box-shadow:0 0 14px #8b5bd1aa}

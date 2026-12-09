@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, rev: 0, sumi: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, rev: 0, sumi: 0, tower: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -371,7 +371,12 @@ function spawn(b) {
     b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn, veil, rage, sig: isBoss && !!b.special, sigN: 0 });
   }
 }
-K.affinity = (a, d) => (D.ATTRS[a.attr].strong.includes(d.attr) ? 1.5 : D.ATTRS[d.attr].strong.includes(a.attr) ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
+K.affinity = (a, d, reverse) => {
+  let up = D.ATTRS[a.attr].strong.includes(d.attr), down = D.ATTRS[d.attr].strong.includes(a.attr);
+  // 金と紫のように互いに強い組は、逆さでは互いに弱くなる
+  if (reverse) [up, down] = up && down ? [false, true] : [down, up];
+  return (up ? 1.5 : down ? 0.75 : 1) * (D.RACES[a.race].strong === d.race ? 1.3 : 1);
+};
 // タップの後押しは、連打しても1秒に効く回数まで
 K.TAP_GAUGE = 2; K.TAP_PER_SEC = 1.5; K.TAP_STOCK = 5;
 K.tapBattle = b => {
@@ -387,7 +392,7 @@ K.hiddenRecommend = id => D.REC_HIDDEN && D.REC_HIDDEN[id] || 0;
 K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >= rec * 0.9 ? 'ok' : 'hard';
 const alive = l => l.filter(x => x.hp > 0);
 function hit(b, a, d, mult, ev, ult) {
-  const aff = K.affinity(a, d);
+  const aff = K.affinity(a, d, b.reverse);
   const crit = b.rnd() < (a.side === 0 ? 0.15 + (a.crit || 0) : 0.05);
   let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
   if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1) * (d.boss ? 1 + (a.bossUp || 0) : 1) * (aff > 1.2 ? 1 + (a.weakUp || 0) : 1);
@@ -415,8 +420,8 @@ function useUlt(b, u, ev) {
   ev.push({ type: 'ult', from: u, name: u.ultName, charge });
   if (u.ult === 'burst') { const l = alive(b.enemies).sort((x, y) => y.hp - x.hp); if (l[0]) hit(b, u, l[0], 9 * p, ev, true); }
   if (u.ult === 'nova') alive(b.enemies).forEach(e => hit(b, u, e, 3.6 * p, ev, true));
-  if (u.ult === 'heal') alive(b.units).forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 7 * p); a.hp += v; ev.push({ type: 'heal', to: a, v }); });
-  if (u.ult === 'guard') { b.guard = 4 + p; alive(b.units).forEach(a => { a.hp = Math.min(a.max, a.hp + a.max * 0.08); }); alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
+  if (u.ult === 'heal' && !b.noheal) alive(b.units).forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 7 * p); a.hp += v; ev.push({ type: 'heal', to: a, v }); });
+  if (u.ult === 'guard') { b.guard = 4 + p; if (!b.noheal) alive(b.units).forEach(a => { a.hp = Math.min(a.max, a.hp + a.max * 0.08); }); alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
   if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
 }
 K.step = (b, dt) => {
@@ -425,15 +430,15 @@ K.step = (b, dt) => {
   b.t += dt; b.guard -= dt; b.rally -= dt;
   for (const u of b.units) {
     if (u.hp <= 0) continue;
-    u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)));
-    if (u.regen) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt);
+    u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)) * (b.gaugeRate || 1));
+    if (u.regen && !b.noheal) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt);
     if (u.hold && u.gauge >= 100) u.charge = Math.min(1, (u.charge || 0) + dt / K.CHARGE_TIME);
     u.cd -= dt;
     if (!alive(b.enemies).length) break;
     if (u.gauge >= 100 && !u.hold) useUlt(b, u, ev);
     else if (u.cd <= 0) {
-      u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6);
-      if (u.role === 'heal') {
+      u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6 * (b.gaugeRate || 1));
+      if (u.role === 'heal' && !b.noheal) {
         const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
         if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
       }
@@ -457,10 +462,46 @@ K.step = (b, dt) => {
   if (!alive(b.units).length) b.over = -1;
   else if (!alive(b.enemies).length) {
     if (b.wave >= b.waves) b.over = 1; else { spawn(b); ev.push({ type: 'wave' }); }
-  } else if (b.t > 90) b.over = -1;
+  } else if (b.t > (b.limit || 90)) b.over = -1;
   if (b.over) ev.push({ type: 'end', win: b.over === 1 });
   return ev;
 };
+// ---- 果てなき書庫：終わりのない階。敵は1階ごとに強くなり続ける ----
+K.TOWER_GROW = 1.08; K.TOWER_BASE = 0.45;
+K.towerOpen = s => K.reach(s) >= K.MAX_STAGE;
+K.towerCond = n => {
+  const x = D.TOWER_CONDS[Math.floor((n - 1) / 10) % D.TOWER_CONDS.length];
+  if (x.id !== 'color') return x;
+  const attr = Object.keys(D.ATTRS)[Math.floor((n - 1) / 80) % 5];
+  return Object.assign({}, x, { attr, text: D.ATTRS[attr].name + x.text });
+};
+K.towerScale = n => K.enemyScale(K.MAX_STAGE - (n % 5 === 0 ? 0 : 1)) * K.TOWER_BASE * Math.pow(K.TOWER_GROW, n - 1) * K.towerCond(n).k * (n % 5 === 0 ? K.TOWER_BOSS : 1);
+K.TOWER_BOSS = 0.6;
+K.towerRecommend = n => (K.recommend(K.MAX_STAGE) || 0) * K.TOWER_BASE * Math.pow(K.TOWER_GROW, n - 1);
+// 同じ階には、いつも同じ敵と性質が出る
+K.towerInfo = n => {
+  const mobs = D.CHAPTERS.flatMap(c => c.enemies), bosses = D.CHAPTERS.map(c => c.boss);
+  const bg = D.CHAPTERS[Math.floor((n - 1) / 10) * 7 % D.CHAPTERS.length].id, boss = n % 5 === 0;
+  const all = Object.keys(D.TRAITS).slice(0, n > 30 ? 9 : 7), count = Math.min(3, 1 + Math.floor((n - 1) / 25) + (boss ? 1 : 0));
+  const traits = [];
+  for (let i = 0; traits.length < count; i++) { const t = all[(n * 5 + i * 3 + Math.floor(i / all.length)) % all.length]; if (!traits.includes(t)) traits.push(t); }
+  const enemies = [0, 1, 2, 3].map(i => mobs[(n * 11 + i * 23) % mobs.length]);
+  return { n: K.MAX_STAGE, ci: 0, no: 0, boss, traits, label: `書庫 ${n}階`, ch: { id: bg, name: '果てなき書庫', enemies, boss: bosses[(n / 5 | 0) * 4 % bosses.length] } };
+};
+K.newTower = (s, n, rnd = Math.random) => {
+  const cond = K.towerCond(n), b = make(s, K.MAX_STAGE, rnd, K.towerInfo(n), K.towerScale(n));
+  b.tower = n; b.cond = cond; b.waves = 1; b.wave = 0; b.special = null;
+  if (cond.id === 'norw') b.rw = [];
+  if (cond.id === 'noheal') b.noheal = true;
+  if (cond.id === 'three') b.units = b.units.slice(0, 3);
+  if (cond.id === 'color') b.units.forEach(u => { const k = u.attr === cond.attr ? 2 : 0.6; u.atk *= k; u.hp *= k; u.max = u.hp; u.boost = k > 1; });
+  if (cond.id === 'heavy') b.gaugeRate = 0.5;
+  if (cond.id === 'sand') b.limit = 45;
+  if (cond.id === 'reverse') b.reverse = true;
+  spawn(b);
+  return b;
+};
+K.towerTitle = n => D.TOWER_TITLES.reduce((r, t) => n >= t[0] ? t[1] : r, '');
 // ---- 素材の頁：回数は時間で戻る。報酬は巡回の1時間分 ----
 K.MAT = { ink: 'インクの頁', paper: '紙の頁' };
 K.MAT_OPEN = 10; K.MAT_MAX = 5; K.MAT_REGEN = 4 * 3600 * 1000; K.MAT_SEC = 3600;
@@ -490,6 +531,14 @@ K.finish = (s, b, now = Date.now()) => {
     return got;
   }
   const loot = 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
+  if (b.tower) {
+    // 初めて踏破した階だけ報酬。能力が際限なく伸びないよう、ほうびは控えめにして記録と称号を中心にする
+    const n = b.tower, first = n === s.tower + 1, r = K.reward(K.MAX_STAGE);
+    const got = { ink: first ? Math.floor(r.ink * loot) : 0, paper: first ? Math.floor(r.paper * loot) : 0, shiori: first ? (n % 10 === 0 ? 300 : 20) : 0, first, tower: n, title: '' };
+    if (first) { const before = K.towerTitle(s.tower); s.tower = n; s.wins = (s.wins || 0) + 1; if (K.towerTitle(n) !== before) got.title = K.towerTitle(n); }
+    s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
+    return got;
+  }
   if (b.trial) {
     const { id, tier } = b.trial, r = K.reward(b.n), first = tier > (s.trial[id] || 0), have = s.charms[id] || 0;
     const copies = K.trialCopies(tier) * (first ? 2 : 1);
@@ -531,8 +580,8 @@ const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h 
 K.encode = s => { const j = JSON.stringify(s); return JSON.stringify({ h: sum(j), d: j }); };
 K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
-  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi'].forEach(k => s[k] = K.num(s[k]));
-  s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi);
+  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi', 'tower'].forEach(k => s[k] = K.num(s[k]));
+  s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower));
   const chars = {};
   for (const id in s.chars) {
     if (!D.charById(id)) continue; // 知らないキャラは読み飛ばす

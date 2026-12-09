@@ -29,7 +29,7 @@ function drawTop() {
   const rank = D.HERO_RANKS[K.heroRank(S)];
   const t = K.title(S);
   $('#top').innerHTML = `<div class="face${t ? ' title' + Math.min(4, S.rev) : ''}">${A.hero(S.hero.g, 0)}</div>
-    <div class="who">${esc(S.hero.name)}<small>${t ? `<b class="ttl">${t}</b>` : '書き換え：' + rank.name}</small></div>
+    <div class="who">${esc(S.hero.name)}<small>${t || K.towerTitle(S.tower) ? `<b class="ttl">${[t, K.towerTitle(S.tower)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
 const TABS = [['home', 'ホーム', 'home'], ['battle', '戦闘', 'battle'], ['team', '仲間', 'team'], ['summon', '召喚', 'summon'], ['more', '図鑑・他', 'book']];
@@ -44,7 +44,7 @@ document.addEventListener('click', e => { if (e.target.closest('button')) SFX.ta
 function setBg() {
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1);
   document.body.dataset.rev = Math.min(3, S.rev);
-  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', battle: 'bg-' + (trialSel && trialSel !== 'list' && trialSel !== 'mat' ? K.charm(trialSel).bg : K.stageInfo(n).ch.id) }[tab] || '';
+  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', battle: 'bg-' + (trialSel === 'tower' ? K.towerInfo(S.tower + 1).ch.id : trialSel && trialSel !== 'list' && trialSel !== 'mat' ? K.charm(trialSel).bg : K.stageInfo(n).ch.id) }[tab] || '';
 }
 function render() { drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop })[tab](); syncBgm(); setTimeout(() => GUIDE.check(), 250); }
 function overlay(html, bg = 'title') { const o = $('#overlay'); o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
@@ -168,7 +168,8 @@ let telling = false;
 function syncBgm() {
   if (telling) return BGM.play('story');
   if (!S.hero || !S.hero.name) return BGM.play('title');
-  if (battle) return BGM.play(battle.special && battle.wave === battle.waves ? battle.special.bgm : battle.info.boss && battle.wave === battle.waves ? 'boss' : battle.info.ch.id);
+  if (battle) return BGM.play(battle.special && battle.wave === battle.waves ? battle.special.bgm : battle.info.boss && battle.wave === battle.waves ? 'boss' : battle.tower ? 'shoko' : battle.info.ch.id);
+  if (tab === 'battle' && trialSel === 'tower') return BGM.play('shoko');
   BGM.play(tab === 'battle' ? K.stageInfo(stageSel || Math.min(K.MAX_STAGE, S.cleared + 1)).ch.id : { home: 'home', team: 'team', summon: 'summon', more: 'library', shop: 'shop' }[tab]);
 }
 
@@ -176,6 +177,7 @@ function syncBgm() {
 let stageSel = null;
 function battleView() {
   if (battle) return;
+  if (trialSel === 'tower') return towerPage();
   if (trialSel) return trialSel === 'list' ? trialList() : trialSel === 'mat' ? matPage() : trialPage(K.charm(trialSel));
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1), info = K.infoFor(S, n);
   const maxR = K.maxRewrites(S); S.rewrites = S.rewrites.slice(0, maxR);
@@ -202,6 +204,7 @@ function battleView() {
     <label class="row" style="justify-content:center;margin-top:12px;color:#fff"><input type="checkbox" id="autonext" ${S.auto ? 'checked' : ''}> 勝ったら自動で次へ</label>
     <button class="btn green wide" id="mats" style="margin-top:14px">${K.reach(S) >= K.MAT_OPEN ? `素材の頁へ（残り ${K.matRefresh(S, Date.now()).n}／${K.MAT_MAX}回）` : '素材の頁（' + K.MAT_OPEN + 'クリアで開く）'}</button>
     <button class="btn blue wide" id="trials" style="margin-top:10px">${D.CHARMS.some(c => K.trialOpen(S, c)) ? '特別な頁へ（しおり飾りを集める）' : '特別な頁（' + K.TRIAL_OPEN.attr + 'クリアで開く）'}</button>
+    <button class="btn wide towerbtn" id="tower" style="margin-top:10px" ${K.towerOpen(S) ? '' : 'disabled'}>${K.towerOpen(S) ? `果てなき書庫へ（最高 ${S.tower}階）` : '果てなき書庫（全編を読み終えると開く）'}</button>
     <div class="card" style="margin-top:14px"><h2>裏の頁</h2>${D.HIDDEN.map(h => K.hiddenOpen(S, h)
       ? `<button class="btn wide secret" data-h="${h.id}"><span class="th"><img src="img/c/${h.img}.webp" alt=""></span><span class="grow">${h.name}<small>${S.beaten[h.id] ? '撃破済み（何度でも挑める）' : '初撃破で' + SHIORI(h.shiori)}<br>推奨戦力 <b class="p-${K.danger(K.power(S), K.hiddenRecommend(h.id))}">${f(K.hiddenRecommend(h.id))}</b></small></span>${orb(h.attr)}</button>`
       : `<button class="btn wide secret" disabled><span class="th">？</span><span class="grow">？？？<small>${h.hint}</small></span></button>`).join('')}</div>
@@ -221,6 +224,7 @@ function battleView() {
   $('#mats').onclick = () => { trialSel = 'mat'; render(); $('#view').scrollTop = 0; };
   $('#trials').disabled = !D.CHARMS.some(c => K.trialOpen(S, c));
   $('#trials').onclick = () => { trialSel = 'list'; render(); $('#view').scrollTop = 0; };
+  $('#tower').onclick = () => { trialSel = 'tower'; SFX.page(); render(); $('#view').scrollTop = 0; };
   $('#view').querySelectorAll('[data-h]').forEach(b => b.onclick = () => {
     const h = K.hidden(b.dataset.h), key = 'h_' + h.id;
     const fight = () => { if (!S.seen[key]) { S.seen[key] = 1; save(); story(h.name, h.intro, () => startBattle(h.stage, h.id), h.bg); } else startBattle(h.stage, h.id); };
@@ -270,6 +274,35 @@ function trialPage(c) {
     if (i >= 0) S.rewrites.splice(i, 1); else { S.rewrites.push(id); if (S.rewrites.length > maxR) S.rewrites.shift(); }
     save(); render(); });
   $('#tstart').onclick = () => { startBattle(n, null, { id: c.id, tier: tierSel }); drawTop(); };
+}
+// ---- 果てなき書庫 ----
+function towerPage() {
+  const n = S.tower + 1, info = K.towerInfo(n), cond = K.towerCond(n), rec = K.towerRecommend(n), maxR = K.maxRewrites(S);
+  S.rewrites = S.rewrites.slice(0, maxR);
+  const foes = info.boss ? [info.ch.enemies[0], info.ch.boss, info.ch.enemies[1]] : info.ch.enemies;
+  const next = D.TOWER_TITLES.find(t => t[0] > S.tower), title = K.towerTitle(S.tower);
+  const left = Math.floor(S.tower / 10) * 10 + 11;
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ 戦闘へ戻る</button>
+    <div class="stage towerstage">${A.scene(info.ch.id)}
+      <div class="head"><span></span><div class="center"><div class="big stroke">書庫 ${n}階${info.boss ? '　主' : ''}</div><div class="rec stroke p-${K.danger(K.power(S), rec)}">推奨戦力 ${f(rec)}</div></div><span></span></div>
+      <div class="foes">${foes.map(e => `<div class="${info.boss && e === info.ch.boss ? 'b' : ''}">${A.enemy({ name: e[0], attr: e[1], shape: e[3], img: e[4] })}</div>`).join('')}</div></div>
+    <div class="card center towercond" data-g="tower"><h2>この棚の条件</h2><div class="big">${cond.name}</div><div>${cond.text}</div><div class="sub">${left}階で条件が「${K.towerCond(left).name}」に替わる</div></div>
+    <div class="card center"><h2>記録</h2><div>最高 <b class="big">${S.tower}</b> 階${title ? `　<b class="ttl">${title}</b>` : ''}</div>${next ? `<div class="sub">${next[0]}階で称号「${next[1]}」</div>` : ''}
+      <div class="sub">負けても何も失いません。ほうびは初めて踏破した階だけ（10階ごとに${SHIORI(300)}）</div></div>
+    <div class="card"><h2>敵の情報</h2>${powerLine(rec)}<div>性質：${info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${D.TRAITS[t]}</span> `).join('')}</div>
+      <div class="rws">${D.REWRITES.map(r => `<button class="btn small grow ${cond.id !== 'norw' && S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}" ${cond.id === 'norw' ? 'disabled' : ''}>${r.from}→${r.to}</button>`).join('')}</div></div>
+    <div class="card"><h2>編成　戦力 ${f(K.power(S))}</h2>${partyCards('div', () => ({ attrs: '', cls: '' }))}
+      <button class="btn blue wide" id="tauto" style="margin-top:7px">この条件向けにおまかせ編成</button></div>
+    <button class="btn red giant wide" id="tstart"><span class="cta">${n}階へ挑む</span></button>
+    <label class="row" style="justify-content:center;margin-top:12px;color:#fff"><input type="checkbox" id="autonext" ${S.auto ? 'checked' : ''}> 勝ったら自動で次へ</label></div>`;
+  $('#tback').onclick = () => { trialSel = null; render(); };
+  $('#autonext').onchange = e => { S.auto = e.target.checked; save(); };
+  $('#view').querySelectorAll('[data-rw]').forEach(b => b.onclick = () => {
+    const id = b.dataset.rw, i = S.rewrites.indexOf(id);
+    if (i >= 0) S.rewrites.splice(i, 1); else { S.rewrites.push(id); if (S.rewrites.length > maxR) S.rewrites.shift(); }
+    save(); render(); });
+  $('#tauto').onclick = () => { K.autoParty(S, x => cond.attr && x.attr === cond.attr ? 2 : 1); if (Object.keys(S.charms).length) K.autoWear(S); save(); render(); };
+  $('#tstart').onclick = () => { startBattle(n, null, null, null, n); drawTop(); };
 }
 // ---- 素材の頁 ----
 const waitText = ms => { const m = Math.ceil(ms / 60000); return `${m >= 60 ? Math.floor(m / 60) + '時間' : ''}${m % 60}分`; };
@@ -366,7 +399,7 @@ function writeLine() {
   $('#wl', o).onclick = () => {
     S.myline = $('#myline', o).value.trim().slice(0, 40) || 'また、あした。'; save(); telling = false; closeOverlay(); syncBgm();
     SFX.epic(); FX.rate = 1; FX.confetti(160); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2600, rainbow: true });
-    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', sub: `${esc(S.hero.name)}の物語は、ここから続く`, bg: 'title' }].concat(K.canRevise(S) ? [{ kind: 'unlock', kicker: '解放', title: '改訂版', sub: '仲間と育成を持ったまま、もう一度最初の頁へ。<br>「戦闘」の上のボタンから始められます', bg: 'asa' }] : []));
+    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', sub: `${esc(S.hero.name)}の物語は、ここから続く`, bg: 'title' }].concat(K.canRevise(S) ? [{ kind: 'unlock', kicker: '解放', title: '改訂版', sub: '仲間と育成を持ったまま、もう一度最初の頁へ。<br>「戦闘」の上のボタンから始められます', bg: 'asa' }, { kind: 'unlock', kicker: '解放', title: '果てなき書庫', sub: '終わりのない棚が開きました。「戦闘」の下から挑めます', bg: 'shosai' }] : []));
   };
 }
 function story(title, lines, done, bg) {
@@ -387,13 +420,13 @@ function sparkle(el, th, big) {
 }
 // ダメージの数字は光の演出より手前に出す
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
-function startBattle(n, hid, trial, mat) {
+function startBattle(n, hid, trial, mat, tower) {
   stopBattle(); PRESS.reset();
-  battle = mat ? K.newMaterial(S, mat) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n);
+  battle = tower ? K.newTower(S, tower) : mat ? K.newMaterial(S, mat) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n);
   const me = battle, info = battle.info;
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   document.body.classList.add('fighting');
-  $('#view').innerHTML = `<div class="battle ${S.rev && !hid && !trial && !mat ? 'revfoe' : ''}"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
+  $('#view').innerHTML = `<div class="battle ${S.rev && !hid && !trial && !mat && !tower ? 'revfoe' : ''}"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
     <div class="hud"><span><span id="winfo"></span><span id="limit"></span></span>
       <span class="row"><button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
     <div id="combo"></div><div class="hint">タップで後押し・下の札を長押しで必殺をためる</div></div>
@@ -427,6 +460,7 @@ function startBattle(n, hid, trial, mat) {
   if (hid || (info.boss && me.waves === 1)) setTimeout(() => { if (battle === me) { bossIn(); if (me.special) dread(); else SFX.warning(); } }, 300);
   const bonds = K.partyMods(S).list;
   if (bonds.length) setTimeout(() => { if (battle === me) say('絆：' + bonds.slice(0, 3).join('・'), 'bond'); }, battle.rw.length ? 1100 : 300);
+  if (tower) setTimeout(() => { if (battle === me) say(`第${tower}階　${me.cond.name}`, 'warn'); }, 650);
   if (battle.rw.length) say('改稿：' + battle.rw.map(id => { const r = D.REWRITES.find(x => x.id === id); return r.from + '→' + r.to; }).join('　'));
   const shake = (px, ms) => { if (!S.lite) field.animate([{ translate: '0 0' }, { translate: `${-px}px ${px / 2}px` }, { translate: `${px}px ${-px / 2}px` }, { translate: `${-px / 2}px 0` }, { translate: '0 0' }], { duration: ms }); };
   // 体の動き。近接は相手の目の前まで踏み込む。遠距離はためて撃つ
@@ -647,7 +681,7 @@ function startBattle(n, hid, trial, mat) {
     const dt = [0.064, 0.072, 0.08][S.speed - 1] || 0.064;
     for (let i = 0; i < S.speed && !battle.over && performance.now() >= hold; i++) handle(K.step(battle, dt));
     paint();
-    const left = Math.max(0, Math.ceil(90 - battle.t)); $('#limit').textContent = left <= 30 ? `残り${left}秒` : '';
+    const left = Math.max(0, Math.ceil((battle.limit || 90) - battle.t)); $('#limit').textContent = left <= 30 ? `残り${left}秒` : '';
   };
   timer = setInterval(tick, 80);
   field.addEventListener('pointerdown', e => { if (e.target.closest('button') || !battle || battle.over || performance.now() < moving) return; if (!K.tapBattle(battle)) return; SFX.charge(); FX.spark(e.clientX, e.clientY, FX.THEME.kin, 9, { speed: 190, size: 8, bit: 'star', grav: 0 }); FX.ring(e.clientX, e.clientY, '#ffe27a', 34); paint(); });
@@ -663,15 +697,32 @@ function result() {
   const before = K.power(S), rankBefore = K.heroRank(S);
   const got = K.finish(S, b); save(); drawTop();
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
-  const rec = b.material ? K.recommend(b.n) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n);
+  const rec = b.tower ? K.towerRecommend(b.tower) : b.material ? K.recommend(b.n) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n);
   const toTrial = () => { closeOverlay(); stopBattle(); trialSel = b.trial.id; render(); };
   const toMat = () => { closeOverlay(); stopBattle(); trialSel = 'mat'; render(); };
+  const toTower = () => { closeOverlay(); stopBattle(); trialSel = 'tower'; render(); };
   if (!got) {
     SFX.lose(); BGM.duck(2.5);
     const o = overlay(`<div class="big">敗北…</div><p>失うものはありません。育成、編成、改稿を見直そう。</p>${rec ? `<div class="card center">${powerLine(rec)}</div>` : ''}<button class="btn pri" id="a">まとめて育成して再挑戦</button><button class="btn" id="b" data-g="back">編成にもどる</button>`);
-    $('#a', o).onclick = () => { K.trainAll(S); save(); closeOverlay(); startBattle(b.n, b.hidden, b.trial, b.material); drawTop(); };
-    $('#b', o).onclick = () => { if (b.trial) return toTrial(); if (b.material) return toMat(); closeOverlay(); stopBattle(); if (!b.hidden) stageSel = b.n; render(); };
+    $('#a', o).onclick = () => { K.trainAll(S); save(); closeOverlay(); startBattle(b.n, b.hidden, b.trial, b.material, b.tower); drawTop(); };
+    $('#b', o).onclick = () => { if (b.tower) return toTower(); if (b.trial) return toTrial(); if (b.material) return toMat(); closeOverlay(); stopBattle(); if (!b.hidden) stageSel = b.n; render(); };
     o.classList.add('lose'); inkFall(o);
+    return;
+  }
+  if (b.tower) {
+    FX.rate = 1; FX.confetti(got.title ? 150 : 60); SFX.win(); BGM.duck(2);
+    const n = b.tower, o = overlay(`<div class="huge reveal">${n}階 踏破</div><div class="card center loot-in"><h2>手に入れたもの</h2>${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}<div class="sub">最高記録 ${S.tower}階</div></div>
+      <button class="btn pri" id="a">${n + 1}階へ</button><button class="btn" id="b">もどる</button>`, K.towerInfo(n).ch.id);
+    const up = () => { closeOverlay(); startBattle(n + 1, null, null, null, n + 1); drawTop(); };
+    $('#a', o).onclick = up; $('#b', o).onclick = toTower;
+    // 10階ごとの節目は大きく知らせる（条件の替わり目と称号）
+    if (n % 10 === 0) {
+      SFX.epic(); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2400, rainbow: !!got.title });
+      SHOW.cards((got.title ? [{ kind: 'rank', kicker: '称号', title: got.title, sub: `果てなき書庫 ${n}階を踏破`, art: A.hero(S.hero.g, K.heroRank(S)) }] : []).concat({ kind: 'unlock', kicker: '次の棚', title: K.towerCond(n + 1).name, sub: K.towerCond(n + 1).text, bg: K.towerInfo(n + 1).ch.id }));
+    } else if (S.auto && !GUIDE.active()) {
+      const btn = $('#a', o); let left = 3; btn.textContent = `${n + 1}階へ（${left}）`;
+      const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 700);
+    }
     return;
   }
   if (b.material) {
@@ -890,6 +941,7 @@ function more() {
     <div class="card" data-g="revcard"><h2>改訂版</h2>${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>朱墨 ${S.sumi}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
+    ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}
     <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
     <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>

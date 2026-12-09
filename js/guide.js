@@ -59,6 +59,8 @@ const TIPS = [
   { id: 'rev', sel: '.stage .edition', when: s => s.rev > 0, text: '改訂版の敵は色が変わって手ごわく、ごほうびは第1版の最後と同じ量です。ボスを初めて倒すと<b>朱墨</b>が手に入ります。' },
   { id: 'revrw', sel: '[data-rw=veil]', when: s => s.rev > 0, text: '新しい性質の改稿です。<b>覆われる</b>敵は必殺以外の傷が半分、<b>怒る</b>敵は体力が半分を切ると強く速くなります。' },
   { id: 'shu', sel: '[data-g=shu]', when: s => s.rev > 0, text: '<b>朱入れ</b>は、覚醒10以上の仲間を朱墨でさらに先の姿にします。対象は24体です。' },
+  { id: 'tower', sel: '#tower:not([disabled])', when: () => true, text: '<b>果てなき書庫</b>が開きました。敵は1階ごとに強くなり、どこまでも続きます。どこまで登れるかの記録に挑戦できます。' },
+  { id: 'towerin', sel: '[data-g=tower]', when: () => true, text: '10階ごとに<b>条件</b>が替わります。条件に合わせて編成と改稿を組み直しましょう。負けても何も失いません。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;
