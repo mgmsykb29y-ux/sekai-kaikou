@@ -50,7 +50,7 @@ document.addEventListener('click', e => { if (e.target.closest('button')) SFX.ta
 function setBg() {
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1);
   document.body.dataset.rev = Math.min(3, S.rev);
-  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', battle: 'bg-' + (trialSel === 'tower' ? K.towerInfo(S.tower + 1).ch.id : trialSel && trialSel !== 'list' && trialSel !== 'mat' && trialSel !== 'side' ? K.charm(trialSel).bg : K.stageInfo(n).ch.id) }[tab] || '';
+  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', battle: 'bg-' + (trialSel === 'tower' ? K.towerInfo(S.tower + 1).ch.id : trialSel && K.charm(trialSel) ? K.charm(trialSel).bg : K.stageInfo(n).ch.id) }[tab] || '';
 }
 function secretCheck() {
   const list = K.newSecrets(S); if (!list.length || GUIDE.active() || !$('#overlay').hidden) return;
