@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.29.0';
+D.VERSION = '0.30.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -148,6 +148,16 @@ const C = [
 ['honeraku','ホネラク',1,'kin','mamono','def','guard',['骨模様の子駱駝', '骨鎧の隊商守', '黄金の大隊商長'],['こつ', '骨の守り', '黄金の隊商'],'beast'],
 ['garaka','ガラカ',1,'sui','mamono','heal','heal',['硝子の子蚊', '墨薬の蚊', '光硝子の大薬師'],['ちく', '墨の薬', '光の処方'],'beast'],
 ['hiruru','ヒルル',3,'kin','mamono','sup','rally',['白い子蛭', '虹染めの蛭', '虹の聖蛭'],['ぷにっ', '虹の染め', '虹架けの祝福'],'beast'],
+['uta','ウタ',3,'sui','jutsu','sup','rally',['蓄音機の歌い子', '音盤の歌い手', '音盤の大歌姫'],['ららら', 'レコードの輪', '音盤大合唱'],'human'],
+['ryuji','リュウジ',3,'beni','mamono','atk','nova',['子竜', '頁の若竜', '頁喰いの紅蓮竜王'],['がお', '頁ブレス', '紅蓮頁喰らい'],'beast'],
+['minato','ミナト',2,'sou','kishi','def','guard',['迷子の船乗り見習い', '港の騎士', '大錨の守護騎士'],['どぼん', '錨の鎚', '大錨の守り'],'human'],
+['kasumi','カスミ',2,'shi','jutsu','heal','heal',['湯気の茶道部員', '霧の茶師', '霧の大茶人'],['ふうふう', '霧の一服', '霧の大茶会'],'human'],
+['poro','ポロ',1,'beni','mamono','atk','burst',['毛糸の子猫', '編み針の剣士猫', '毛糸の大虎'],['にゃん', '編み針の一閃', '毛糸大嵐'],'beast'],
+['peta','ペタ',1,'sui','mamono','sup','rally',['切手の小蝶', '航空便の使者', '国境越えの大蝶'],['ぱたぱた', '速達便', '国境越え便'],'beast'],
+['mochi','モチ',1,'kin','mamono','def','guard',['小さな臼の子', '杵の守り手', '福の鏡餅将'],['ぺったん', '杵の守り', '福の鏡餅'],'beast'],
+['warashi','ワラシ',1,'shi','hito','sup','rally',['おかっぱの小さな子', '市松の福まき', '大屋敷の座敷主'],['ふふ', '福まき', '屋敷の福'],'human'],
+['dial','ダイヤル',1,'sou','kijin','sup','rally',['小さな電話の子', '伝言の機兵', '大交換機の将'],['じりりん', '伝言結び', '大交換'],'robot'],
+['yado','ヤド',1,'sou','mamono','def','guard',['本背負いの子ヤドカリ', '殻の隠れ守り', '大図書館の殻'],['きゅう', '殻ごもり', '書架の大殻'],'beast'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
@@ -189,6 +199,7 @@ D.STYLE = {
   hanko: ['smash','paper','piece'], arai: ['water','ribbon','water'], enpi: ['spike','spear','beam'],
   chikyu: ['charge','time','star'], kamono: ['smash','smash','water'], wata: ['feather','feather','petal'],
   kusha: ['claw','claw','paper','dark'], hirara: ['feather','paper','light','dark'], torori: ['water','water','potion','bubble'], hoshihami: ['charge','star','star','shard'], kemutori: ['bubble','sound','feather','dark'], makuran: ['smash','shield','shield','dark'], tsurara: ['shard','feather','shard','spear'], honeraku: ['charge','spike','shield','claw'], garaka: ['potion','potion','light','dark'], hiruru: ['ball','ribbon','light','dark'],
+  uta: ['sound','orb','sound','dark'], ryuji: ['charge','flame','flame','light'], minato: ['smash','smash','shield'], kasumi: ['water','potion','potion'], poro: ['claw','claw','ribbon'], peta: ['feather','paper','feather'], mochi: ['smash','smash','smash'], warashi: ['ball','petal','light'], dial: ['charge','spike','line'], yado: ['charge','shield','shield'],
 };
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -210,6 +221,8 @@ D.BRANCH = {
   honeraku: ['骨隊長ホネラク', '骨の城門'],
   garaka: ['墨薬師ガラカ', '墨の特効薬'],
   hiruru: ['色喰いの王', '色喰いの大渦'],
+  uta: ['静寂の賢者', '静寂のレコード'],
+  ryuji: ['栞の守護竜', '栞の護り'],
 };
 // 版ごとの趣向：改訂版の敵に、版の数に応じた性質が加わる
 // 難易度：敵の強さと、ごほうび（インク・紙）の倍率。HARDは読み終えたステージ、VERY HARDはHARDで読み終えたステージに挑める
@@ -282,27 +295,27 @@ D.CHAPTERS = [
   { id: 'gendai', name: '現代', sky: ['#9ed8ff', '#e9f7ff'], ground: '#8fcf7a',
     intro: ['或夕暮、駅前の看板の文字が、虫のように這い出した。', '見えているのは、あなただけ。一文字なら、書き換えられる。', '電柱には、名前の欄が空白の「尋ね人」の貼り紙。'],
     outro: '貼り紙の写真の人を、誰も知らないという。……母親さえも。',
-    enemies: [['誤植の自販機','beni','kijin','box','mob1_0'],['曲がった標識','kin','kijin','box','mob1_1'],['インク傘','sou','mamono','jelly','mob1_2'],['紙くず犬','sui','mamono','beast','mob1_3'],['割れ画面虫','shi','mamono','bat','mob1_4'],['貼り紙の幽霊','shi','mamono','bat','mob1_5']],
+    enemies: [['誤植の自販機','beni','kijin','box','mob1_0'],['曲がった標識','kin','kijin','box','mob1_1'],['インク傘','sou','mamono','jelly','mob1_2'],['紙くず犬','sui','mamono','beast','mob1_3'],['割れ画面虫','shi','mamono','bat','mob1_4'],['貼り紙の幽霊','shi','mamono','bat','mob1_5'],['垂れ下がる影の列','shi','mamono','human','mob1_6'],['積まれた空き缶','kin','mamono','human','mob1_7']],
     boss: ['看板の主','kin','kijin','robot','boss1_0'] },
   { id: 'ikai', name: '異界', sky: ['#c9a9f0', '#ffe3f0'], ground: '#8aa0c8',
     intro: ['鳥居の向うは、書きかけのまま打ち棄てられた街であった。', '白く塗られた人影が、誰かの名前を探している。'],
     outro: '司書は言った。「消したのではない。最初から居なかったことにしたのだ」',
-    enemies: [['逆さ鳥居','beni','kijin','box','mob2_0'],['頁の蛾','sui','mamono','bat','mob2_1'],['インク沼の手','shi','mamono','jelly','mob2_2'],['歪み時計','kin','kijin','robot','mob2_3'],['白塗りの影','sou','hito','human','mob2_4']],
+    enemies: [['逆さ鳥居','beni','kijin','box','mob2_0'],['頁の蛾','sui','mamono','bat','mob2_1'],['インク沼の手','shi','mamono','jelly','mob2_2'],['歪み時計','kin','kijin','robot','mob2_3'],['白塗りの影','sou','hito','human','mob2_4'],['絵馬の下の逆さ狐','beni','mamono','beast','mob2_6'],['頁の海の大魚','sou','mamono','beast','mob2_7']],
     boss: ['空白の司書','shi','jutsu','human','boss1_1'] },
   { id: 'makai', name: '魔界', sky: ['#5a2d4f', '#e0705a'], ground: '#6b4050',
     intro: ['赤インクの雨が降る。ここでは間違いは「処分」される。', '消す側と思われた魔族もまた、消される側だったのである。'],
     outro: '校正の魔将の手帳に、あなたの名前があった。日付は、明日。',
-    enemies: [['赤字の兵','beni','mazoku','human','mob3_0'],['削除の蝙蝠','shi','mazoku','bat','mob3_1'],['訂正鬼','sui','mazoku','human','mob3_2'],['溶けた原稿','sou','mamono','jelly','mob3_3'],['処分印の巨像','beni','kijin','robot','mob3_4']],
+    enemies: [['赤字の兵','beni','mazoku','human','mob3_0'],['削除の蝙蝠','shi','mazoku','bat','mob3_1'],['訂正鬼','sui','mazoku','human','mob3_2'],['溶けた原稿','sou','mamono','jelly','mob3_3'],['処分印の巨像','beni','kijin','robot','mob3_4'],['檻曳きの猿','shi','mamono','beast','mob3_6'],['墨判の小鬼','sou','mazoku','beast','mob3_7']],
     boss: ['校正の魔将','beni','mazoku','human','boss1_2'] },
   { id: 'shinkai', name: '神界', sky: ['#ffe9a8', '#fffaf0'], ground: '#d9d2b8',
     intro: ['白く、静かで、誤りというものの一つもない場所である。', '神は微笑む。「悲しい頁は、無いほうがいい」'],
     outro: '消された人々は、白紙の裏側に、まだ残っているのである。',
-    enemies: [['白の番兵','kin','kami','human','mob4_0'],['消し跡','sou','kami','jelly','mob4_1'],['整列する輪','sui','kijin','robot','mob4_2'],['清書の使い','shi','kami','bat','mob4_3'],['傾かぬ天秤','kin','kami','human','mob4_4'],['笑う仮面群','shi','kami','beast','mob4_5']],
+    enemies: [['白の番兵','kin','kami','human','mob4_0'],['消し跡','sou','kami','jelly','mob4_1'],['整列する輪','sui','kijin','robot','mob4_2'],['清書の使い','shi','kami','bat','mob4_3'],['傾かぬ天秤','kin','kami','human','mob4_4'],['笑う仮面群','shi','kami','beast','mob4_5'],['頭を抱く白像','kin','kami','human','mob4_6'],['踊り子の箱','shi','kijin','box','mob4_7']],
     boss: ['白消しの神','kin','kami','human','boss1_3'] },
   { id: 'tajigen', name: '多次元', sky: ['#0d1030', '#3b2c6b'], ground: '#2a2450',
     intro: ['無数の「別の版」が星のように浮かんでいる。', 'そのうちの一つで、あなたは消されていた。'],
     outro: '白紙の化身がほどけ、消された名前がこぼれ落ちた。けれど、まだ足りない。残りは、紙の裏側だ。',
-    enemies: [['下書きの影','shi','hito','human','mob5_0'],['星喰い虫','sou','mamono','bat','mob5_1'],['万年筆の兵','kin','kijin','robot','mob5_2'],['別版の獣','beni','mamono','beast','mob5_3'],['綴じ紐の蛇','sui','mamono','jelly','mob5_4'],['割れた鏡','sou','kami','box','mob5_5']],
+    enemies: [['下書きの影','shi','hito','human','mob5_0'],['星喰い虫','sou','mamono','bat','mob5_1'],['万年筆の兵','kin','kijin','robot','mob5_2'],['別版の獣','beni','mamono','beast','mob5_3'],['綴じ紐の蛇','sui','mamono','jelly','mob5_4'],['割れた鏡','sou','kami','box','mob5_5'],['星座の甲殻','sou','mamono','beast','mob5_6'],['貼り合わせの影','shi','mamono','human','mob5_7']],
     boss: ['白紙の化身','sou','kami','human','boss3_0'] },
   { id: 'hakushi', name: '白紙の裏側', sky: ['#d8d0e8', '#f6efe2'], ground: '#cbb79c',
     intro: [
@@ -332,7 +345,7 @@ D.CHAPTERS = [
       '少女「悲しくならないお話を、探しに行くって」',
       '足もとの机に、絵本が一冊。表紙には鉛筆の小さな丸。次は、童話の版である。',
     ],
-    enemies: [['歩くブランコ','sui','kijin','box','mob6_0'],['砂嵐の画面','sou','kijin','box','mob6_1'],['覗き箪笥','shi','mamono','box','mob6_2'],['外れた木馬','kin','mamono','beast','mob6_3'],['首巡り人形','shi','mamono','human','mob6_4'],['靴の行列','beni','mamono','beast','mob6_5']],
+    enemies: [['歩くブランコ','sui','kijin','box','mob6_0'],['砂嵐の画面','sou','kijin','box','mob6_1'],['覗き箪笥','shi','mamono','box','mob6_2'],['外れた木馬','kin','mamono','beast','mob6_3'],['首巡り人形','shi','mamono','human','mob6_4'],['靴の行列','beni','mamono','beast','mob6_5'],['忘れ物の束','sui','mamono','box','mob6_6'],['空気の抜けたプール','sou','mamono','jelly','mob6_7']],
     boss: ['空席の王','kin','kijin','robot','boss6_0'] },
   { id: 'dowa', name: '童話の版', sky: ['#ff8a9a', '#ffd1b0'], ground: '#9a7a5a',
     intro: [
@@ -363,7 +376,7 @@ D.CHAPTERS = [
       '最後の絵本の余白に、歯車の絵と走り書きがあった。「毎日が同じなら、こわくない」',
       'ナツキ「ユイ、そっちへ行ったんだ」　次は、機械の版である。',
     ],
-    enemies: [['噛みつく菓子の家','beni','mamono','box','mob7_0'],['吊られた操り人形','shi','kijin','human','mob7_1'],['虫食いりんご','sui','mamono','jelly','mob7_2'],['時間切れの馬車','kin','kijin','box','mob7_3'],['茨の寝台','sui','mamono','box','mob7_4'],['笑う案山子','kin','mamono','human','mob7_5']],
+    enemies: [['噛みつく菓子の家','beni','mamono','box','mob7_0'],['吊られた操り人形','shi','kijin','human','mob7_1'],['虫食いりんご','sui','mamono','jelly','mob7_2'],['時間切れの馬車','kin','kijin','box','mob7_3'],['茨の寝台','sui','mamono','box','mob7_4'],['笑う案山子','kin','mamono','human','mob7_5'],['赤頭巾の大口','beni','mamono','beast','mob7_6'],['片目の熊','kin','mamono','human','mob7_7']],
     boss: ['めでたしの女王蜘蛛','beni','mazoku','beast','boss7_0'] },
   { id: 'kikai', name: '機械の版', sky: ['#8a7aa8', '#f2c79a'], ground: '#8a6a58',
     intro: [
@@ -391,7 +404,7 @@ D.CHAPTERS = [
       '紙の裏には、ユイの字が続いていた。「海の目録に、わたしの名前の頁があります。閉じられる前に来てください」',
       '次は、索引の海である。',
     ],
-    enemies: [['食いつく印刷機','kin','kijin','box','mob8_0'],['三つ首の煙鳥','sou','mamono','bat','mob8_1'],['車輪の骨影','shi','mamono','human','mob8_2'],['逆さの起重機','sui','kijin','box','mob8_3'],['縫い刃の蟷螂','beni','mamono','beast','mob8_4'],['割れ計器の釜男','beni','kijin','robot','mob8_5']],
+    enemies: [['食いつく印刷機','kin','kijin','box','mob8_0'],['三つ首の煙鳥','sou','mamono','bat','mob8_1'],['車輪の骨影','shi','mamono','human','mob8_2'],['逆さの起重機','sui','kijin','box','mob8_3'],['縫い刃の蟷螂','beni','mamono','beast','mob8_4'],['割れ計器の釜男','beni','kijin','robot','mob8_5'],['歯車喰いの鼠','kin','kijin','beast','mob8_6'],['煙突背負いの蝸牛','sui','kijin','beast','mob8_7']],
     boss: ['輪転の大百足','kin','kijin','beast','boss8_0'] },
   { id: 'sakuin', name: '索引の海', sky: ['#2f6fb0', '#a8e0e8'], ground: '#6a4a5a',
     intro: [
@@ -420,7 +433,7 @@ D.CHAPTERS = [
       '潮が引いた。海の向うに、逆さの町と、大きな三日月が見えた。',
       '次は、夢の余白である。',
     ],
-    enemies: [['藻の潜水服','sui','mamono','human','mob9_0'],['三重顎の深海魚','beni','mamono','beast','mob9_1'],['牙の古書','kin','mamono','box','mob9_2'],['這う船首像','shi','kijin','human','mob9_3'],['ペン先の黒雲丹','shi','mamono','jelly','mob9_4'],['透き骨の大魚','sou','mamono','beast','mob9_5']],
+    enemies: [['藻の潜水服','sui','mamono','human','mob9_0'],['三重顎の深海魚','beni','mamono','beast','mob9_1'],['牙の古書','kin','mamono','box','mob9_2'],['這う船首像','shi','kijin','human','mob9_3'],['ペン先の黒雲丹','shi','mamono','jelly','mob9_4'],['透き骨の大魚','sou','mamono','beast','mob9_5'],['札鱗の大蛸','sou','mamono','jelly','mob9_6'],['閉じた貝の本','shi','mamono','box','mob9_7']],
     boss: ['目録の甲冑魚','sou','mamono','beast','boss9_0'] },
   { id: 'yume', name: '夢の余白', sky: ['#a99be0', '#fbe6f0'], ground: '#d8c8e0',
     intro: [
@@ -451,7 +464,7 @@ D.CHAPTERS = [
       'ユイは少し躊躇ってから、差し出された手を取った。「じゃあ……また、あした」',
       '三日月は薄れ、空は朝の色になった。',
     ],
-    enemies: [['牙の枕','beni','mamono','box','mob10_0'],['歩く迷い階段','kin','kijin','box','mob10_1'],['瞳の扉','shi','mamono','box','mob10_2'],['風船頭の骨腕','sou','mamono','human','mob10_3'],['嗤う三日月','kin','mamono','beast','mob10_4'],['手招く湯船','sui','mamono','jelly','mob10_5']],
+    enemies: [['牙の枕','beni','mamono','box','mob10_0'],['歩く迷い階段','kin','kijin','box','mob10_1'],['瞳の扉','shi','mamono','box','mob10_2'],['風船頭の骨腕','sou','mamono','human','mob10_3'],['嗤う三日月','kin','mamono','beast','mob10_4'],['手招く湯船','sui','mamono','jelly','mob10_5'],['歩く傾きベッド','shi','mamono','box','mob10_6'],['壁生えの耳','kin','mamono','box','mob10_7']],
     boss: ['覚めない夢の大樹','shi','kami','box','boss10_0'] },
   { id: 'hyoko', name: '絶版の氷庫', sky: ['#7fb4e8', '#e8f6ff'], ground: '#c4dcec',
     intro: [
@@ -481,7 +494,7 @@ D.CHAPTERS = [
       'ポストンが葉書をそっと呑み込んだ。届け先は、これから探すのである。',
       '解けた水は一筋の流れとなり、乾いた砂の匂いのする方へ下って行った。',
     ],
-    enemies: [['背負い書の氷虫','sou','mamono','beast','mob11_0'],['氷牙の雪だるま','sui','mamono','human','mob11_1'],['手の覗く冷蔵庫','kin','kijin','box','mob11_2'],['氷中の長蛇','sou','mamono','beast','mob11_3'],['主なき凍て外套','shi','mazoku','human','mob11_4'],['逆吊りの氷柱鳥','sou','mamono','beast','mob11_5']],
+    enemies: [['背負い書の氷虫','sou','mamono','beast','mob11_0'],['氷牙の雪だるま','sui','mamono','human','mob11_1'],['手の覗く冷蔵庫','kin','kijin','box','mob11_2'],['氷中の長蛇','sou','mamono','beast','mob11_3'],['主なき凍て外套','shi','mazoku','human','mob11_4'],['逆吊りの氷柱鳥','sou','mamono','beast','mob11_5'],['氷棺の子','sou','mamono','human','mob11_6'],['吹雪の大口','sou','mamono','jelly','mob11_7']],
     boss: ['氷庫の双頭狼','sou','mamono','beast','boss11_0'] },
   { id: 'sabaku', name: '誤訳の砂漠', sky: ['#f0a95c', '#ffe9b8'], ground: '#d9ad6c',
     intro: [
@@ -511,7 +524,7 @@ D.CHAPTERS = [
       '二つの太陽が重なり、一つになった。',
       '門の向うは夜である。黒い建物の影が、地平を塗り潰していた。',
     ],
-    enemies: [['石甲の毒蠍','beni','mamono','beast','mob12_0'],['目玉の仙人掌','sui','mamono','box','mob12_1'],['壺這いの石蛇','kin','mamono','beast','mob12_2'],['歩く巨像の片足','kin','kijin','box','mob12_3'],['垂れ骨の駱駝','shi','mamono','beast','mob12_4'],['誤字の石板腕','beni','kijin','human','mob12_5']],
+    enemies: [['石甲の毒蠍','beni','mamono','beast','mob12_0'],['目玉の仙人掌','sui','mamono','box','mob12_1'],['壺這いの石蛇','kin','mamono','beast','mob12_2'],['歩く巨像の片足','kin','kijin','box','mob12_3'],['垂れ骨の駱駝','shi','mamono','beast','mob12_4'],['誤字の石板腕','beni','kijin','human','mob12_5'],['石碑背負いの蟻','kin','mamono','beast','mob12_6'],['砂に沈む仮面','kin','kami','human','mob12_7']],
     boss: ['誤訳の人面獅子','kin','kami','box','boss12_0'] },
   { id: 'sumi', name: '墨塗りの都', sky: ['#4a4658', '#a8a2b4'], ground: '#6c6678',
     intro: [
@@ -542,7 +555,7 @@ D.CHAPTERS = [
       'ナツキ「……塗られてたのは、書いた人の方だったんだ」',
       '黒い墨は一筋の道となり、星空の中の大きな机へと伸びて行った。',
     ],
-    enemies: [['目隠しの監視塔','shi','kijin','box','mob13_0'],['口縫いの拡声器','kin','kijin','jelly','mob13_1'],['断裁の鉄顎','beni','kijin','beast','mob13_2'],['鎖の虎挟み','shi','kijin','beast','mob13_3'],['封蝋の群れ飛脚','sui','mamono','jelly','mob13_4'],['錠まみれの扉','sou','mamono','box','mob13_5']],
+    enemies: [['目隠しの監視塔','shi','kijin','box','mob13_0'],['口縫いの拡声器','kin','kijin','jelly','mob13_1'],['断裁の鉄顎','beni','kijin','beast','mob13_2'],['鎖の虎挟み','shi','kijin','beast','mob13_3'],['封蝋の群れ飛脚','sui','mamono','jelly','mob13_4'],['錠まみれの扉','sou','mamono','box','mob13_5'],['黒塗りの行列','shi','mamono','human','mob13_6'],['検閲印の腕','beni','mamono','box','mob13_7']],
     boss: ['検閲の大鴉','shi','mamono','beast','boss13_0'] },
   { id: 'shosai', name: '作者の書斎', sky: ['#1c1848', '#b9a27a'], ground: '#3a4a38',
     intro: [
@@ -573,7 +586,7 @@ D.CHAPTERS = [
       'ナツキ「まだ、最初の頁があるんだね。じゃあ、会いに行こう」',
       '栞は、物語の一番初めを指した。',
     ],
-    enemies: [['紙束の大口','beni','mamono','box','mob14_0'],['墨吸いの硝子蚊','shi','mamono','beast','mob14_1'],['破れ頁の長虫','sui','mamono','beast','mob14_2'],['零れる欠け茶杯','kin','mamono','jelly','mob14_3'],['腕這う額縁','sou','mamono','box','mob14_4'],['瞳の水晶球','shi','kami','jelly','mob14_5']],
+    enemies: [['紙束の大口','beni','mamono','box','mob14_0'],['墨吸いの硝子蚊','shi','mamono','beast','mob14_1'],['破れ頁の長虫','sui','mamono','beast','mob14_2'],['零れる欠け茶杯','kin','mamono','jelly','mob14_3'],['腕這う額縁','sou','mamono','box','mob14_4'],['瞳の水晶球','shi','kami','jelly','mob14_5'],['没原稿の山','kin','mamono','box','mob14_6'],['羽根ペンのうずくまり','shi','mamono','human','mob14_7']],
     boss: ['没稿の多頭蛇','kin','mamono','beast','boss14_0'] },
   { id: 'hajime', name: '最初の頁', sky: ['#f0c46a', '#fff6d8'], ground: '#e8d8b0',
     intro: [
@@ -604,7 +617,7 @@ D.CHAPTERS = [
       '作者「私の手は、まだ震える。……君は、一字ずつ直して来たのだね」',
       '差し出されたのは、乾いた鵞筆であった。「続きは、君が書いてくれないか」',
     ],
-    enemies: [['走り書きの黒獣','shi','mamono','beast','mob15_0'],['色喰いの白蛭','kin','mamono','beast','mob15_1'],['読点の大群','sou','mamono','jelly','mob15_2'],['欠けゆく白像','kin','kami','human','mob15_3'],['逆巻く砂時計','beni','kijin','box','mob15_4'],['手の籠る黒卵','sui','mamono','box','mob15_5']],
+    enemies: [['走り書きの黒獣','shi','mamono','beast','mob15_0'],['色喰いの白蛭','kin','mamono','beast','mob15_1'],['読点の大群','sou','mamono','jelly','mob15_2'],['欠けゆく白像','kin','kami','human','mob15_3'],['逆巻く砂時計','beni','kijin','box','mob15_4'],['手の籠る黒卵','sui','mamono','box','mob15_5'],['空の鳥籠獣','kin','mamono','beast','mob15_6'],['巻き戻る文字の影','sou','mamono','human','mob15_7']],
     boss: ['終止の巨神','shi','kami','box','boss15_0'] },
 ];
 D.STAGES_PER_CHAPTER = 10;
@@ -889,6 +902,8 @@ D.SHU = {
   nefe: ['王墓に咲く包帯の女王', '包帯の柱・永遠の戒め', '「ぐるぐる……ほどけない。大丈夫」', '包帯は翼になり、柱になった。静かに目を閉じて立つだけで、墓所の迷い子は道を思い出す。'],
 };
 D.IMAGES = D.IMAGES.concat(['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
+D.IMAGES = D.IMAGES.concat(['uta', 'ryuji', 'minato', 'kasumi', 'poro', 'peta', 'mochi', 'warashi', 'dial', 'yado'].flatMap(id => [id + '_0', id + '_1', id + '_2']), ['uta_2b', 'ryuji_2b']);
+D.IMAGES = D.IMAGES.concat(['mob1_6', 'mob1_7', 'mob2_6', 'mob2_7', 'mob3_6', 'mob3_7', 'mob4_6', 'mob4_7', 'mob5_6', 'mob5_7', 'mob6_6', 'mob6_7', 'mob7_6', 'mob7_7', 'mob8_6', 'mob8_7', 'mob9_6', 'mob9_7', 'mob10_6', 'mob10_7', 'mob11_6', 'mob11_7', 'mob12_6', 'mob12_7', 'mob13_6', 'mob13_7', 'mob14_6', 'mob14_7', 'mob15_6', 'mob15_7']);
 D.IMAGES = D.IMAGES.concat(Object.keys(D.SHU).map(id => id + '_3'));
 // ---- 果てなき書庫 ----
 // 10階ごとに条件が替わる（8種を順に）。k は敵の強さの調整（条件の重さを打ち消す）
@@ -959,9 +974,14 @@ D.EVO_NAMES = {
   honeraku: ['ホネ隊守', 'オウゴン隊長'],
   garaka: ['ガラ薬蚊', 'ヒカリ薬師'],
   hiruru: ['ヒル虹染', 'ニジ聖蛭'],
+  ryuji: ['リュウジ若竜', '頁喰い竜王'],
+  poro: ['ポロ剣士', 'ケイトラ'],
+  peta: ['ペタ使者', 'ペタ大蝶'],
+  mochi: ['モチ守手', 'カガミモチ将'],
+  yado: ['ヤド殻守', 'ヤド図書殻'],
 };
 // 魔物の分岐Bの名前
-D.EVO_B = {kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王'};
+D.EVO_B = {kusha: '紙屑の大魔狼', hirara: '文字撒く大蛾', torori: '墨海のトロリ', hoshihami: '夜蝶ホシハミ', kemutori: '黒煙ケムトリ', makuran: '寝具巨兵マクラン', tsurara: '吹雪ツララ', honeraku: '骨隊長ホネラク', garaka: '墨薬師ガラカ', hiruru: '色喰いの王', ryuji: '栞守リュウジ'};
 // ---- 仲間の特性 ----
 // [名前, 説明]。★3は1人1つの専用、★1・★2は役割ごとの特性を順に割り当てる
 D.CTRAITS = {
