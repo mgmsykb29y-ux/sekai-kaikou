@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.28.5';
+D.VERSION = '0.28.6';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -583,7 +583,7 @@ D.CHAPTERS = [
       '作者「私の手は、まだ震える。……君は、一字ずつ直して来たのだね」',
       '差し出されたのは、乾いた鵞筆であった。「続きは、君が書いてくれないか」',
     ],
-    enemies: [['走り書きの黒獣','shi','mamono','beast','mob15_0'],['読点の大群','sou','mamono','jelly','mob15_2'],['欠けゆく白像','kin','kami','human','mob15_3'],['逆巻く砂時計','beni','kijin','box','mob15_4'],['手の籠る黒卵','sui','mamono','box','mob15_5']],
+    enemies: [['走り書きの黒獣','shi','mamono','beast','mob15_0'],['色喰いの白蛭','kin','mamono','beast','mob15_1'],['読点の大群','sou','mamono','jelly','mob15_2'],['欠けゆく白像','kin','kami','human','mob15_3'],['逆巻く砂時計','beni','kijin','box','mob15_4'],['手の籠る黒卵','sui','mamono','box','mob15_5']],
     boss: ['終止の巨神','shi','kami','box','boss15_0'] },
 ];
 D.STAGES_PER_CHAPTER = 10;
@@ -759,7 +759,7 @@ D.IMAGES = ['leo', 'mio', 'moko', 'fuku', 'zero', 'noir'].flatMap(id => [id + '_
   .concat([0, 1, 2, 3, 4, 5].map(n => 'mob9_' + n), 'boss9_0')
   .concat([0, 1, 2, 3, 4, 5].map(n => 'mob10_' + n), 'boss10_0')
   .concat(['11', '12', '13', '14'].flatMap(c => [0, 1, 2, 3, 4, 5].map(n => 'mob' + c + '_' + n).concat('boss' + c + '_0')))
-  .concat('mob15_0', 'mob15_2', 'mob15_3', 'mob15_4', 'mob15_5', 'boss15_0', 'hid3_0', 'hid3_1', 'hid3_2')
+  .concat('mob15_0', 'mob15_1', 'mob15_2', 'mob15_3', 'mob15_4', 'mob15_5', 'boss15_0', 'hid3_0', 'hid3_1', 'hid3_2')
   .concat('hid2_0', 'hid2_1', 'hid2_2')
   .filter(k => !['mob2_5', 'mob3_5'].includes(k));
 D.IMAGES = D.IMAGES.concat(['homura', 'pico', 'karin', 'valve', 'sora', 'komugi', 'tatara', 'yuno', 'nefe', 'rock', 'daiya', 'silue', 'type', 'seto', 'hanabi', 'mizuki', 'hanika', 'chuta', 'gabu', 'shion', 'kanizo', 'namakichi', 'manmo', 'goma', 'oasi', 'koro', 'hatomaru', 'kogane', 'ruby', 'saisuke', 'haneto', 'mikoto', 'jihan', 'chun', 'kinosuke', 'ganta', 'pump', 'nyoro', 'ringon', 'swan', 'cube', 'stella', 'keshibo', 'orizuru', 'buta', 'tipo', 'jiri', 'kururu', 'miu', 'puku', 'baku', 'tsumiki', 'vanilla', 'okoji', 'meer', 'dogu', 'hanko', 'arai', 'enpi', 'chikyu', 'kamono', 'wata'].flatMap(id => [id + '_0', id + '_1', id + '_2']),
