@@ -537,3 +537,31 @@ table.stats td{border-color:#d9ab4a55;font-family:var(--m)}
 .br-opt.unknown .br-art img,.br-opt.unknown .br-art svg{filter:brightness(0) drop-shadow(0 0 3px #ffd34d)}
 .br-art i{position:absolute;left:0;right:0;top:50%;translate:0 -50%;font:44px var(--m);font-style:normal;color:#ffe9a0;text-shadow:0 0 10px #000,0 0 20px #ff9bd0;animation:brq 1.6s ease-in-out infinite}
 @keyframes brq{50%{opacity:.45;scale:1.15}}
+
+/* しおり飾り */
+.charm{position:relative;flex:none;display:inline-flex;align-items:flex-start;justify-content:center;width:38px;height:52px;padding-top:8px;color:#fff;font:19px var(--m);
+  background:linear-gradient(160deg,#fff6 0 18%,#0000 40%),var(--c);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);box-shadow:inset 0 0 0 3px #ffd34d,inset 0 0 0 5px #0004;text-shadow:0 0 4px #000,0 1px 0 #000}
+.charm.race{--c2:#241b55;background:linear-gradient(160deg,#fff6 0 18%,#0000 40%),linear-gradient(var(--c),var(--c2))}
+.charm b{font-weight:400}
+.charm i{position:absolute;bottom:11px;left:0;right:0;text-align:center;font:11px var(--g);font-style:normal;color:#ffe9a0}
+button.secret:disabled .charm{filter:grayscale(1) brightness(.6)}
+.charm-big{display:flex;justify-content:center;margin-bottom:4px}
+.charm-big .charm{scale:1.4;margin:12px}
+.lvup{color:#ffe27a;font-size:18px}
+/* 長押しの吹き出しとつかんだ札 */
+[data-lp]{touch-action:pan-y}
+#lptip{position:fixed;z-index:80;width:min(260px,92vw);padding:9px 12px;border-radius:12px;border:3px solid var(--gold);background:linear-gradient(#2c2766,#12102c);color:#fff;font-size:12px;line-height:1.6;box-shadow:0 8px 24px #000a;pointer-events:none}
+#lptip>b{font:17px var(--m);margin-right:5px}
+#lptip small{display:block;color:#c9c2ee;font-size:11px}
+#lptip .u{margin:3px 0;color:#ffe9a0}
+#lptip .how{margin-top:4px;color:#8ff0c0}
+#lpghost{position:fixed;z-index:81;pointer-events:none;rotate:-5deg;scale:1.12;opacity:.92;box-shadow:0 10px 22px #000c;margin:0}
+.lifted{opacity:.35}
+.dropon{outline:4px solid #ffe27a;outline-offset:2px;filter:brightness(1.25)}
+/* ため撃ち */
+.battle .pc{touch-action:none;cursor:pointer}
+.battle .pc.holding{translate:0 -6px;box-shadow:0 0 0 3px #fff,0 0 18px 6px var(--a)}
+.battle .pc.holding::after{content:"ため";position:absolute;left:0;right:0;top:0;z-index:4;height:18px;font:12px/18px var(--m);text-align:center;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;
+  background:linear-gradient(90deg,#ff9b3d var(--chg,0%),#241b55cc var(--chg,0%))}
+.battle .pc.charged::after{content:"はなす！";background:#d0213f;animation:brq .5s infinite}
+.battle .pc.boost::before{content:"×3";position:absolute;right:2px;top:2px;z-index:3;font:11px var(--m);color:#fff;background:#d0213f;border-radius:6px;padding:0 4px}

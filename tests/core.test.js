@@ -127,3 +127,27 @@ assert(D.RARITY[1].base * (1 + 5 * D.RARITY[1].lb) < D.RARITY[3].base);
   for (const d of ['c', 's', 'bg']) for (const f of fs.readdirSync(path.join(root, 'img', d))) assert.ok(self.ART_REV[`img/${d}/${f}`], 'artrev に無い: ' + f);
 }
 console.log('ok');
+
+// ---- しおり飾り・特別な頁・ため撃ち ----
+{
+  assert.strictEqual(D.CHARMS.length, 13);
+  assert.deepStrictEqual([0, 1, 2, 4, 45, 46].map(K.charmLv), [0, 1, 2, 3, 9, 10]);
+  const s = K.newState(0); s.cleared = 30;
+  assert(!K.setCharm(s, 'poston', 'c_beni'));
+  s.charms.c_beni = 1; const a0 = K.stats(s, 'poston').atk;
+  assert(K.setCharm(s, 'poston', 'c_beni')); assert(K.stats(s, 'poston').atk > a0);
+  K.setCharm(s, 'natsuki', 'c_beni'); assert.strictEqual(K.wearer(s, 'c_beni'), 'natsuki'); assert(!s.wear.poston);
+  assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), 1).wear, { natsuki: 'c_beni' });
+  assert.deepStrictEqual(K.sanitize({ wear: { natsuki: 'c_zzz' }, charms: { c_zzz: 3 } }, 1).wear, {});
+  assert(K.autoWear(s) === 1);
+  D.CHARMS.forEach(c => { assert(D.BGS.includes(c.bg), c.id); const ch = K.trialChapter(c); assert(ch.enemies.length >= 4 && ch.boss, c.id); const b = K.newTrial(s, c.id, 1); assert(b.enemies.length && b.trial.tier === 1); });
+  assert.strictEqual(K.trialMax(s, 'c_beni'), 1);
+  const b = K.newTrial(s, 'c_beni', 1); b.over = 1; const got = K.finish(s, b);
+  assert.strictEqual(got.copies, 2); assert.strictEqual(s.trial.c_beni, 1); assert.strictEqual(K.trialMax(s, 'c_beni'), 2); assert.strictEqual(s.cleared, 30);
+  const hb = K.newBattle(s, 5, () => 0.5), u = hb.units[0];
+  K.hold(hb, u.slot, true); u.gauge = 100; hb.enemies.forEach(e => { e.hp = e.max = 1e12; e.cd = 99; });
+  for (let i = 0; i < 30; i++) assert(!K.step(hb, 0.1).some(e => e.type === 'ult' && e.from === u));
+  assert.strictEqual(u.charge, 1);
+  K.hold(hb, u.slot, false); const ev = K.step(hb, 0.1).find(e => e.type === 'ult' && e.from === u); assert(ev && ev.charge === 1); assert.strictEqual(u.charge, 0);
+}
+console.log('ok2');

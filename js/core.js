@@ -21,7 +21,7 @@ K.newState = now => ({
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
-  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {},
+  last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {},
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0 }; }
 
@@ -38,7 +38,44 @@ K.stats = (s, id) => {
   let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb);
   let atk = m * role.atk, hp = m * role.hp * 9;
   if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
+  const w = K.worn(s, id);
+  if (w && (w.eff === 'atk' || w.eff === 'both')) atk *= 1 + w.v;
+  if (w && (w.eff === 'hp' || w.eff === 'both')) hp *= 1 + w.v;
   return { atk, hp };
+};
+// ---- しおり飾り ----
+K.CHARM_MAX = 10;
+K.charm = id => D.CHARMS.find(c => c.id === id);
+K.charmNeed = lv => lv < 1 ? 1 : 1 + lv * (lv + 1) / 2; // 次の Lv に必要な枚数（累計）
+K.charmLv = n => { let lv = 0; while (lv < K.CHARM_MAX && n >= K.charmNeed(lv)) lv++; return lv; };
+K.charmVal = (c, lv) => c.base + c.step * (lv - 1);
+K.charmText = (c, lv) => { const v = K.charmVal(c, Math.max(1, lv)); return c.text + '（' + (c.eff === 'start' ? Math.round(v) + '%' : c.eff === 'regen' ? (v * 100).toFixed(1) + '%' : '+' + Math.round(v * 100) + '%') + '）'; };
+K.worn = (s, id) => {
+  const c = s.wear && K.charm(s.wear[id]); if (!c) return null;
+  const lv = K.charmLv((s.charms && s.charms[c.id]) || 0);
+  return lv ? { id: c.id, eff: c.eff, lv, v: K.charmVal(c, lv) } : null;
+};
+K.wearer = (s, cid) => Object.keys(s.wear).find(id => s.wear[id] === cid) || null;
+K.setCharm = (s, id, cid) => {
+  if (!s.chars[id]) return false;
+  if (!cid) { delete s.wear[id]; return true; }
+  if (!K.charmLv(s.charms[cid] || 0)) return false;
+  const other = K.wearer(s, cid); if (other) delete s.wear[other];
+  s.wear[id] = cid; return true;
+};
+// 出撃する仲間に、役割に合う飾りを配る
+const WISH = { atk: ['atk', 'crit', 'boss', 'weak', 'speed', 'both', 'ult', 'start', 'gauge', 'loot', 'hp', 'ward', 'regen'], def: ['ward', 'hp', 'regen', 'both', 'gauge', 'start', 'loot', 'atk', 'speed', 'crit', 'ult', 'boss', 'weak'], heal: ['gauge', 'start', 'hp', 'ult', 'regen', 'both', 'ward', 'loot', 'atk', 'speed', 'crit', 'boss', 'weak'], sup: ['gauge', 'start', 'ult', 'both', 'hp', 'atk', 'ward', 'loot', 'speed', 'crit', 'regen', 'boss', 'weak'] };
+K.autoWear = s => {
+  const ids = s.party.filter(Boolean);
+  ids.forEach(id => delete s.wear[id]);
+  const used = new Set(); let n = 0;
+  ids.slice().sort((a, b) => K.charPower(s, b) - K.charPower(s, a)).forEach(id => {
+    const wish = WISH[D.charById(id).role] || WISH.atk;
+    const best = D.CHARMS.filter(c => !used.has(c.id) && K.charmLv(s.charms[c.id] || 0))
+      .sort((a, b) => (K.charmLv(s.charms[b.id]) * 2 - wish.indexOf(b.eff)) - (K.charmLv(s.charms[a.id]) * 2 - wish.indexOf(a.eff)))[0];
+    if (best) { used.add(best.id); K.setCharm(s, id, best.id); n++; }
+  });
+  return n;
 };
 K.bonds = ids => D.BONDS.filter(b => b.need.every(n => ids.includes(n)));
 K.partyMods = s => {
@@ -91,8 +128,9 @@ K.trainAll = s => {
   }
   return n;
 };
-K.autoParty = s => {
-  const own = Object.keys(s.chars).sort((a, b) => K.charPower(s, b) - K.charPower(s, a));
+K.autoParty = (s, weight = () => 1) => {
+  const score = id => K.charPower(s, id) * weight(D.charById(id));
+  const own = Object.keys(s.chars).sort((a, b) => score(b) - score(a));
   const pick = [];
   const take = f => { const x = own.find(i => !pick.includes(i) && f(D.charById(i))); if (x) pick.push(x); return x; };
   take(c => c.role === 'def'); take(c => c.role === 'heal');
@@ -228,11 +266,37 @@ K.newBattle = (s, n, rnd = Math.random) => {
   s.party.forEach((id, slot) => {
     if (!id) return;
     const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
+    const w = K.worn(s, id), has = k => w && w.eff === k ? w.v : 0;
     units.push({ side: 0, slot, id, name: c.name, attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
       ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
-      cd: 0.4 + rnd() * 0.8, spd: c.role === 'atk' ? 1.1 : 1.35, gauge: 0 });
+      cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
+      regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
   });
   const b = { n, info, rw, units, enemies: [], wave: 0, waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd };
+  spawn(b);
+  return b;
+};
+// ---- 特別な頁（属性・種族）。合う仲間が大幅に強くなる。報酬はしおり飾り ----
+K.TIERS = [12, 20, 30, 40, 50, 60, 70, 80, 90, 100]; // 難しさ1〜10の目安になるステージ
+K.TRIAL_BOOST = 3; K.TRIAL_MULT = 1; K.TRIAL_OPEN = { attr: 15, race: 25 };
+K.trialOpen = (s, t) => s.cleared >= K.TRIAL_OPEN[t.kind];
+K.trialMax = (s, id) => { const reach = K.TIERS.filter((n, i) => !i || s.cleared >= n).length; return Math.min(reach, (s.trial[id] || 0) + 1); };
+K.trialName = t => t.kind === 'attr' ? D.ATTRS[t.key].name + 'の頁' : D.RACES[t.key].name + 'の頁';
+K.boosted = (t, c) => (t.kind === 'attr' ? c.attr : c.race) === t.key;
+K.trialPower = (s, t) => { const m = K.partyMods(s); return s.party.filter(Boolean).reduce((a, id) => { const x = K.stats(s, id); return a + (x.atk * m.atk * 6 + x.hp * m.hp) * (K.boosted(t, D.charById(id)) ? K.TRIAL_BOOST : 1); }, 0); };
+K.trialRecommend = tier => K.recommend(K.TIERS[tier - 1]) * K.TRIAL_MULT;
+K.trialCopies = tier => Math.ceil(tier / 2);
+K.trialTraits = (s, t) => { const r = D.REWRITES.find(x => x.id === t.trait); return [r && r.unlock <= s.cleared ? t.trait : 'fast']; };
+K.trialChapter = t => {
+  const all = D.CHAPTERS.flatMap(c => c.enemies), base = D.CHAPTERS.find(c => c.id === t.bg);
+  const pool = all.filter(e => t.kind === 'attr' ? e[1] === t.key : e[2] === D.RACES[t.key].strong);
+  return { id: t.bg, name: K.trialName(t), enemies: pool.length >= 4 ? pool : base.enemies, boss: base.boss };
+};
+K.newTrial = (s, id, tier, rnd = Math.random) => {
+  const t = K.charm(id), b = K.newBattle(s, K.TIERS[tier - 1], rnd);
+  b.info = { n: b.n, boss: true, traits: K.trialTraits(s, t), label: K.trialName(t) + ' ' + tier, no: 0, ch: K.trialChapter(t) };
+  b.trial = { id, tier }; b.mult = K.TRIAL_MULT; b.wave = 0;
+  b.units.forEach(u => { if (K.boosted(t, D.charById(u.id))) { u.atk *= K.TRIAL_BOOST; u.hp *= K.TRIAL_BOOST; u.max = u.hp; u.boost = true; } });
   spawn(b);
   return b;
 };
@@ -266,6 +330,7 @@ function spawn(b) {
     if (edit('regen')) hp *= has('regen') ? 0.85 : 0.95;
     if (edit('pack')) atk *= has('pack') ? 0.85 : 0.95;
     if (edit('thorn')) taken *= has('thorn') ? 1.2 : 1.05;
+    if (b.mult) { hp *= b.mult; atk *= b.mult; }
     b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn });
   }
 }
@@ -286,10 +351,10 @@ K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >=
 const alive = l => l.filter(x => x.hp > 0);
 function hit(b, a, d, mult, ev, ult) {
   const aff = K.affinity(a, d);
-  const crit = b.rnd() < (a.side === 0 ? 0.15 : 0.05);
+  const crit = b.rnd() < (a.side === 0 ? 0.15 + (a.crit || 0) : 0.05);
   let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
-  if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1);
-  else v *= b.guard > 0 ? 0.45 : 1;
+  if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1) * (d.boss ? 1 + (a.bossUp || 0) : 1) * (aff > 1.2 ? 1 + (a.weakUp || 0) : 1);
+  else v *= (b.guard > 0 ? 0.45 : 1) * (1 - (d.ward || 0));
   if (a.side === 1 && a.pack) v *= 1 + a.pack * (alive(b.enemies).length - 1);
   d.hp -= v;
   ev.push({ type: 'hit', from: a, to: d, v, crit, aff, ult, hp: d.hp }); // hp はこの一撃の直後の体力（画面の反映に使う）
@@ -302,9 +367,13 @@ function target(b, side) {
   const pool = front.length && b.rnd() < 0.8 ? front : l;
   return pool[Math.floor(b.rnd() * pool.length)];
 }
+// ため撃ち：長押しの間は必殺を出さず、満タンから CHARGE_TIME でためきる（威力は最大 1+CHARGE_UP 倍）
+K.CHARGE_TIME = 2.5; K.CHARGE_UP = 0.8;
+K.hold = (b, slot, on) => { const u = b.units.find(x => x.slot === slot); if (u) u.hold = !!on && u.hp > 0; return u; };
 function useUlt(b, u, ev) {
-  u.gauge = 0; const p = 1 + (u.ultLv - 1) * 0.12 + u.stage * 0.25;
-  ev.push({ type: 'ult', from: u, name: u.ultName });
+  u.gauge = 0; const charge = u.charge || 0; u.charge = 0;
+  const p = (1 + (u.ultLv - 1) * 0.12 + u.stage * 0.25) * (1 + (u.ultUp || 0)) * (1 + K.CHARGE_UP * charge);
+  ev.push({ type: 'ult', from: u, name: u.ultName, charge });
   if (u.ult === 'burst') { const l = alive(b.enemies).sort((x, y) => y.hp - x.hp); if (l[0]) hit(b, u, l[0], 9 * p, ev, true); }
   if (u.ult === 'nova') alive(b.enemies).forEach(e => hit(b, u, e, 3.6 * p, ev, true));
   if (u.ult === 'heal') alive(b.units).forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 7 * p); a.hp += v; ev.push({ type: 'heal', to: a, v }); });
@@ -317,10 +386,12 @@ K.step = (b, dt) => {
   b.t += dt; b.guard -= dt; b.rally -= dt;
   for (const u of b.units) {
     if (u.hp <= 0) continue;
-    u.gauge = Math.min(100, u.gauge + dt * 9);
+    u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)));
+    if (u.regen) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt);
+    if (u.hold && u.gauge >= 100) u.charge = Math.min(1, (u.charge || 0) + dt / K.CHARGE_TIME);
     u.cd -= dt;
     if (!alive(b.enemies).length) break;
-    if (u.gauge >= 100) useUlt(b, u, ev);
+    if (u.gauge >= 100 && !u.hold) useUlt(b, u, ev);
     else if (u.cd <= 0) {
       u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6);
       if (u.role === 'heal') {
@@ -346,14 +417,23 @@ K.step = (b, dt) => {
 K.finish = (s, b) => {
   if (b.over !== 1) return null;
   s.wins = (s.wins || 0) + 1;
+  const loot = 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
+  if (b.trial) {
+    const { id, tier } = b.trial, r = K.reward(b.n), first = tier > (s.trial[id] || 0), have = s.charms[id] || 0;
+    const copies = K.trialCopies(tier) * (first ? 2 : 1);
+    const got = { ink: Math.floor(r.ink * 0.5 * loot), paper: Math.floor(r.paper * 0.5 * loot), shiori: 0, first, charm: id, copies, lvBefore: K.charmLv(have) };
+    s.charms[id] = Math.min(K.charmNeed(K.CHARM_MAX - 1), have + copies); got.lvAfter = K.charmLv(s.charms[id]);
+    s.trial[id] = Math.max(s.trial[id] || 0, tier); s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper);
+    return got;
+  }
   if (b.hidden) {
     const h = K.hidden(b.hidden), first = !s.beaten[h.id], r = K.reward(h.stage), k = first ? 5 : 1;
-    const got = { ink: r.ink * k, paper: r.paper * k, shiori: first ? h.shiori : 0, first };
+    const got = { ink: Math.floor(r.ink * k * loot), paper: Math.floor(r.paper * k * loot), shiori: first ? h.shiori : 0, first };
     s.beaten[h.id] = 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
     return got;
   }
   const first = b.n > s.cleared, r = K.reward(b.n);
-  const got = { ink: r.ink, paper: r.paper, shiori: 0, first };
+  const got = { ink: Math.floor(r.ink * loot), paper: Math.floor(r.paper * loot), shiori: 0, first };
   if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? K.SHIORI_BOSS : K.SHIORI_FIRST; }
   else got.shiori = K.SHIORI_REPEAT;
   s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
@@ -391,6 +471,10 @@ K.sanitize = (raw, now) => {
   s.party = [0, 1, 2, 3, 4].map(i => { const id = (s.party || [])[i]; if (!id || !s.chars[id] || used.has(id)) return null; used.add(id); return id; });
   if (!s.party.some(Boolean)) s.party[0] = Object.keys(s.chars)[0];
   if (!(s.last > 0) || s.last > now) s.last = now;
+  s.charms = Object.fromEntries(D.CHARMS.map(c => [c.id, Math.min(K.charmNeed(K.CHARM_MAX - 1), Math.floor(K.num(raw.charms && raw.charms[c.id])))]).filter(x => x[1] > 0));
+  s.trial = Object.fromEntries(D.CHARMS.map(c => [c.id, Math.min(K.TIERS.length, Math.floor(K.num(raw.trial && raw.trial[c.id])))]).filter(x => x[1] > 0));
+  const worn = new Set();
+  s.wear = Object.fromEntries(Object.entries(raw.wear || {}).filter(([id, c]) => s.chars[id] && s.charms[c] && !worn.has(c) && worn.add(c)));
   s.fresh = Object.fromEntries(Object.keys(s.fresh || {}).filter(id => s.chars[id]).map(id => [id, 1]));
   s.beaten = Object.fromEntries(D.HIDDEN.filter(h => s.beaten && s.beaten[h.id]).map(h => [h.id, 1]));
   s.rewrites = (s.rewrites || []).filter(r => D.REWRITES.some(x => x.id === r));

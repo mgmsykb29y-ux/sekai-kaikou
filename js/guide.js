@@ -49,6 +49,10 @@ const TIPS = [
   { id: 'lb', sel: '#view .slots', when: s => Object.values(s.chars).some(o => o.lb > 0), text: '同じ仲間が重なると<b>限界突破</b>。能力が上がります（★が高いほど大きく伸びます）。' },
   { id: 'pity', sel: '.meter', when: s => s.pity >= 10, text: 'この数だけ召喚すると★3が必ず出ます。本の色は銀→金→虹の順に期待大。虹なら★3確定です。' },
   { id: 'prof', sel: '[data-prof]', when: () => true, text: '図鑑の仲間を押すと<b>人物帳</b>。生い立ちや夢、ないしょの話が読めます。' },
+  { id: 'trials', sel: '#trials:not([disabled])', when: () => true, text: '<b>特別な頁</b>が開きました。属性や種族が合う仲間が大幅に強くなる戦いで、勝つと<b>しおり飾り</b>が手に入ります。' },
+  { id: 'trialin', sel: '[data-g=trial]', when: () => true, text: '行きたい頁を選びます。同じ飾りを重ねて集めると Lv が上がります。' },
+  { id: 'charm', sel: '[data-g=charm]', when: s => Object.keys(s.charms).length > 0, text: '<b>しおり飾り</b>は1人1つ。「飾りを選ぶ」で付けられます。仲間の一覧の「飾りおまかせ」でも配れます。' },
+  { id: 'press', sel: '#view .slots', when: s => s.cleared >= 2, text: '仲間の札を<b>長押し</b>すると能力が見られます。そのまま指を動かすと、編成の枠へ運べます。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;

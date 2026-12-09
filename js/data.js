@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.16.0';
+D.VERSION = '0.17.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -584,6 +584,22 @@ D.HIDDEN = [
     hint: '索引の海を読み終え、仲間を40人集める', intro: ['引き出しの塔の陰から、帆の破れた船が現れた。', '「迎えに来る者の名を、もう思い出せない。それでも港を探している」'], outro: '船は錨を下ろした。誰かの名を一つ呼んで、静かに霧へ溶けた。' },
   { id: 'chimera', name: '継ぎ書きの合成獣', attr: 'shi', race: 'mamono', img: 'hid2_2', bg: 'yume', stage: 100, mult: 1, traits: ['big', 'sharp'], clear: 100, chars: 0, shiori: 8000,
     hint: '夢の余白を読み終える', intro: ['夢の端に、書き損じを縫い合わせた獣が立っていた。', '「どれも途中で捨てられた。全部合わせれば、一つの話になれるか」'], outro: '縫い目がほどけ、それぞれが小さな物語に戻っていった。どれにも、続きを書く余白があった。' },
+];
+// しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
+D.CHARMS = [
+  { id: 'c_beni', kind: 'attr', key: 'beni', mark: '紅', name: '紅蓮のしおり', eff: 'atk', base: 0.12, step: 0.042, text: '攻撃が上がる', bg: 'makai', trait: 'sharp' },
+  { id: 'c_sui', kind: 'attr', key: 'sui', mark: '翠', name: '若葉のしおり', eff: 'regen', base: 0.006, step: 0.0016, text: '毎秒、体力が回復する', bg: 'ikai', trait: 'regen' },
+  { id: 'c_sou', kind: 'attr', key: 'sou', mark: '蒼', name: '潮騒のしおり', eff: 'hp', base: 0.15, step: 0.05, text: '体力が上がる', bg: 'sakuin', trait: 'hard' },
+  { id: 'c_kin', kind: 'attr', key: 'kin', mark: '金', name: '黄金のしおり', eff: 'start', base: 20, step: 7, text: '必殺ゲージがたまった状態で始まる', bg: 'shinkai', trait: 'big' },
+  { id: 'c_shi', kind: 'attr', key: 'shi', mark: '紫', name: '宵闇のしおり', eff: 'crit', base: 0.06, step: 0.021, text: '会心が出やすくなる', bg: 'tajigen', trait: 'fast' },
+  { id: 'c_hito', kind: 'race', key: 'hito', mark: '人', name: '手習いのしおり', eff: 'loot', base: 0.05, step: 0.017, text: '勝ったときのインクと紙が増える', bg: 'gendai', trait: 'pack' },
+  { id: 'c_kishi', kind: 'race', key: 'kishi', mark: '騎', name: '盾紋のしおり', eff: 'ward', base: 0.07, step: 0.022, text: '受ける傷が減る', bg: 'dowa', trait: 'sharp' },
+  { id: 'c_jutsu', kind: 'race', key: 'jutsu', mark: '術', name: '呪文のしおり', eff: 'ult', base: 0.12, step: 0.042, text: '必殺技が強くなる', bg: 'hakushi', trait: 'thorn' },
+  { id: 'c_yusha', kind: 'race', key: 'yusha', mark: '勇', name: '旗印のしおり', eff: 'boss', base: 0.15, step: 0.055, text: 'ボスに与える傷が増える', bg: 'makai', trait: 'big' },
+  { id: 'c_mazoku', kind: 'race', key: 'mazoku', mark: '魔', name: '角冠のしおり', eff: 'weak', base: 0.14, step: 0.048, text: '弱点を突いた傷が増える', bg: 'tajigen', trait: 'hard' },
+  { id: 'c_kami', kind: 'race', key: 'kami', mark: '神', name: '光輪のしおり', eff: 'gauge', base: 0.1, step: 0.033, text: '必殺ゲージが早くたまる', bg: 'shinkai', trait: 'regen' },
+  { id: 'c_mamono', kind: 'race', key: 'mamono', mark: '獣', name: '爪跡のしおり', eff: 'speed', base: 0.07, step: 0.022, text: '攻撃の間隔が短くなる', bg: 'ikai', trait: 'fast' },
+  { id: 'c_kijin', kind: 'race', key: 'kijin', mark: '機', name: '歯車のしおり', eff: 'both', base: 0.07, step: 0.025, text: '攻撃と体力が上がる', bg: 'kikai', trait: 'pack' },
 ];
 D.charById = id => D.CHARS.find(c => c.id === id);
 g.D = D;
