@@ -28,6 +28,8 @@ const used = ['data', 'core', 'art', 'scene', 'ui', 'show', 'guide'].map(n => fs
 const lack = [...new Set([...used].filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c) && !have.has(c)))];
 assert.strictEqual(lack.join(''), '', 'フォントに無い字（tools/font.py）');
 D.BGS.forEach(k => assert(fs.existsSync(__dirname + `/../img/bg/${k}.webp`), k + ' の背景がない'));
+assert.strictEqual(D.HIDDEN.length, 6);
+D.CHAPTERS.slice(5).forEach(c => ['intro', 'mid', 'pre', 'outro'].forEach(k => assert(Array.isArray(c[k]) && c[k].length >= 4, c.name + ' ' + k)));
 D.HIDDEN.forEach(h => assert(D.IMAGES.includes(h.img) && D.BGS.includes(h.bg), h.name));
 const hs = K.newState(0); assert(!K.hiddenOpen(hs, D.HIDDEN[0])); hs.cleared = 20; assert(K.hiddenOpen(hs, D.HIDDEN[0]));
 const hb = K.newHidden(hs, 'draft'); assert.strictEqual(hb.enemies.length, 1); assert.strictEqual(hb.enemies[0].name, '捨てられた下書き');

@@ -570,8 +570,11 @@ function detail(id) {
   };
   const eb = $('#evo'); if (eb) eb.onclick = () => {
     if (o.stage === 1 && D.BRANCH[id]) {
-      const ov = overlay(`<div class="big">進化先を選ぶ</div><div class="sub">一度選ぶと変えられません</div>
-        <div class="row" style="align-items:stretch">${[0, 1].map(br => `<button class="btn grow" data-br="${br}" style="flex-basis:0"><div style="height:130px">${A.char(id, 2, br)}</div>${br ? D.BRANCH[id][0] : c.forms[2]}<small>${br ? '体力型・単体必殺' : '攻撃型'}</small></button>`).join('')}</div><button class="btn" id="no">やめる</button>`);
+      // まだなったことのない姿は影にして、選んでからのお楽しみにする
+      const opt = br => { const known = S.seen[id + '_2' + (br ? 'b' : '')];
+        return `<button class="btn grow br-opt${known ? '' : ' unknown'}" data-br="${br}"><span class="br-art">${A.char(id, 2, br)}${known ? '' : '<i>？</i>'}</span><b>${known ? (br ? D.BRANCH[id][0] : c.forms[2]) : '？？？の姿'}</b><small>${br ? '体力型・単体必殺' : '攻撃型'}</small></button>`; };
+      const ov = overlay(`<div class="big">進化先を選ぶ</div><div class="sub">一度選ぶと変えられません。姿は進化してのお楽しみ</div>
+        <div class="row" style="align-items:stretch">${opt(0)}${opt(1)}</div><button class="btn" id="no">やめる</button>`);
       ov.querySelectorAll('[data-br]').forEach(b => b.onclick = () => evolveShow(id, +b.dataset.br));
       $('#no', ov).onclick = closeOverlay;
     } else evolveShow(id, 0);
@@ -691,6 +694,8 @@ GUIDE.init({ state: () => S, save: () => save() });
 if (S.hero && !S.seen.tut && S.cleared > 0) { S.seen.tut = 1; save(); }
 if (!S.hero) { S.hero = { g: 'm', name: '' }; render(); S.hero = null; intro(); } else { render(); if (!S.seen.tut) GUIDE.start(S.pulls > 0); }
 setInterval(() => { K.accrue(S, Date.now()); if (S.hero) save(); if (tab === 'home' && $('#overlay').hidden) drawTabs(); }, 5000);
+// 長押しで画像の保存などのメニューを出さない
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
 document.addEventListener('visibilitychange', () => { K.accrue(S, Date.now()); if (S.hero) save(); if (!document.hidden && tab === 'home' && S.hero) render(); });
 window.addEventListener('pagehide', () => { K.accrue(S, Date.now()); if (S.hero) save(); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
