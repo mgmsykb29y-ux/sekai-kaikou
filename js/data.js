@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.25.0';
+D.VERSION = '0.26.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -231,6 +231,9 @@ D.HERO_RANKS = [
   { name: '性質', at: 20, mult: 2.5, note: '改稿を2つ同時に使える' },
   { name: '法則', at: 30, mult: 5, note: '味方の攻撃と体力が5倍' },
   { name: '世界', at: 45, mult: 12, note: '味方の攻撃と体力が12倍' },
+  { name: '物語', at: 70, mult: 25, note: '改稿を3つ同時に使える。味方が25倍' },
+  { name: '余白', at: 110, mult: 50, note: '戦闘中に一度、「書き換え」で敵を止め味方を癒やせる。味方が50倍' },
+  { name: '白紙', at: 150, mult: 100, note: '戦闘中の「書き換え」を二度使える。味方が100倍' },
 ];
 // 章。enemies: [名前, 属性, 種族, 仮の見た目, 画像キー（あれば）]
 D.CHAPTERS = [

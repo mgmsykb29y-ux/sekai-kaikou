@@ -64,6 +64,7 @@ const TIPS = [
   { id: 'side', sel: '#side', when: s => K.reach(s) >= 5, text: '素材集め、特別な頁、果てなき書庫、裏の頁は、この<b>寄り道の頁</b>にまとめました。' },
   { id: 'boost', sel: '#boost', when: s => K.reach(s) >= 3, text: '<b>まとめて強化</b>で、編成の全員を一度に育てます。<b>この敵向けおまかせ</b>は、編成と改稿を敵に合わせて決めます。▲は有利、▼は不利の印です。' },
   { id: 'trait', sel: '[data-g=trait]', when: () => true, text: '仲間には一人ずつ<b>特性</b>があります。「覆われる」「怒る」などの敵には、対策の特性を持つ仲間（★1・★2にも多い）が活躍します。' },
+  { id: 'hero', sel: '#hero:not([disabled])', when: () => true, text: '主人公の力<b>「書き換え」</b>が使えます。押すと敵が4秒止まり、味方が回復して必殺がたまります。ここぞの場面で使いましょう。' },
   { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;

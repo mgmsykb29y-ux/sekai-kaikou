@@ -209,7 +209,7 @@ function battleView() {
     <div class="card" data-g="foe"><h2>敵の情報</h2>${powerLine(K.recommendFor(S, n))}<div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${D.TRAITS[t]}</span> `).join('') : 'なし'}</div>
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
       <div class="sub">${n <= S.cleared ? `クリア済み（再勝利の${ic('shiori')}は今日あと${K.repeatLeft(S, Date.now())}回）` : '初クリアで' + ic('shiori') + 'と3倍の報酬' + (S.rev && K.sumiDrop(n) ? `。朱墨 ×${K.sumiDrop(n)}` : '')}</div></div>
-    <div class="card" data-g="rw"><h2>改稿（${maxR}つまで）</h2><div class="rws">${D.REWRITES.filter(r => r.unlock < K.MAX_STAGE && (S.rev || !r.rev)).map(r => r.unlock <= K.reach(S)
+    <div class="card" data-g="rw"><h2>改稿（${maxR}つまで）${maxR > 2 ? '' : ''}</h2><div class="rws">${D.REWRITES.filter(r => r.unlock < K.MAX_STAGE && (S.rev || !r.rev)).map(r => r.unlock <= K.reach(S)
       ? `<button class="btn small grow ${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`
       : `<button class="btn small grow" disabled>？？？（${r.unlock}クリア）</button>`).join('')}</div>
       <div class="sub">敵の性質と合う改稿ほど効果が大きい</div></div>
@@ -456,7 +456,7 @@ function startBattle(n, hid, trial, mat, tower) {
   document.body.classList.add('fighting');
   $('#view').innerHTML = `<div class="battle ${S.rev && !hid && !trial && !mat && !tower ? 'revfoe' : ''}"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
     <div class="hud"><span><span id="winfo"></span><span id="limit"></span></span>
-      <span class="row"><button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
+      <span class="row">${me.heroMax ? `<button class="btn red small herobtn" id="hero">書き換え${me.heroUse}</button>` : ''}<button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
     <div id="combo"></div><div class="hint">タップで後押し・下の札を長押しで必殺をためる</div></div>
     <div class="party">${allies.map(u => `<div class="pc r${D.charById(u.id).rarity}${u.boost ? ' boost' : ''}" data-pc="${u.slot}" style="--a:${attrColor(u.id)}"><div class="pic">${A.char(u.id, u.stage, u.br)}</div><span class="nm">${D.charById(u.id).name}</span><div class="bar"><i style="width:100%"></i></div><div class="bar g"><i style="width:0"></i></div></div>`).join('')}</div></div>`;
   const field = $('#field');
@@ -622,6 +622,13 @@ function startBattle(n, hid, trial, mat, tower) {
         });
         ult = { from: u, at: start + FX.ultHit(), k: 0 };
         schedule(ult.at, () => shake(6 + a.tier * 4, 300 + a.tier * 80));
+      } else if (e.type === 'hero') {
+        const r = field.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * .5;
+        SFX.warp(); SFX.cutin(2); FX.flash('#ffffff', { alpha: .6, life: 420 });
+        FX.ring(cx, cy, '#cfe3ff', Math.max(r.width, r.height) * .8, { width: 18, life: 800 }); FX.ring(cx, cy, '#ffe27a', 220, { width: 10, life: 600 });
+        FX.speedlines('#fff', { x: cx, y: cy, life: 700 }); FX.spark(cx, cy, FX.THEME.kin, 40, { speed: 460, size: 10, life: 900, bit: 'star', grav: 0 }); shake(7, 320);
+        popTop(cx, cy - 40, '書き換え！　時が止まる', 'crit');
+        els.forEach((v, x) => { if (x.side) { v.d.classList.add('frozen'); setTimeout(() => v.d.classList.remove('frozen'), 1600); } });
       } else if (e.type === 'trait') {
         schedule(Math.max(queue, lastImpact - performance.now()) + FX.dur(80), () => {
           const v = els.get(e.unit); if (!v || !v.d.isConnected) return;
@@ -721,6 +728,9 @@ function startBattle(n, hid, trial, mat, tower) {
   };
   timer = setInterval(tick, 80);
   field.addEventListener('pointerdown', e => { if (e.target.closest('button') || !battle || battle.over || performance.now() < moving) return; if (!K.tapBattle(battle)) return; SFX.charge(); FX.spark(e.clientX, e.clientY, FX.THEME.kin, 9, { speed: 190, size: 8, bit: 'star', grav: 0 }); FX.ring(e.clientX, e.clientY, '#ffe27a', 34); paint(); });
+  const hb = $('#hero'); if (hb) hb.onclick = () => {
+    const ev = K.heroAct(battle); if (!ev) return; hb.textContent = '書き換え' + battle.heroUse; hb.disabled = !battle.heroUse; handle(ev); paint();
+  };
   $('#spd').onclick = e => { S.speed = S.speed % 3 + 1; setRate(); e.target.textContent = '×' + S.speed; save(); };
   $('#skip').onclick = () => { if (battle.over) return; battle.units.forEach(u => u.hold = false); K.simulate(battle); FX.clear(); $('#pops').innerHTML = ''; result(); };
   // 押し間違いで戻らないよう、撤退は2回押し

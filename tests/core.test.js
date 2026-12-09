@@ -290,3 +290,11 @@ console.log('ok2');
   assert(ev.some(e => e.type === 'trait' && e.id === 'revive') || b.over, '復活しない');
   console.log('ok11');
 }
+// ---- 主人公の成長 ----
+{
+  const s = K.newState(0); s.cleared = 120; ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => s.chars[id] = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); s.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
+  assert.strictEqual(K.maxRewrites(s), 3); const b = K.newBattle(s, 3); assert.strictEqual(b.heroUse, 1);
+  const cd = b.enemies[0].cd, ev = K.heroAct(b); assert(ev && ev[0].type === 'hero' && b.enemies[0].cd === cd + 4 && !K.heroAct(b));
+  s.cleared = 150; assert.strictEqual(K.newBattle(s, 3).heroUse, 2); s.cleared = 60; assert.strictEqual(K.newBattle(s, 3).heroUse, 0);
+  console.log('ok12');
+}

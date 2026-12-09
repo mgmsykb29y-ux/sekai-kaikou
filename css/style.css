@@ -628,3 +628,8 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .btn.sidebtn small{opacity:.85;font-weight:400}
 #claim.questdot::after{content:'★';position:absolute;top:-6px;right:-4px;color:#ffe14d;font-size:14px}
 #claim{position:relative}
+
+/* 主人公の書き換え */
+.herobtn{background:linear-gradient(#fff4c2,#e8a91f)!important;color:#3a2200!important;box-shadow:0 0 12px #ffd34d}
+.herobtn:disabled{filter:grayscale(.8);box-shadow:none}
+.unit.frozen,.foe.frozen,.ally.frozen,[class*=frozen]{filter:drop-shadow(0 0 8px #9fd4ff) saturate(.4) brightness(1.3)}

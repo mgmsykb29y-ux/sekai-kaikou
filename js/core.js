@@ -335,7 +335,7 @@ K.library = (st, s = Object.assign({}, st, { cleared: K.reach(st) })) => D.CHAPT
 }).filter(c => c.list.length);
 
 // ---- 戦闘 ----
-K.maxRewrites = s => K.heroRank(s) >= 2 ? 2 : 1;
+K.maxRewrites = s => K.heroRank(s) >= 5 ? 3 : K.heroRank(s) >= 2 ? 2 : 1;
 // 特別なボス：部の区切りの章の10話目と、裏の頁。数回に一度、全体への大技を出す
 K.SIG_EVERY = 4; K.SIG_POWER = 0.45;
 K.special = info => info.boss && info.no === D.STAGES_PER_CHAPTER && info.ci % 5 === 4 ? D.SIGS[['part1', 'part2', 'final'][Math.floor(info.ci / 5)]] : null;
@@ -368,7 +368,8 @@ function make(s, n, rnd, info, scale) {
   if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
   if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
   if (T.has('holy')) all(u => { u.atk *= 1.1; });
-  const b = { n, info, rw, units, enemies: [], wave: 0, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
+  const hr = K.heroRank(s), heroUse = hr >= 7 ? 2 : hr >= 6 ? 1 : 0;
+  const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
   spawn(b);
   return b;
 }
@@ -502,6 +503,17 @@ function useUlt(b, u, ev) {
   if (u.ult === 'guard') { b.guard = 4 + p; if (!b.noheal) alive(b.units).forEach(a => { a.hp = Math.min(a.max, a.hp + a.max * 0.08); }); alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
   if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
 }
+// 主人公の「書き換え」：敵の動きを4秒止め、味方を3割回復し、必殺をためる（戦闘中に1〜2回）
+K.heroAct = b => {
+  if (b.over || !(b.heroUse > 0)) return null;
+  b.heroUse--; const ev = [{ type: 'hero', left: b.heroUse }];
+  alive(b.enemies).forEach(e => { e.cd += 4; });
+  alive(b.units).forEach(u => {
+    u.gauge = Math.min(100, u.gauge + 30);
+    if (!b.noheal) { const v = Math.min(u.max - u.hp, u.max * 0.3); if (v > 0) { u.hp += v; ev.push({ type: 'heal', to: u, v }); } }
+  });
+  return ev;
+};
 K.step = (b, dt) => {
   const ev = [];
   if (b.over) return ev;
