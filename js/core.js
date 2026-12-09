@@ -235,6 +235,11 @@ K.banners = (now, s) => {
     .concat(day === 0 ? [{ id: 'sun', name: '日曜の特別召喚', sun: true, r3: K.SUN_R3 }] : [])
     .concat(attrs.map(a => ({ id: a, name: D.ATTRS[a].name + 'の召喚', attr: a, day: day === 6 ? '土' : D.DAYS[day] })));
 };
+K.today = (s, now) => { // 「予定」の画面のための情報
+  const d = new Date(now), dow = d.getDay(), ban = K.banners(now, s);
+  const next = []; for (let i = 1; i <= 7; i++) { const w = (dow + i) % 7; next.push({ dow: w, text: w === 0 ? '日曜の特別召喚' : w === 6 ? '土曜は全属性の召喚' : D.ATTRS[D.WEEK[w]].name + 'の召喚' }); }
+  return { date: `${d.getMonth() + 1}月${d.getDate()}日`, dow, name: D.DAYS[dow], banners: ban, next, ready: K.questReady(s), left: K.repeatLeft(s, now) };
+};
 K.rates = b => { const r3 = b && b.r3 || D.RARITY[3].rate; return { 3: r3, 2: D.RARITY[2].rate, 1: 1 - r3 - D.RARITY[2].rate }; };
 K.pull = (s, banner, n, rnd = Math.random) => {
   const cost = K.PULL_COST * n; if (s.shiori < cost) return null;

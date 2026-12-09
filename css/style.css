@@ -362,6 +362,7 @@ body.fighting .party{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 @keyframes shinecard{to{scale:1.1;filter:brightness(1.8)}}
 /* 余白堂 */
 .shopbtn{left:auto;right:8px;text-align:right}
+.schedbtn{top:54px}
 .shopbtn.new::after{content:"!";position:absolute;left:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:#e8323f;border:2px solid #fff;color:#fff;font:12px/16px var(--g);text-align:center}
 .shoprow{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed #b89a62}
 .shoprow:last-child{border-bottom:0}

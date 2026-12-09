@@ -107,6 +107,7 @@ function home() {
       ${ids.map((id, i) => actor(i + 1, 180, `data-c="${id}"`, A.char(id, S.chars[id].stage, S.chars[id].br))).join('')}
     </div>
     <button class="badge" id="ability">能力<b>${rank.name}</b></button>
+    <button class="badge schedbtn" id="sched">予定<b>${D.DAYS[new Date().getDay()]}曜</b></button>
     <button class="badge shopbtn ${K.questReady(S) ? 'new' : ''}" id="shop">拠点<b>${K.shopOpen(S) ? '余白堂' : '？？？'}</b></button>
     <div class="tip">町をタップでインク集め</div>
   </div>
@@ -134,6 +135,14 @@ function home() {
   $('#train').onclick = () => { boostAll(); document.querySelectorAll('#map .actor').forEach(x => sparkle(x, FX.THEME.sui)); };
   $('#toBattle').onclick = () => go('battle');
   $('#shop').onclick = () => { if (K.shopOpen(S)) return go('shop'); say(`ステージ${D.SHOP_OPEN}を読み終えると開きます`); };
+  $('#sched').onclick = () => { const t = K.today(S, Date.now());
+    const o = overlay(`<div class="card"><h2>${t.date}（${t.name}）の予定</h2>
+      <div class="sub">今日開いている召喚</div>${t.banners.map(b => `<div class="shoprow"><div class="grow"><b>${b.name}${b.day ? `（${b.day}）` : ''}</b></div></div>`).join('')}
+      <div class="sub" style="margin-top:8px">受け取れるもの</div><div class="shoprow"><div class="grow">${t.ready ? '頼まれごとが受け取れます（拠点へ）' : '頼まれごとは受け取り済み／進行中'}</div></div>
+      <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
+      <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
+      <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
+    </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; };
   $('#ability').onclick = () => { const o = overlay(`<div class="card"><h2>${esc(S.hero.name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
     ${next ? `<p>次の段階「${next.name}」まで あと${next.at - K.reach(S)}ステージ<br><span class="sub">${next.note}</span></p>` : ''}</div><button class="btn pri" id="c">閉じる</button>`);
     $('#c', o).onclick = closeOverlay; };
