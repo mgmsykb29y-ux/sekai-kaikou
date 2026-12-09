@@ -402,7 +402,10 @@ function matPage() {
   $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ 戦闘へ戻る</button>
     <div class="card center" data-g="mat"><h2>残り ${m.n}／${K.MAT_MAX}回</h2><div class="pips">${Array.from({ length: K.MAT_MAX }, (_, i) => `<i class="${i < m.n ? 'on' : ''}"></i>`).join('')}</div>
       <div class="sub">${m.n >= K.MAT_MAX ? '回数はいっぱいです' : 'あと' + waitText(K.matWait(S, now)) + 'で1回戻る'}（4時間で1回）<br>勝ったときだけ1回使います。報酬は巡回の1時間分</div>${powerLine(rec)}</div>
-    ${item('ink', INK)}${item('paper', PAPER)}</div>`;
+    ${item('ink', INK)}${item('paper', PAPER)}
+    <div class="card center" data-g="wd"><h2>曜日の頁　今日あと${K.wdLeft(S, now)}／${K.wdDaily(now)}回</h2><div class="sub">その日の属性の頁だけ開きます（土日は全部）。報酬は巡回の${K.WD_HOURS}時間ぶん＋栞。同じ属性の仲間を3体以上編成すると1.5倍</div></div>
+    ${K.wdAttrs(now).map(a => { const g = K.wdGain(S, a), bn = K.wdBonus(S, a); return `<div class="card"><h2 style="color:${D.ATTRS[a].color}">${D.ATTRS[a].name}の頁${bn > 1 ? '　×1.5' : ''}</h2><div class="center big">${INK(g.ink)}　${PAPER(g.paper)}　${SHIORI(g.shiori)}</div>
+      <button class="btn red wide" data-mat="wd:${a}" ${K.wdLeft(S, now) ? '' : 'disabled'}>${K.wdLeft(S, now) ? '出撃' : '今日はもう終わり'}</button></div>`; }).join('')}</div>`;
   $('#tback').onclick = () => { trialSel = 'side'; render(); };
   $('#view').querySelectorAll('[data-mat]').forEach(x => x.onclick = () => { startBattle(K.reach(S), null, null, x.dataset.mat); drawTop(); });
 }
@@ -531,7 +534,7 @@ function questNews() { // 頼まれごとの報酬で新しい仲間が加わっ
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
   stopBattle(); PRESS.reset();
-  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? K.newMaterial(S, mat) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
+  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
   const me = battle, info = battle.info;
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   document.body.classList.add('fighting');
@@ -562,7 +565,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   };
   battle.units.forEach(place);
   const fitHud = () => { const h = document.querySelector('.hud'); if (h) document.body.style.setProperty('--hud', h.offsetHeight + 'px'); };
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? K.MAT[mat] : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
   placeFoes(); syncBgm();
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる
@@ -860,6 +863,15 @@ function result() {
       const btn = $('#a', o); let left = 3; btn.textContent = `${n + 1}階へ（${left}）`;
       const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 700);
     }
+    return;
+  }
+  if (b.material && b.material.startsWith('wd:')) {
+    const left = K.wdLeft(S, Date.now()), a = b.material.slice(3);
+    FX.rate = 1; FX.confetti(70); SFX.win(); BGM.duck(2);
+    const o = overlay(`<div class="huge reveal">勝利！</div><div class="card center loot-in"><h2>${D.ATTRS[a].name}の頁</h2><div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${got.bonus > 1 ? '<div class="sub">同じ属性の編成で1.5倍</div>' : ''}<div class="sub">今日あと${left}回</div></div>
+      ${left ? `<button class="btn pri" id="a">もう一度（あと${left}回）</button>` : ''}<button class="btn" id="b">もどる</button>`);
+    if (left) $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
+    $('#b', o).onclick = toMat;
     return;
   }
   if (b.material) {

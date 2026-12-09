@@ -364,3 +364,14 @@ console.log('ok17');
   assert.strictEqual(K.sanitize({ login: { streak: 'x', total: -5 }, free: 3 }, 0).login.streak, 0);
   console.log('ok18');
 }
+{ // 曜日の頁
+  const s = K.newState(0), thu = new Date(2026, 11, 10, 12).getTime(), sat = new Date(2026, 11, 12, 12).getTime();
+  s.cleared = 30; s.shiori = 0;
+  assert.deepStrictEqual(K.wdAttrs(thu), ['sui']); assert.strictEqual(K.wdAttrs(sat).length, 5);
+  assert.strictEqual(K.wdDaily(thu), 3); assert.strictEqual(K.wdDaily(sat), 5);
+  const b = K.newWd(s, 'sui'); b.over = 1; const g = K.finish(s, b, thu); assert.ok(g.ink > 0 && g.paper > 0 && g.shiori > 0);
+  assert.strictEqual(K.wdLeft(s, thu), 2); K.finish(s, b, thu); K.finish(s, b, thu); const z = K.finish(s, b, thu); assert.strictEqual(z.ink, 0, '回数が尽きたら報酬なし');
+  assert.strictEqual(K.wdLeft(s, thu + 864e5), 3);
+  s.party = ['moko', 'mio', null, null, null]; assert.strictEqual(K.wdBonus(s, 'sui'), 1);
+  console.log('ok19');
+}
