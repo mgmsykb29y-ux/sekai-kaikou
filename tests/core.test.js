@@ -481,6 +481,19 @@ console.log('ok17');
   assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), t).ds.f, [1, 0, 0]);
   console.log('ok24');
 }
+{ // 季節の年版・幕間・称号
+  const s = K.newState(0), now = new Date(2026, 11, 10).getTime(); s.cleared = 60; s.chars.leo = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 };
+  assert.strictEqual(K.ssYearOpen(s, now), false);
+  [1, 2, 3].forEach(t => { const b = K.newSeason(s, t, now); b.over = 1; b.t = 40; K.finish(s, b, now); });
+  assert.strictEqual(K.ssYearOpen(s, now), true); assert.strictEqual(K.interOpen(s, 'ss_fuyu'), 2);
+  const b3 = K.newSeason(s, 3, now), b4 = K.newSeason(s, 4, now);
+  assert.ok(b4.enemies[0].max > b3.enemies[0].max * 2.5, '年版は急の約3倍'); assert.strictEqual(b4.special, D.SIGS.ss_fuyu_y); assert.ok(require('../js/sig.js').names.includes(b4.special.fx));
+  b4.over = 1; b4.t = 33.2; const got = K.finish(s, b4, now); assert.strictEqual(got.rec.best, 34); assert.strictEqual(K.interOpen(s, 'ss_fuyu'), 3);
+  const l = K.achList(s); assert.ok(l.find(a => a.id === 'sfu').done && l.find(a => a.id === 'syr1').done && !l.find(a => a.id === 'sall').done);
+  const s2 = K.sanitize(JSON.parse(JSON.stringify(s)), now); assert.strictEqual(s2.sea.fuyu.m, 15); assert.strictEqual(s2.sea.fuyu.yrs[0], 2026);
+  D.SEASONS.forEach(x => { assert.ok(D.IMAGES.includes(x.year.img)); const I = D.SSINTER[x.id]; assert.strictEqual(I.length, 4); assert(!/提灯|ランタン|ランプ/.test(I.join(''))); assert.ok(D.SS_TITLES[x.id]); });
+  console.log('ok-ssyear');
+}
 { // 季節イベント
   const w = new Date(2026, 11, 10, 12).getTime(), sp = new Date(2026, 5, 1, 12).getTime(), jan = new Date(2027, 0, 5, 12).getTime();
   assert.strictEqual(K.seasonNow(w).sea.id, 'fuyu'); assert.strictEqual(K.seasonNow(jan).sea.id, 'fuyu'); assert.strictEqual(K.seasonNow(jan).key, K.seasonNow(w).key); assert.strictEqual(K.seasonNow(sp), null);

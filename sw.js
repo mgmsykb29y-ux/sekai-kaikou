@@ -1,5 +1,5 @@
 // 公開のたびに VERSION を js/data.js と同じ値へ上げる（このファイルが変わらないと iPhone が更新に気づかないことがある）
-const VERSION = '0.53.0';
+const VERSION = '0.54.0';
 importScripts('js/data.js?v=' + VERSION, 'js/artrev.js?v=' + VERSION);
 const CACHE = 'kaikou-' + VERSION;
 // 絵は版が上がっても残す。中身が変わった絵だけ取り直す（印は js/artrev.js）

@@ -19,6 +19,14 @@ const burst = (targets, t, at, big) => targets.forEach((q, i) => {
   FX.glow(q.x, q.y, t.c[0], big ? 120 : 80, { delay: d });
   FX.spark(q.x, q.y, t, big ? 26 : 16, { speed: 380, size: 11, delay: d });
 });
+const year = ({ from, targets, rect, hit }, c, bit) => {
+  const t = th(c, bit, 260), cx = rect.left + rect.width * .5, cy = rect.top + rect.height * .5;
+  each(10, i => FX.ring(cx, cy, i % 2 ? c[1] : c[0], 50 + i * 48, { width: 9, delay: FX.dur(500 + i * 90), life: 900, squash: .55 }));
+  each(70, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit, size: rand(12, 26), life: 600, delay: FX.dur(600 + i * 14), from: rect.height, spin: 4 }));
+  each(8, i => FX.pillar(rect.left + rect.width * (.05 + i * .13), rect.bottom - 10, th([c[2], c[1], '#ffffff']), { w: 52, h: rect.height * .7, delay: hit - FX.dur(200) + FX.dur(i * 35) }));
+  FX.flash(c[1], { alpha: .55, life: 520, delay: hit - FX.dur(120) });
+  FX.glow(cx, cy, c[0], 520, { delay: hit - FX.dur(200), life: 1000 });
+};
 const FXS = {
   // 白い大波が画面を横切る
   tide({ from, targets, rect, hit }) {
@@ -219,6 +227,11 @@ const FXS = {
     FX.glow(rect.left + rect.width * .5, rect.top + rect.height * .5, '#e8f4ff', 380, { delay: hit - FX.dur(100), life: 700 });
     burst(targets, t, hit, true);
   },
+  // 年版の大技：元の大技に、もう一段の大波・光の柱・全画面の閃光を重ねる
+  yuki_y(o) { FXS.yuki(o); year(o, ['#c8a0ff', '#ffffff', '#6a40c0'], 'star'); },
+  sakura_y(o) { FXS.sakura(o); year(o, ['#ff5a8a', '#fff0f4', '#9a1a4a'], 'petal'); },
+  tanzaku_y(o) { FXS.tanzaku(o); year(o, ['#ff9a40', '#ffe0a0', '#c02a1a'], 'paper'); },
+  inaho_y(o) { FXS.inaho(o); year(o, ['#8a4cff', '#e8d0ff', '#2a1a6a'], 'petal'); },
 };
 SIG.names = Object.keys(FXS);
 SIG.play = (name, o) => {

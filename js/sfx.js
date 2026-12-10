@@ -151,6 +151,7 @@ const SUP = {
 };
 SFX.SUP = SUP;
 SFX.support = type => play('sup' + type, 0.15, () => { const [n, w] = SUP[type] || SUP.rally; chime(n, { step: type === 'haste' || type === 'charge' ? 0.04 : 0.07, dur: type === 'curse' || type === 'execute' ? 0.7 : 0.5, vol: 0.11, type: w }); if (type === 'freeze') sparkle(6, 0.05); if (type === 'curse' || type === 'execute') boom(0.2, 0, 0.5); });
+SFX.yearSig = () => play('yearSig', 0.6, () => { boom(0.9, 0, 1.6); boom(0.7, 0.25, 1.3); boom(0.6, 0.55, 1.1); tone(70, 1.6, { type: 'sawtooth', vol: 0.18, to: 30 }); tone(880, 1.2, { type: 'triangle', vol: 0.1, at: 0.15, to: 440 }); tone(1320, 0.9, { type: 'sine', vol: 0.08, at: 0.35, to: 660 }); noise(1.4, { vol: 0.2, from: 5000, to: 120, q: 2, echo: 0.5 }); });
 SFX.dread = () => play('dread', 0.4, () => { boom(0.7, 0, 1.4); boom(0.5, 0.35, 1.1); tone(55, 1.3, { type: 'sawtooth', vol: 0.2, to: 38 }); tone(58, 1.3, { type: 'sawtooth', vol: 0.14, to: 41 }); noise(1.1, { vol: 0.16, from: 2600, to: 90, q: 3, echo: 0.4 }); });
 SFX.warning = () => play('warn', 0.5, () => { for (let i = 0; i < 3; i++) { tone(330, 0.22, { type: 'sawtooth', vol: 0.17, at: i * 0.3, to: 220 }); boom(0.2, i * 0.3, 0.2); } });
 SFX.page = () => play('page', 0.12, () => { noise(0.28, { vol: 0.16, from: 500, to: 4200, q: 0.8 }); noise(0.12, { vol: 0.09, at: 0.2, from: 3000, to: 900 }); });

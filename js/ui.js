@@ -357,6 +357,8 @@ function seasonPage() {
     ${K.EV_TIERS.map((T, i) => `<div class="card"><h2>${T.name}　${['やさしい', 'ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec * 1.15)}
       <div class="sub">初勝利：${SHIORI(T.shiori)}　季節の栞 ${K.SS_PT[i]}　／　2回目以降は栞${K.SS_REPEAT}（1日あと${repLeft}回）</div>
       <button class="btn red wide" data-ss="${i + 1}">${st.t[i] ? 'もう一度挑む' : '出撃'}</button>${st.t[i] ? '<div class="sub center">勝利済み</div>' : ''}</div>`).join('')}
+    ${(() => { const yr = sea.year, rc = K.seaRec(S, sea.id), open = K.ssYearOpen(S, now), T = K.YR_TIER; return `<div class="card yrcard" data-g="ssyear"><h2>年版　${yr.name}</h2>${open ? `<div class="evimg"><img src="img/c/${yr.img}.webp" alt="${yr.name}"></div><div class="sub">${yr.text}　大技「${D.SIGS['ss_' + sea.id + '_y'].name}」</div>${powerLine(K.recommend(n) * T.rec * 1.15)}<div class="sub">初勝利：${SHIORI(T.shiori)}　季節の栞 ${K.SS_PT[3]}${rc.yn ? '<br>年の記録：' + rc.yn + '回撃破・最短 ' + rc.best + '秒' : ''}</div><button class="btn red wide" data-ss="4">${st.t[3] ? 'もう一度挑む' : '出撃'}</button>` : `<div class="sub">序・破・急をすべて倒すと現れます。去年より約3倍強く、新しい大技を使います。</div>`}</div>`; })()}
+    ${(() => { const ts = D.SEASONS.filter(x => K.seaRec(S, x.id).m & 7).map(x => D.SS_TITLES[x.id]); return ts.length ? `<div class="card center"><div class="sub">季節の称号</div><div class="big">${ts.join('　')}</div></div>` : ''; })()}
     <div class="card"><h2>栞の交換所</h2><div class="sub">期間が終わると、残った栞は消えます。</div>${K.ssShop(sea).map(it => { const c = it.chr ? D.charById(it.chr) : null, own = c && S.chars[c.id];
       return `<div class="shoprow">${c ? `<div class="th" style="width:46px;height:46px;flex:none;margin-right:8px">${A.char(c.id, 0, 0)}</div>` : pic('ic_chest', 'shic')}<div class="grow"><b>${c ? c.name + '（' + '★'.repeat(c.rarity) + '）' : 'しおり ×' + it.shiori}</b><div class="sub">${c ? '限定の仲間。' + D.RACES[c.race].name + '・' + D.ROLES[c.role].name : '残り' + (it.max - (st.sh || 0)) + '回'}</div></div>
         ${own ? '<span class="sub">所持</span>' : `<button class="btn green small" data-buy="${it.id}" ${st.pt >= it.cost && (c || (st.sh || 0) < it.max) ? '' : 'disabled'}>栞 ${it.cost}</button>`}</div>`; }).join('')}</div></div>`;
@@ -364,6 +366,7 @@ function seasonPage() {
   $('#view').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { if (K.ssBuy(S, now, b.dataset.buy)) { save(); SFX.unlock(); FX.confetti(70); drawTop(); render(); } });
   $('#view').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => {
     const go1 = () => { startBattle(K.reach(S), null, null, 'ss:' + b.dataset.ss); drawTop(); };
+    if (b.dataset.ss === '4' && !S.seen['ssy_' + sea.id]) { S.seen['ssy_' + sea.id] = 1; save(); story(sea.name + '「' + sea.year.name + '」', [sea.year.text, '去年よりも、ずっと強い。それでも、頁は前へ進む。'], go1, e.bg); return; }
     if (!S.seen['ss_' + sea.id]) { S.seen['ss_' + sea.id] = 1; save(); story(sea.name + '「' + e.name + '」', sea.intro, go1, e.bg); } else go1();
   });
 }
@@ -788,7 +791,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
       const d = document.createElement('div'); d.className = 'sigcut'; d.style.setProperty('--ms', ms + 'ms');
       d.innerHTML = `<div class="dim"></div><div class="txt"><small>${e.from.name}の大技</small><b>${e.name}</b></div>`;
       field.appendChild(d); setTimeout(() => d.remove(), ms + 60);
-      SFX.dread();
+      SFX.dread(); if (me.special.year) SFX.yearSig();
       a.pic.animate([{ transform: 'none' }, { transform: 'scale(1.28) translateY(-18px)', offset: .5 }, { transform: 'scale(1.34) translateY(-18px)', offset: .75 }, { transform: 'none' }], { duration: ms });
       const hit = SIG.play(me.special.fx, { from: center(a.d), rect: field.getBoundingClientRect(), targets: [...els].filter(([x, v]) => !x.side && !v.d.classList.contains('dead')).map(([, v]) => center(v.d)) });
       later(() => { shake(18, 700); FX.flash('#ff2a4a', { alpha: .4, life: 420 }); SFX.shatter(true); }, hit);
@@ -982,10 +985,10 @@ function result() {
     return;
   }
   if (b.material && b.material.startsWith('ss:')) {
-    const T = K.EV_TIERS[got.tier - 1], sea = D.SEASONS.find(x => x.id === got.ss);
+    const T = K.ssTier(got.tier), sea = D.SEASONS.find(x => x.id === got.ss);
     FX.rate = 1; FX.confetti(got.first ? 110 : 60); SFX.win(); BGM.duck(2);
     const o = overlay(`<div class="huge reveal">勝利！</div><div class="card center loot-in"><h2>${sea.label}の限定ボス「${T.name}」</h2>${got.first ? '<div class="firststamp">初勝利</div>' : ''}
-      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div><div class="big">季節の栞 +${got.pt}</div></div>
+      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div><div class="big">季節の栞 +${got.pt}</div>${got.rec ? `<div class="sub">年の記録：${got.rec.n}回目　今回 ${got.rec.t}秒　最短 ${got.rec.best}秒${got.rec.t <= got.rec.best ? '（記録更新！）' : ''}</div>` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
     $('#b', o).onclick = toMat;
@@ -1348,7 +1351,9 @@ function more() {
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
     interlude: `<div class="card" data-g="inter"><h2>幕間</h2><div class="sub">★3と★2の仲間ひとりずつの、本編では語られない話。入手・最初の進化・最後の姿で一話ずつ開き、初めて読むたびにしおり${K.INTER_REWARD}。</div>
-      <div class="grid">${lazy(Object.keys(D.INTER).map(id => { const o = S.chars[id], n = K.interOpen(S, id), r = K.interRead(S, id); return o ? `<div class="cell r${D.charById(id).rarity}" data-in="${id}"><div class="pic">${A.char(id, o.stage, o.br)}</div><span class="nm">${D.charById(id).name}</span><span class="in" style="background:${n > r ? '#d8323a' : '#2c2766'}">${r}/3${n > r ? '！' : ''}</span></div>` : `<div class="cell hidden r3"><div class="pic">${A.shadow(id)}</div><span class="nm">？？？</span></div>`; }).join(''))}</div></div>`,
+      <div class="grid">${lazy(Object.keys(D.INTER).map(id => { const o = S.chars[id], n = K.interOpen(S, id), r = K.interRead(S, id); return o ? `<div class="cell r${D.charById(id).rarity}" data-in="${id}"><div class="pic">${A.char(id, o.stage, o.br)}</div><span class="nm">${D.charById(id).name}</span><span class="in" style="background:${n > r ? '#d8323a' : '#2c2766'}">${r}/3${n > r ? '！' : ''}</span></div>` : `<div class="cell hidden r3"><div class="pic">${A.shadow(id)}</div><span class="nm">？？？</span></div>`; }).join(''))}</div></div>
+      <div class="card" data-g="ssinter"><h2>季節の幕間</h2><div class="sub">季節イベントの話。どれか一つ勝つ・3段階すべて勝つ・年版を倒す、の三段階で開きます。</div>
+      <div class="grid">${D.SEASONS.map(x => { const id = 'ss_' + x.id, n = K.interOpen(S, id), r = K.interRead(S, id); return `<div class="cell r3" data-in="${id}"><div class="pic"><img src="img/c/${x.boss.img}.webp" alt=""></div><span class="nm">${x.label}</span><span class="in" style="background:${n > r ? '#d8323a' : '#2c2766'}">${r}/3${n > r ? '！' : ''}</span></div>`; }).join('')}</div></div>`,
     rev: `    <div class="card" data-g="revcard"><h2>改訂版</h2><img class="emblem small" src="img/ui/bk_emblem.webp" alt="">${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>${SUMI(S.sumi)}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
@@ -1369,8 +1374,8 @@ function more() {
   const achGo = ids => { let t = 0; ids.forEach(i => t += K.achClaim(S, i)); if (!t) return; save(); const open = $('#view').scrollTop; render(); $('#view').scrollTop = open; SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(t), 'crit'); };
   $('#view').querySelectorAll('[data-ach]').forEach(b => b.onclick = () => achGo([b.dataset.ach]));
   const aa = $('#achall'); if (aa) aa.onclick = () => achGo(K.achList(S).filter(a => a.done && !a.got).map(a => a.id));
-  $('#view').querySelectorAll('[data-in]').forEach(b => b.onclick = () => { const id = b.dataset.in, n = K.interOpen(S, id), I = D.INTER[id], c = D.charById(id);
-    const o = overlay(`<div class="card"><h2>${c.name}「${I[0]}」</h2><div class="rws">${[1, 2, 3].map(k => k <= n ? `<button class="btn small" data-p="${k}">${['一', '二', '三'][k - 1]}${K.interRead(S, id) >= k ? '' : ' <b class="mb">!</b>'}</button>` : `<button class="btn small" disabled>${['一', '二', '三'][k - 1]}・${k === 2 ? '進化すると開く' : '最後の姿で開く'}</button>`).join('')}</div></div><button class="btn" id="c">閉じる</button>`);
+  $('#view').querySelectorAll('[data-in]').forEach(b => b.onclick = () => { const id = b.dataset.in, n = K.interOpen(S, id), ss = id.startsWith('ss_'), I = ss ? D.SSINTER[id.slice(3)] : D.INTER[id], c = ss ? { name: D.SEASONS.find(x => 'ss_' + x.id === id).name } : D.charById(id);
+    const o = overlay(`<div class="card"><h2>${c.name}「${I[0]}」</h2><div class="rws">${[1, 2, 3].map(k => k <= n ? `<button class="btn small" data-p="${k}">${['一', '二', '三'][k - 1]}${K.interRead(S, id) >= k ? '' : ' <b class="mb">!</b>'}</button>` : `<button class="btn small" disabled>${['一', '二', '三'][k - 1]}・${ss ? (k === 2 ? '3段階すべて勝つと開く' : '年版を倒すと開く') : k === 2 ? '進化すると開く' : '最後の姿で開く'}</button>`).join('')}</div></div><button class="btn" id="c">閉じる</button>`);
     $('#c', o).onclick = closeOverlay;
     o.querySelectorAll('[data-p]').forEach(q => q.onclick = () => { const k = +q.dataset.p; closeOverlay(); story(c.name + '　' + I[0] + '（' + ['一', '二', '三'][k - 1] + '）', [I[k]], () => { const g = K.interMark(S, id, k - 1); save(); if (g) SFX.heal(); render(); }); });
   });
