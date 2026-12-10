@@ -45,7 +45,7 @@ function drawTop() {
   const rank = D.HERO_RANKS[K.heroRank(S)];
   const t = K.title(S);
   $('#top').innerHTML = `<div class="face${t ? ' title' + Math.min(4, S.rev) : ''}">${A.hero(S.hero.g, 0)}</div>
-    <div class="who">${esc(S.hero.name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) ? `<b class="ttl">${[t, K.towerTitle(S.tower)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
+    <div class="who">${esc(S.hero.name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) || K.dsTitle(S) ? `<b class="ttl">${[t, K.towerTitle(S.tower), K.dsTitle(S)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
 const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)), summon: S.shiori >= 1000 });
@@ -410,15 +410,18 @@ function descentPage() {
   const now = Date.now(), left = K.dsLeft(S, now), n = K.reach(S);
   $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
     <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
-    ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), done = S.ds.f[i];
+    ${D.EMBLEMS.some(em => S.emb && S.emb[em.id]) ? `<div class="card"><h2>刻印</h2>${D.EMBLEMS.filter(em => S.emb && S.emb[em.id]).map(em => `<div class="shoprow"><div class="grow"><b>${em.name}</b>　Lv${S.emb[em.id]}<div class="sub">${em.text}（常に効く）</div></div></div>`).join('')}</div>` : ''}
+    ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), em = D.EMBLEMS[i];
       return ok ? `<div class="card"><h2>${e.no}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div>
-        <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div></div>${powerLine(K.recommend(Math.max(T.unlock, n)) * T.rec)}
-        <div class="sub">初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}${S.rev ? '　' + SUMI(5) : ''}</div>
-        <button class="btn red wide" data-ds="${i}">${done ? 'もう一度挑む' + (left ? '' : '（報酬なし）') : '出撃'}</button>${done ? '<div class="sub center">撃破済み</div>' : ''}</div>`
+        <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div></div>
+        ${K.DT.map((DT, t) => { const open = K.dsTierOpen(S, i, t), done = K.dsTc(S, i) > t, rw = t === 0 ? `初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}` : `初撃破：${SHIORI(T.shiori * DT.sh)}　${c.name}×${T.copies + DT.cp}<br>${em.name}Lv${t}／称号「${D.DS_TITLES[i][t - 1]}」${t >= 2 ? '／' + K.charm(e.gold).name + '×' + (t - 1) : ''}${t === 3 && D.CHARS.some(x => x.id === e.avatar) ? '／仲間「' + D.charById(e.avatar).name + '」' : ''}`;
+          return `<div class="shoprow ${t === 3 ? 'zetsu' : ''}"><div class="grow"><b>${DT.name}</b>${done ? '　✓' : ''}<div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * DT.rec)}</b></div><div class="sub">${done && t ? '初撃破の報酬は受け取り済み' : rw}</div></div>
+          <button class="btn ${t >= 2 ? 'red' : 'green'} small" data-ds="${i}" data-t="${t}" ${open ? '' : 'disabled'}>${open ? (done ? '再挑戦' : '出撃') : '？'}</button></div>`; }).join('')}
+        ${S.ds.f[i] ? '<div class="sub center">撃破済み' + (left ? '' : '（今日の再戦報酬は使い切りました）') + '</div>' : ''}</div>`
         : `<div class="card"><h2>${e.no}</h2><div class="center"><div class="big">？？？</div><div class="sub">${T.unlock}ステージまで読むと現れます（いま ${n}）</div></div></div>`; }).join('')}</div>`;
   $('#tback').onclick = () => go('more');
   $('#view').querySelectorAll('[data-ds]').forEach(b => b.onclick = () => {
-    const e = D.DESCENTS[+b.dataset.ds], go1 = () => { startBattle(K.reach(S), null, null, 'ds:' + b.dataset.ds); drawTop(); };
+    const e = D.DESCENTS[+b.dataset.ds], go1 = () => { startBattle(K.reach(S), null, null, 'ds:' + (+b.dataset.ds + 10 * (+b.dataset.t || 0))); drawTop(); };
     if (!S.seen['ds_' + e.id]) { S.seen['ds_' + e.id] = 1; save(); story(e.no + '「' + e.name + '」', e.intro, go1, e.bg); } else go1();
   });
 }
@@ -693,7 +696,7 @@ function questNews() { // 頼まれごとの報酬で新しい仲間が加わっ
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
   stopBattle(); PRESS.reset();
-  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ss:') ? K.newSeason(S, +mat.slice(3)) : String(mat).startsWith('ds:') ? K.newDescent(S, +mat.slice(3)) : String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('fs:') ? K.newFest(S, +mat.slice(3)) : String(mat).startsWith('xt:') ? K.newExtreme(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
+  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ss:') ? K.newSeason(S, +mat.slice(3)) : String(mat).startsWith('ds:') ? K.newDescent(S, K.dsIdx(mat), undefined, K.dsTier(mat)) : String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('fs:') ? K.newFest(S, +mat.slice(3)) : String(mat).startsWith('xt:') ? K.newExtreme(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
   const me = battle, info = battle.info;
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   document.body.classList.add('fighting');
@@ -724,7 +727,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   };
   battle.units.forEach(place);
   const fitHud = () => { const h = document.querySelector('.hud'); if (h) document.body.style.setProperty('--hud', h.offsetHeight + 'px'); };
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ss:') ? K.seasonBossName() : String(mat).startsWith('ds:') ? D.DESCENTS[+mat.slice(3)].name : String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('fs:') ? K.fesBossName() : String(mat).startsWith('xt:') ? D.XTREME[+mat.slice(3)].name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ss:') ? K.seasonBossName() : String(mat).startsWith('ds:') ? D.DESCENTS[K.dsIdx(mat)].name + (K.dsTier(mat) ? '〈' + K.DT[K.dsTier(mat)].name + '〉' : '') : String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('fs:') ? K.fesBossName() : String(mat).startsWith('xt:') ? D.XTREME[+mat.slice(3)].name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
   placeFoes(); syncBgm();
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる
@@ -983,7 +986,9 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
 }
 let resultShown = null;
 function result() {
-  const b = battle; if (!b || !b.over || resultShown === b) return; resultShown = b;
+  const b = battle; if (!b || !b.over || resultShown === b) return;
+  if (b.over === 1) { if (b._ou === 1) return; if (!b._ou) { const ou = K.outroFor(S, b, Date.now()); b._ou = ou ? 1 : 2; if (ou) { clearInterval(timer); story(ou.title, ou.lines, () => { b._ou = 2; result(); }, ou.bg); return; } } }
+  resultShown = b;
   clearInterval(timer); $('#pops').innerHTML = '';
   const before = K.power(S), rankBefore = K.heroRank(S);
   const got = K.finish(S, b); save(); drawTop();
@@ -1038,10 +1043,11 @@ function result() {
   if (b.material && b.material.startsWith('ds:')) {
     const e = D.DESCENTS[got.idx], c = got.charm ? K.charm(got.charm) : null, left = K.dsLeft(S, Date.now());
     FX.rate = 1; FX.confetti(got.first ? 160 : 70); SFX.win(); BGM.duck(2); if (got.first) SFX.epic();
-    const o = overlay(`<div class="huge reveal">降臨を退けた！</div><div class="card center loot-in"><h2>${e.no}「${e.name}」</h2>${got.first ? '<div class="firststamp">初撃破</div>' : got.paid ? '<div class="sub">再戦の報酬（今日あと' + left + '回）</div>' : '<div class="sub">今日の報酬は受け取り済みです</div>'}
-      ${got.paid ? `<div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>${SUMI(got.sumi)}</div>` : ''}` : ''}</div>
+    const o = overlay(`<div class="huge reveal">降臨を退けた！</div><div class="card center loot-in"><h2>${e.no}「${e.name}」${got.tier ? '〈' + K.DT[got.tier].name + '〉' : ''}</h2>${got.first ? '<div class="firststamp">初撃破</div>' : got.paid ? '<div class="sub">再戦の報酬（今日あと' + left + '回）</div>' : '<div class="sub">今日の報酬は受け取り済みです</div>'}
+      ${got.paid ? `<div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>${SUMI(got.sumi)}</div>` : ''}` : ''}${got.emb ? `<div class="big" style="margin-top:8px">刻印「${D.EMBLEMS.find(x => x.id === got.emb.id).name}」Lv${got.emb.rank}</div>` : ''}${got.title ? `<div>称号「<b class="ttl">${got.title}</b>」</div>` : ''}${got.gold ? `<div class="charm-big">${charmIcon(K.charm(got.gold.id), got.gold.lv)}</div><b>${K.charm(got.gold.id).name}</b> ×${got.gold.n}` : ''}${got.avatar ? `<div class="charm-big">${A.char(got.avatar.id, 0, 0)}</div><b>${D.charById(got.avatar.id).name}</b> が仲間になった！` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     if (got.first) FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 18, r: 480, life: 2200 });
+    if (got.emb || got.gold) { SFX.epic(); FX.confetti(120); }
     if (got.charm && got.lvAfter > got.lvBefore) SFX.reveal(2);
     $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
     $('#b', o).onclick = toMat;

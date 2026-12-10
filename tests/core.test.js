@@ -130,7 +130,7 @@ console.log('ok');
 
 // ---- しおり飾り・特別な頁・ため撃ち ----
 {
-  assert.strictEqual(D.CHARMS.length, 17);
+  assert.strictEqual(D.CHARMS.length, 20);
   assert.deepStrictEqual([0, 1, 2, 4, 45, 46].map(K.charmLv), [0, 1, 2, 3, 9, 10]);
   const s = K.newState(0); s.cleared = 30;
   assert(!K.setCharm(s, 'poston', 'c_beni'));
@@ -140,7 +140,7 @@ console.log('ok');
   assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), 1).wear, { natsuki: 'c_beni' });
   assert.deepStrictEqual(K.sanitize({ wear: { natsuki: 'c_zzz' }, charms: { c_zzz: 3 } }, 1).wear, {});
   assert(K.autoWear(s) === 1);
-  D.CHARMS.filter(c => c.kind !== 'season').forEach(c => { assert(D.BGS.includes(c.bg), c.id); const ch = K.trialChapter(c); assert(ch.enemies.length >= 4 && ch.boss, c.id); const b = K.newTrial(s, c.id, 1); assert(b.enemies.length && b.trial.tier === 1); });
+  D.CHARMS.filter(c => c.kind !== 'season' && c.kind !== 'gold').forEach(c => { assert(D.BGS.includes(c.bg), c.id); const ch = K.trialChapter(c); assert(ch.enemies.length >= 4 && ch.boss, c.id); const b = K.newTrial(s, c.id, 1); assert(b.enemies.length && b.trial.tier === 1); });
   assert.strictEqual(K.trialMax(s, 'c_beni'), 1);
   const b = K.newTrial(s, 'c_beni', 1); b.over = 1; const got = K.finish(s, b);
   assert.strictEqual(got.copies, 2); assert.strictEqual(s.trial.c_beni, 1); assert.strictEqual(K.trialMax(s, 'c_beni'), 2); assert.strictEqual(s.cleared, 30);
@@ -219,7 +219,7 @@ console.log('ok2');
   assert(Math.abs(K.stats(s, 'natsuki').atk / a0 - 3) < 1e-9); assert.strictEqual(K.formName(s, 'natsuki'), D.SHU.natsuki[0]);
   assert.strictEqual(K.shu(s, 'natsuki'), false);
   const r = K.decode(K.encode(s), 1); assert.strictEqual(r.rev, 1); assert.strictEqual(r.chars.natsuki.shu, 1);
-  assert.strictEqual(Object.keys(D.SHU).length, 40); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
+  assert.strictEqual(Object.keys(D.SHU).length, 42); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
   for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
   console.log('ok6');
 }
@@ -552,4 +552,28 @@ console.log('ok17');
   assert.ok(K.rkLv(s) <= D.READER_MAX); assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), Date.now()).rk.xp, s.rk.xp);
   const b = K.newBattle(s, 1, Math.random); b.over = 1; const before = s.rk.xp; const g = K.finish(s, b); assert.ok(s.rk.xp > before && g.rkGain > 0);
   console.log('ok-rank');
+}
+// ---- 降臨の難度 ----
+{
+  const s = K.newState(Date.now()); s.cleared = 150; const now = Date.now();
+  assert.ok(K.dsTierOpen(s, 0, 0) && !K.dsTierOpen(s, 0, 1));
+  const run = (i, t) => { const b = K.newDescent(s, i, Math.random, t); assert.strictEqual(b.material, 'ds:' + (i + 10 * t)); b.over = 1; return K.finish(s, b, now); };
+  let g = run(0, 0); assert.ok(g.first && !g.emb && K.dsTc(s, 0) === 1 && K.dsTierOpen(s, 0, 1) && !K.dsTierOpen(s, 0, 2));
+  g = run(0, 1); assert.ok(g.first && g.emb.rank === 1 && g.title && s.emb.em_reader === 1);
+  const a0 = K.partyMods(s).atk; s.emb.em_reader = 0; assert.ok(a0 > K.partyMods(s).atk); s.emb.em_reader = 1;
+  g = run(0, 2); assert.ok(g.gold && g.gold.n === 1 && s.charms.c_greader >= 1); g = run(0, 3); assert.ok(g.gold.n === 2 && K.dsTc(s, 0) === 4 && K.dsTitle(s));
+  g = run(0, 3); assert.ok(!g.first && K.dsTc(s, 0) === 4);
+  assert.ok(K.dsRecommend(K.newDescent(s, 0, Math.random, 3)) > K.dsRecommend(K.newDescent(s, 0, Math.random, 0)) * 5);
+  const z = K.sanitize(JSON.parse(JSON.stringify(s)), now); assert.deepStrictEqual(z.ds.tc, s.ds.tc); assert.deepStrictEqual(z.emb, s.emb);
+  assert.ok(D.EMBLEMS.length === 3 && D.DESCENTS.every(e => K.charm(e.gold)));
+  console.log('ok-dstier');
+}
+// ---- 撃破の一幕 ----
+{
+  const s = K.newState(Date.now()); s.cleared = 150; const now = new Date(2027, 11, 21, 12).getTime();
+  const b = K.newFest(s, 1, now); const o = K.outroFor(s, b, now); assert.ok(o && o.lines.length >= 3 && o.title);
+  b.over = 1; K.finish(s, b, now); assert.strictEqual(K.outroFor(s, K.newFest(s, 1, now), now), null);
+  const d = K.newDescent(s, 0, Math.random, 3); assert.ok(K.outroFor(s, d, now)); d.over = 1; K.finish(s, d, now); assert.strictEqual(K.outroFor(s, K.newDescent(s, 0, Math.random, 3), now), null);
+  D.CHARS.forEach(c => c.name); Object.values(D.OUTRO.fest).concat(Object.values(D.OUTRO.year), D.OUTRO.descent).forEach(L => L.forEach(l => { const m = /^([^「]+)「/.exec(l); if (m && m[1].length <= 10 && !/[、。]/.test(m[1])) assert.ok(D.CHARS.some(c => c.name === m[1]), '話し手が仲間にいない：' + m[1]); }));
+  console.log('ok-outro');
 }
