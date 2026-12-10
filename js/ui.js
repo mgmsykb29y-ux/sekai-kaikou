@@ -155,7 +155,7 @@ function home() {
   $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); questNews(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
   const aw = $('#autow'); if (aw) aw.onclick = () => { const n = K.autoWear(S); save(); render(); SFX.levelUp(); pop($('#view'), $('#view').clientWidth / 2, 200, `${n}体に飾りを付けた！`, 'crit'); };
   $('#toBattle').onclick = () => go('battle');
-  if (K.loginReady(S, Date.now()) && !loginShown) { loginShown = true; setTimeout(loginPopup, 350); }
+  if (K.loginReady(S, Date.now()) && !loginShown && !titleUp) { loginShown = true; setTimeout(loginPopup, 350); }
   $('#sched').onclick = noticePop;
   $('#menuBtn').onclick = () => go('more');
 }
@@ -596,7 +596,7 @@ function sparkle(el, th, big) {
   FX.spark(x, y + 40, th, big ? 40 : 20, { speed: 200, size: 9, life: 900, grav: -160 });
 }
 // ダメージの数字は光の演出より手前に出す
-let loginShown = false;
+let loginShown = false, titleUp = false;
 function loginPopup() { // ログインボーナス：連続7日の札を見せて受け取る
   const now = Date.now(); if (!K.loginReady(S, now)) return;
   const streak = S.login.day === K.yesterday(now) ? S.login.streak + 1 : 1, cur = (streak - 1) % 7, nextTotal = S.login.total + 1;
@@ -1299,6 +1299,17 @@ function more() {
     $('#n', o).onclick = closeOverlay; };
 }
 
+// ---- タイトル（起動のたびに最初に出す。タップでホームへ） ----
+function titleScreen() {
+  titleUp = true; BGM.play('title');
+  const n = D.NOTES[0];
+  const o = overlay(`<div class="tscr"><img class="emblem tem" src="img/ui/bk_emblem.webp" alt=""><div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(S.hero.name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
+    <div class="ttap">タップしてはじめる</div>
+    <button class="btn small tnews" id="tnews">おしらせ${K.newsCount ? '' : ''}</button><div class="tpanel" id="tpanel" hidden><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">・${x}</div>`).join('')}</div>
+    <div class="tver">Ver.${D.VERSION}</div></div>`, 'title');
+  const start = () => { titleUp = false; closeOverlay(); SFX.unlock && SFX.unlock(); render(); if (!S.seen.tut) GUIDE.start(S.pulls > 0); };
+  o.onclick = e => { if (e.target.closest('#tnews')) { const p = $('#tpanel', o); p.hidden = !p.hidden; return; } if (e.target.closest('#tpanel')) return; start(); };
+}
 // ---- はじめ ----
 function intro() {
   let gender = 'm';
@@ -1319,7 +1330,7 @@ SFX.volume = S.se === 0 || S.se === 1 ? S.se : 2;
 BGM.volume = S.bgm === 0 || S.bgm === 1 ? S.bgm : 2;
 GUIDE.init({ state: () => S, save: () => save() });
 if (S.hero && !S.seen.tut && S.cleared > 0) { S.seen.tut = 1; save(); }
-if (!S.hero) { S.hero = { g: 'm', name: '' }; render(); S.hero = null; intro(); } else { render(); if (!S.seen.tut) GUIDE.start(S.pulls > 0); }
+if (!S.hero) { S.hero = { g: 'm', name: '' }; render(); S.hero = null; intro(); } else { titleUp = true; render(); titleScreen(); }
 setInterval(() => { K.accrue(S, Date.now()); if (S.hero) save(); if (tab === 'home' && $('#overlay').hidden) drawTabs(); }, 5000);
 PRESS.init({ info: pressInfo, drop: pressDrop, canDrag: el => tab === 'team' && !sel && !!el.closest('[data-slot], [data-id]') });
 // 長押しで画像の保存などのメニューを出さない
