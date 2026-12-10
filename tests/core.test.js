@@ -219,7 +219,7 @@ console.log('ok2');
   assert(Math.abs(K.stats(s, 'natsuki').atk / a0 - 3) < 1e-9); assert.strictEqual(K.formName(s, 'natsuki'), D.SHU.natsuki[0]);
   assert.strictEqual(K.shu(s, 'natsuki'), false);
   const r = K.decode(K.encode(s), 1); assert.strictEqual(r.rev, 1); assert.strictEqual(r.chars.natsuki.shu, 1);
-  assert.strictEqual(Object.keys(D.SHU).length, 42); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
+  assert.strictEqual(Object.keys(D.SHU).length, 48); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
   for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
   console.log('ok6');
 }
