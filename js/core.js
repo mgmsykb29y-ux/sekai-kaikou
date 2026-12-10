@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0 }, ev: { w: -1, t: [0, 0, 0] }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0 }, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -111,6 +111,8 @@ K.partyMods = s => {
   ids.forEach(i => { const a = D.charById(i).attr; count[a] = (count[a] || 0) + 1; });
   for (const a in count) if (count[a] >= 3) { atk += 0.25; list.push(D.ATTRS[a].name + 'ぞろい'); }
   if (Object.keys(count).length === 5) { atk += 0.2; hp += 0.2; list.push('五色そろい'); }
+  const hid = K.helperToday(s, Date.now());
+  if (hid) { atk += 0.1; hp += 0.1; list.push('助っ人' + D.charById(hid).name); if ((count[D.charById(hid).attr] || 0) >= 2) atk += 0.1; }
   const hero = D.HERO_RANKS[K.heroRank(s)].mult * (1 + 0.03 * K.reach(s)) * (1 + K.REV_BONUS * s.rev);
   return { atk: (1 + atk) * hero * K.shopBonus(s, 'shelf'), hp: (1 + hp) * hero * K.shopBonus(s, 'tea'), list };
 };
@@ -256,6 +258,7 @@ K.freeReady = (s, now) => s.free !== K.day(now);
 K.freePull = (s, banner, now, rnd) => { if (!K.freeReady(s, now)) return null; const r = K.pull(s, banner, 1, rnd, true); if (r) s.free = K.day(now); return r; };
 K.pull = (s, banner, n, rnd = Math.random, free = false) => {
   const cost = free ? 0 : K.PULL_COST * n; if (s.shiori < cost) return null;
+  if (s.pulls === 0) s.redo = { snap: JSON.stringify({ shiori: s.shiori, pity: s.pity, paper: s.paper, free: s.free, chars: s.chars, party: s.party, fresh: s.fresh }), after: -1 }; // 最初の召喚のやり直し用
   s.shiori -= cost; const out = [];
   for (let i = 0; i < n; i++) {
     s.pity++; s.pulls++;
@@ -276,8 +279,20 @@ K.pull = (s, banner, n, rnd = Math.random, free = false) => {
     else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
     out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
   }
+  if (s.redo && s.redo.snap && s.redo.after < 0) s.redo.after = s.pulls;
   return out;
 };
+// 最初の召喚だけ、最初の戦いの前なら何度でもやり直せる
+K.redoOpen = s => !!(s.redo && s.redo.snap && s.pulls > 0 && s.pulls === s.redo.after && s.cleared === 0);
+K.redoFirst = s => { if (!K.redoOpen(s)) return false; const o = JSON.parse(s.redo.snap); Object.assign(s, o, { pulls: 0 }); s.redo = { snap: null, after: -1 }; return true; };
+// ---- 助っ人（日替わり。今日だけ、編成全体が強くなる） ----
+K.helperList = now => {
+  const day = K.day(now); let x = 7; for (let i = 0; i < day.length; i++) x = (x * 131 + day.charCodeAt(i)) % 2147483647;
+  const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, attrs = Object.keys(D.ATTRS).sort(() => rnd() - 0.5).slice(0, 3);
+  return attrs.map(a => { const pool = D.CHARS.filter(c => c.attr === a && c.rarity >= 2); return pool[Math.floor(rnd() * pool.length)]; });
+};
+K.helperToday = (s, now) => s.helper && s.helper.day === K.day(now) ? s.helper.id : '';
+K.helperPick = (s, id, now) => { if (!K.helperList(now).some(c => c.id === id)) return false; s.helper = { day: K.day(now), id }; return true; };
 
 // ---- ステージ ----
 K.MAX_STAGE = D.CHAPTERS.length * D.STAGES_PER_CHAPTER;
@@ -881,6 +896,8 @@ K.sanitize = (raw, now) => {
   const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) }; s.ach = Object.fromEntries(Object.keys(s.ach && typeof s.ach === 'object' ? s.ach : {}).filter(k => D.ACH.some(a => a[0] === k)).map(k => [k, 1]));
   const dq = Object.assign({ d: '', w: '', b: {}, wb: {}, got: {} }, s.dq || {}); s.dq = { d: String(dq.d || ''), w: String(dq.w || ''), b: dq.b && typeof dq.b === 'object' ? dq.b : {}, wb: dq.wb && typeof dq.wb === 'object' ? dq.wb : {}, got: dq.got && typeof dq.got === 'object' ? dq.got : {} };
   s.stat = { wd: Math.floor(K.num(s.stat && s.stat.wd)), ev: Math.floor(K.num(s.stat && s.stat.ev)) };
+  const rd = raw.redo || {}; s.redo = { snap: typeof rd.snap === 'string' && rd.snap.length < 60000 ? rd.snap : null, after: Math.floor(K.num(rd.after, -1)) };
+  const hp0 = raw.helper || {}; s.helper = { day: String(hp0.day || ''), id: D.charById(hp0.id) ? hp0.id : '' };
   const ev0 = raw.ev || {}; s.ev = { w: Math.floor(K.num(ev0.w, -1)), t: [0, 1, 2].map(i => ev0.t && ev0.t[i] ? 1 : 0) };
   const chars = {};
   for (const id in s.chars) {

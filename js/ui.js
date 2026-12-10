@@ -75,6 +75,7 @@ function noticePop() { const t = K.today(S, Date.now());
       <div class="shoprow"><div class="grow">ログイン：連続${S.login.streak}日／通算${S.login.total}日${K.freeReady(S, Date.now()) ? '　無料召喚が引けます' : '　無料召喚は引いた'}</div></div>
       <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
       <div class="sub" style="margin-top:8px">今週のイベント</div><div class="shoprow"><div class="grow"><b>${K.evNow(Date.now()).week}</b><div class="sub">${K.evNow(Date.now()).name}（あと${Math.floor(K.evLeft(Date.now()) / 86400000)}日${Math.floor(K.evLeft(Date.now()) / 3600000) % 24}時間）${K.evOpen(S) ? '' : '　' + K.EV_OPEN + 'ステージで開く'}</div></div></div>
+      <div class="sub" style="margin-top:8px">今日の助っ人</div><div class="shoprow"><div class="grow">${K.helperToday(S, Date.now()) ? D.charById(K.helperToday(S, Date.now())).name + '（編成全体+10%）' : 'まだ選んでいません（メニューの助っ人から）'}</div></div>
       <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
       <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
     </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
@@ -289,6 +290,19 @@ function battleView() {
   const rv = $('#revise'); if (rv) rv.onclick = reviseAsk;
   $('#side').onclick = () => { trialSel = 'side'; render(); $('#view').scrollTop = 0; };
   $('#boost').onclick = () => boostAll();
+}
+// ---- 助っ人と、最初の召喚のやり直し ----
+function helperPop() {
+  const now = Date.now(), list = K.helperList(now), cur = K.helperToday(S, now);
+  const o = overlay(`<div class="card" data-g="helper"><h2>今日の助っ人</h2><div class="sub center">1人を選ぶと、今日じゅう編成全体の攻撃と体力が10%上がります。同じ属性が2体以上いれば、攻撃がさらに10%。毎日、顔ぶれが替わります。</div>
+    ${list.map(c => `<button class="btn wide secret ${cur === c.id ? 'pri' : ''}" data-hp="${c.id}"><span class="th">${A.char(c.id, 0, 0)}</span><span class="grow">${c.name} ${orb(c.attr)}<small>${D.RACES[c.race].name}・${stars(c.rarity)}${cur === c.id ? '<br>今日の助っ人' : ''}</small></span></button>`).join('')}</div><button class="btn pri" id="c">閉じる</button>`, 'inn');
+  o.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { if (!K.helperPick(S, b.dataset.hp, now)) return; save(); SFX.levelUp(); closeOverlay(); render(); popTop(innerWidth / 2, innerHeight * .35, D.charById(b.dataset.hp).name + 'が助っ人に！', 'crit'); });
+  $('#c', o).onclick = closeOverlay;
+}
+function redoAsk() {
+  const o = overlay(`<div class="card center"><h2>最初の召喚をやり直す</h2><p>最初の召喚の前の状態に戻します。最初の戦いに出るまで、何度でもできます。</p></div><button class="btn red" id="y">やり直す</button><button class="btn" id="n">やめる</button>`);
+  $('#y', o).onclick = () => { if (K.redoFirst(S)) { save(); SFX.page(); closeOverlay(); go('summon'); popTop(innerWidth / 2, innerHeight * .3, '最初の召喚の前に戻りました', 'crit'); } else closeOverlay(); };
+  $('#n', o).onclick = closeOverlay;
 }
 // ---- 週替わりイベント ----
 function eventPage() {
@@ -1078,6 +1092,7 @@ function summon() {
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 0, 0)}</div>`).join('')}</div>
       <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
     <div class="center">あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div>
+    ${K.redoOpen(S) ? '<button class="btn wide" id="redo" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}
     ${K.freeReady(S, Date.now()) ? '<button class="btn pri wide" id="pfree" style="margin-top:8px">今日の無料召喚（1日1回）</button>' : ''}
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
     <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
@@ -1086,6 +1101,7 @@ function summon() {
     const r = K.pull(S, b, n); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite;
     SHOW.summon(r, K.showPlan(r), { againOk: S.shiori >= 100 * n, done: () => render(), again: () => doPull(n) });
   };
+  const rb = $('#redo'); if (rb) rb.onclick = redoAsk;
   const fb = $('#pfree'); if (fb) fb.onclick = () => { const r = K.freePull(S, b, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); };
   $('#p1').onclick = () => doPull(1); $('#p10').onclick = () => doPull(10);
 }
@@ -1155,8 +1171,8 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
     { k: 'shop', n: '余白堂', st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => go('shop') },
     { k: 'quest', n: '頼まれごと', b: K.questReady(S), st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => { go('shop'); const e = $('[data-g=dq]'); if (e) e.scrollIntoView(); } },
     { k: 'expl', n: '探索所', st: K.shopLv(S, 'expl') > 0, lk: '余白堂で建てると開く', go: () => { go('shop'); const e = $('[data-g=expl]'); if (e) e.scrollIntoView(); } },
-    { k: 'helper', n: '助っ人', soon: '日替わりの助っ人が、戦いに加わってくれます。' },
-    { k: 'reset', n: '初回やり直し', soon: '最初の召喚を、気に入るまで引き直せます。' },
+    { k: 'helper', n: '助っ人', b: !K.helperToday(S, now), go: () => helperPop() },
+    { k: 'reset', n: '初回やり直し', st: K.redoOpen(S), lk: '最初の召喚のあと、最初の戦いの前だけ使えます', go: () => redoAsk() },
   ] },
   { h: 'しらべる', sub: '図鑑・記録・予定', t: 'know', list: [
     { k: 'zukan', n: '図鑑', go: () => sub('zukan') },
@@ -1179,7 +1195,7 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
   ] },
 ]; };
 const sub = k => { msub = k; render(); $('#view').scrollTop = 0; };
-const newsCount = () => { const now = Date.now(); return (K.freeReady(S, now) ? 1 : 0) + (K.loginReady(S, now) ? 1 : 0) + (K.questReady(S) ? 1 : 0) + (K.achReady(S) ? 1 : 0) + (K.evReady(S, now) ? 1 : 0); };
+const newsCount = () => { const now = Date.now(); return (K.freeReady(S, now) ? 1 : 0) + (K.loginReady(S, now) ? 1 : 0) + (K.questReady(S) ? 1 : 0) + (K.achReady(S) ? 1 : 0) + (K.evReady(S, now) ? 1 : 0) + (K.helperToday(S, now) ? 0 : 1); };
 function menuView() {
   const groups = MENU(), nc = newsCount();
   const item = (g, it) => { const st = it.soon ? 'soon' : it.st === false ? 'lock' : 'on';

@@ -416,3 +416,18 @@ console.log('ok17');
   const q = K.sanitize(JSON.parse(JSON.stringify(s)), t); assert.strictEqual(q.ev.t.length, 3);
   console.log('ok22');
 }
+{ // 助っ人と最初の召喚のやり直し
+  const s = K.newState(0); s.shiori = 5000; const b = K.banners(Date.now(), s)[0];
+  assert.strictEqual(K.redoOpen(s), false);
+  const r1 = K.pull(s, b, 10, () => 0.5); assert.ok(r1);
+  assert.strictEqual(K.redoOpen(s), true); assert.strictEqual(s.shiori, 5000 - K.PULL_COST * 10);
+  assert.strictEqual(K.redoFirst(s), true); assert.strictEqual(s.shiori, 5000); assert.strictEqual(s.pulls, 0); assert.deepStrictEqual(Object.keys(s.chars).sort(), ['natsuki', 'poston', 'pukari']);
+  K.pull(s, b, 10, () => 0.5); K.pull(s, b, 1, () => 0.5); assert.strictEqual(K.redoOpen(s), false); // 2回目を引いたら閉じる
+  const t = Date.UTC(2026, 11, 10, 3), l = K.helperList(t); assert.strictEqual(l.length, 3); assert.strictEqual(new Set(l.map(c => c.attr)).size, 3);
+  assert.deepStrictEqual(K.helperList(t).map(c => c.id), l.map(c => c.id));
+  const u = K.newState(0); u.cleared = 3; const p0 = K.power(u);
+  const realNow = Date.now; Date.now = () => t; assert.strictEqual(K.helperPick(u, l[0].id, t), true); const p1 = K.power(u); Date.now = realNow;
+  assert.ok(p1 > p0 * 1.09); assert.strictEqual(K.helperPick(u, 'noir_zzz', t), false);
+  assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(u)), t).helper.id, l[0].id);
+  console.log('ok23');
+}
