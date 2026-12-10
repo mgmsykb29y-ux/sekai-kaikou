@@ -742,3 +742,7 @@ img.emblem.small{width:96px;margin:2px auto 6px}
 html,body{overflow-x:hidden;overscroll-behavior-x:none}
 #view,#overlay{overscroll-behavior-x:none;touch-action:pan-y}
 #view .banners,#overlay .banners,#view .hscroll{touch-action:pan-x pan-y}
+
+.fcard{padding:8px 10px}.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.fsel{display:flex;flex-direction:column;gap:2px;font-size:12px}.fsel small{opacity:.75}
+.fsel select{width:100%;padding:7px 6px;border-radius:9px;border:2px solid #2c2766;background:#fffaf0;color:#1d1b3a;font:inherit;font-size:14px}

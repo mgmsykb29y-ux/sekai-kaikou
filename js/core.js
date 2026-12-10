@@ -419,6 +419,12 @@ K.scenesBefore = (s, n) => {
   return out;
 };
 // 読み返し：進み具合に応じて読める場面
+// 幕間：入手で一、最初の進化で二、最終の姿で三が読める。初めて読むたびにしおり10
+K.INTER_REWARD = 10;
+K.interOpen = (s, id) => { const o = s.chars[id]; return !o || !D.INTER[id] ? 0 : 1 + (o.stage >= 1 ? 1 : 0) + (o.stage >= 2 ? 1 : 0); };
+K.interRead = (s, id) => (s.inter && s.inter[id]) || 0;
+K.interUnread = s => Object.keys(D.INTER).reduce((n, id) => n + Math.max(0, K.interOpen(s, id) - K.interRead(s, id)), 0);
+K.interMark = (s, id, part) => { s.inter = s.inter || {}; if ((s.inter[id] || 0) > part) return 0; s.inter[id] = part + 1; s.shiori += K.INTER_REWARD; return K.INTER_REWARD; };
 K.library = (st, s = Object.assign({}, st, { cleared: K.reach(st) })) => D.CHAPTERS.map((ch, i) => {
   const base = i * D.STAGES_PER_CHAPTER, end = base + D.STAGES_PER_CHAPTER, list = [];
   const add = (ok, title, lines) => { if (ok && lines) list.push({ title, lines: [].concat(lines) }); };

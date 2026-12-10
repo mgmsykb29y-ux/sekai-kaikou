@@ -1072,20 +1072,49 @@ function result() {
 }
 
 // ---- 仲間 ----
-let filter = 'all';
+// 仲間の絞り込みと並べ替え（dir: -1 が降順）
+const TF0 = { attr: 'all', race: 'all', rarity: 'all', role: 'all', ult: 'all', tr: 'all', st: 'all' };
+let tf = Object.assign({}, TF0), tsort = 'power', tdir = -1, topen = false;
+const SORTS = { power: ['戦力', (id, o) => K.charPower(S, id)], lv: ['レベル', (id, o) => o.lv], rarity: ['★の数', (id, o) => D.charById(id).rarity], stage: ['進化の段階', (id, o) => o.stage * 2 + (o.br ? 1 : 0)],
+  aw: ['覚醒', (id, o) => o.aw || 0], atk: ['攻撃', id => K.stats(S, id).atk], hp: ['体力', id => K.stats(S, id).hp], attr: ['属性', id => Object.keys(D.ATTRS).indexOf(D.charById(id).attr)],
+  race: ['種族', id => Object.keys(D.RACES).indexOf(D.charById(id).race)], role: ['役割', id => Object.keys(D.ROLES).indexOf(D.charById(id).role)], name: ['名前順', id => D.charById(id).name],
+  added: ['追加順', id => D.CHARS.indexOf(D.charById(id))], zukan: ['図鑑の配置', id => D.ZUKAN_ORDER.indexOf(id)] };
+const teamList = () => {
+  const keep = id => { const c = D.charById(id), o = S.chars[id]; return (tf.attr === 'all' || c.attr === tf.attr) && (tf.race === 'all' || c.race === tf.race) && (tf.rarity === 'all' || c.rarity === +tf.rarity) && (tf.role === 'all' || c.role === tf.role)
+    && (tf.ult === 'all' || c.ult === tf.ult) && (tf.tr === 'all' || D.CTRAIT[id] === tf.tr)
+    && (tf.st === 'all' || (tf.st === 'in' ? S.party.includes(id) : tf.st === 'out' ? !S.party.includes(id) : tf.st === 'up' ? (K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)) : tf.st === 'max' ? o.stage === 2 : tf.st === 'new' ? !!S.fresh[id] : true)); };
+  const f = SORTS[tsort][1];
+  return Object.keys(S.chars).filter(keep).sort((a, b) => { const x = f(a, S.chars[a]), y = f(b, S.chars[b]); const d = typeof x === 'string' ? x.localeCompare(y, 'ja') : x - y; return (d * -tdir) || (K.charPower(S, b) - K.charPower(S, a)); });
+};
+const sel1 = (key, label, opts) => `<label class="fsel"><small>${label}</small><select data-tf="${key}">${opts.map(([v, n]) => `<option value="${v}" ${String(tf[key]) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
+function teamFilterCard(total, shown) {
+  const on = Object.keys(TF0).filter(k => tf[k] !== TF0[k]).length, usedTr = [...new Set(Object.keys(S.chars).map(id => D.CTRAIT[id]))].filter(k => D.CTRAITS[k]), usedUlt = [...new Set(Object.keys(S.chars).map(id => D.charById(id).ult))];
+  return `<div class="card fcard"><div class="row" style="align-items:center"><button class="btn small grow" id="fopen">${topen ? '▲' : '▼'} 絞り込み・並べ替え${on ? `（${on}件）` : ''}</button><span class="sub" style="margin:0 6px">${shown}/${total}体</span></div>
+    ${topen ? `<div class="fgrid">
+      ${sel1('attr', '属性', [['all', 'すべて']].concat(Object.entries(D.ATTRS).map(([k, v]) => [k, v.name])))}${sel1('race', '種族', [['all', 'すべて']].concat(Object.entries(D.RACES).map(([k, v]) => [k, v.name])))}
+      ${sel1('rarity', '★', [['all', 'すべて'], [3, '★3'], [2, '★2'], [1, '★1']])}${sel1('role', '役割', [['all', 'すべて']].concat(Object.entries(D.ROLES).map(([k, v]) => [k, v.name])))}
+      ${sel1('ult', '必殺の型', [['all', 'すべて']].concat(usedUlt.map(k => [k, D.ULT_SHORT[k]])))}${sel1('tr', '特性', [['all', 'すべて']].concat(usedTr.map(k => [k, D.CTRAITS[k][0]])))}
+      ${sel1('st', '状態', [['all', 'すべて'], ['in', '出撃中'], ['out', '控え'], ['up', '進化・覚醒できる'], ['max', '最終の姿'], ['new', 'NEW']])}
+      <label class="fsel"><small>並べ替え</small><select id="tsort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${tsort === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+      <button class="btn small" id="tdir">${tdir < 0 ? '▼ 降順（大きい順）' : '▲ 昇順（小さい順）'}</button><button class="btn small" id="freset">条件を戻す</button></div>` : ''}</div>`;
+}
 function team() {
   if (sel) return detail(sel);
-  const own = Object.keys(S.chars).filter(id => filter === 'all' || D.charById(id).attr === filter).sort((a, b) => K.charPower(S, b) - K.charPower(S, a));
+  const own = teamList();
   const cell = id => { const o = S.chars[id]; return card(id, o.stage, o.br, { tag: 'button', attrs: `data-id="${id}"`,
     extra: (S.party.includes(id) ? '<span class="in">出撃中</span>' : '') + (K.canEvolve(S, id) ? '<span class="up">進化できる</span>' : K.canAwaken(S, id) ? '<span class="up">覚醒できる</span>' : K.canShu(S, id) ? '<span class="up">朱入れできる</span>' : ''), name: `${D.charById(id).name} Lv${o.lv}` }); };
   $('#view').innerHTML = `<div class="pad">
     <div class="card"><h2>編成</h2>${partyCards('button', i => ({ attrs: `data-slot="${i}"`, cls: slotSel === i ? 'sel' : '' }))}
       <div class="row" style="margin-top:9px"><button class="btn blue small grow" id="auto-p">おまかせ編成</button><button class="btn pri small grow" id="train">まとめて強化</button>${Object.keys(S.charms).length ? '<button class="btn green small grow" id="autow">飾りおまかせ</button>' : ''}${slotSel !== null && S.party[slotSel] ? '<button class="btn small" id="off">外す</button>' : ''}</div>
       <div class="sub center" style="margin-top:6px">${slotSel !== null ? '入れたい仲間か、入れ替える枠を押す' : '枠を押すと入れ替え。下の仲間を押すと育成'}</div></div>
-    <div class="row" style="margin-bottom:10px;gap:4px">${[['all', '全']].concat(Object.entries(D.ATTRS).map(([k, v]) => [k, v.name])).map(([k, n]) => `<button class="btn small grow ${filter === k ? 'on' : ''}" data-f="${k}">${k === 'all' ? n : orb(k)}</button>`).join('')}</div>
-    <div class="grid">${lazy(own.map(cell).join(''))}</div></div>`;
+    <div class="row" style="margin-bottom:8px;gap:4px">${[['all', '全']].concat(Object.entries(D.ATTRS).map(([k, v]) => [k, v.name])).map(([k, n]) => `<button class="btn small grow ${tf.attr === k ? 'on' : ''}" data-f="${k}">${k === 'all' ? n : orb(k)}</button>`).join('')}</div>
+    ${teamFilterCard(Object.keys(S.chars).length, own.length)}
+    <div class="grid">${lazy(own.map(cell).join('')) || ''}</div>${own.length ? '' : '<div class="sub center" style="margin-top:12px">条件に合う仲間がいません</div>'}</div>`;
   const v = $('#view');
-  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; render(); });
+  v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { tf.attr = b.dataset.f; render(); });
+  v.querySelectorAll('[data-tf]').forEach(e => e.onchange = () => { tf[e.dataset.tf] = e.value; render(); });
+  $$('#fopen').onclick = () => { topen = !topen; render(); }; $$('#tsort') && ($$('#tsort').onchange = e => { tsort = e.target.value; render(); });
+  $$('#tdir') && ($$('#tdir').onclick = () => { tdir = -tdir; render(); }); $$('#freset') && ($$('#freset').onclick = () => { tf = Object.assign({}, TF0); tsort = 'power'; tdir = -1; render(); });
   v.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
     const i = +b.dataset.slot;
     if (slotSel === null) slotSel = i; else { const p = S.party; [p[i], p[slotSel]] = [p[slotSel], p[i]]; slotSel = null; save(); }
@@ -1233,7 +1262,7 @@ function achCard() {
 // ---- メニュー（アイコンの一覧）と、その先の頁 ----
 let msub = null;
 const $$ = s => $(s) || {};
-const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
+const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', interlude: '幕間', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
 const soonInfo = (n, d) => overlay(`<div class="card center"><h2>${n}</h2><div class="sub">これから追加します</div><p>${d}</p></div><button class="btn pri" id="c">閉じる</button>`),
   lockInfo = t => popTop(innerWidth / 2, innerHeight * .38, t);
 const toBattle = sel => () => { go('battle'); trialSel = sel; render(); $('#view').scrollTop = 0; };
@@ -1267,7 +1296,7 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
     { k: 'event', n: '週替わり', b: K.evReady(S, now), st: K.evOpen(S), lk: K.EV_OPEN + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'event'; render(); $('#view').scrollTop = 0; } },
     { k: 'descent', n: '降臨', b: K.dsReady(S, now), st: K.reach(S) >= K.DS[0].unlock, lk: K.DS[0].unlock + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'descent'; render(); $('#view').scrollTop = 0; } },
     { k: 'season', n: '季節', b: K.ssReady(S, now), go: () => { go('battle'); trialSel = 'season'; render(); $('#view').scrollTop = 0; } },
-    { k: 'interlude', n: '幕間', soon: '仲間一人ひとりの、本編では語られない短い物語です。' },
+    { k: 'interlude', n: '幕間', b: K.interUnread(S) > 0, go: () => sub('interlude') },
   ] },
   { h: 'きろく', sub: '版・設定・データ', t: 'rec', list: [
     { k: 'rev', n: '改訂版', go: () => sub('rev') },
@@ -1291,16 +1320,25 @@ function menuView() {
     else if (it.st === false) lockInfo(it.lk);
     else it.go(); });
 }
+let zsort = 'rec';
+const zukanList = () => {
+  const ai = Object.keys(D.ATTRS), ri = Object.keys(D.RACES), idx = c => D.ZUKAN_ORDER.indexOf(c.id);
+  const by = { rec: (a, b) => idx(a) - idx(b), added: () => 0, attr: (a, b) => ai.indexOf(a.attr) - ai.indexOf(b.attr) || b.rarity - a.rarity || idx(a) - idx(b), race: (a, b) => ri.indexOf(a.race) - ri.indexOf(b.race) || b.rarity - a.rarity || idx(a) - idx(b),
+    kana: (a, b) => !!S.chars[b.id] - !!S.chars[a.id] || (S.chars[a.id] ? a.name.localeCompare(b.name, 'ja') : idx(a) - idx(b)), own: (a, b) => !!S.chars[b.id] - !!S.chars[a.id] || idx(a) - idx(b) };
+  return D.CHARS.slice().sort(by[zsort]);
+};
 function more() {
   if (!msub) return menuView();
   const own = Object.keys(S.chars).length;
   const C = {
-    zukan: `    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="grid">${lazy(D.CHARS.map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
+    zukan: `    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="row" style="margin:6px 0;align-items:center"><label class="fsel grow"><small>並び</small><select id="zsort">${[['rec', 'おすすめ配置'], ['added', '追加順'], ['attr', '属性別'], ['race', '種族別'], ['kana', '名前順'], ['own', '持っている順']].map(([k, n]) => `<option value="${k}" ${zsort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><div class="grid">${lazy(zukanList().map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
       : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>`,
     ach: `${achCard()}`,
     bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
+    interlude: `<div class="card" data-g="inter"><h2>幕間</h2><div class="sub">仲間ひとりずつの、本編では語られない話。入手・最初の進化・最後の姿で一話ずつ開き、初めて読むたびにしおり${K.INTER_REWARD}。</div>
+      <div class="grid">${Object.keys(D.INTER).map(id => { const o = S.chars[id], n = K.interOpen(S, id), r = K.interRead(S, id); return o ? `<div class="cell r${D.charById(id).rarity}" data-in="${id}"><div class="pic">${A.char(id, o.stage, o.br)}</div><span class="nm">${D.charById(id).name}</span><span class="in" style="background:${n > r ? '#d8323a' : '#2c2766'}">${r}/3${n > r ? '！' : ''}</span></div>` : `<div class="cell hidden r3"><div class="pic">${A.shadow(id)}</div><span class="nm">？？？</span></div>`; }).join('')}</div></div>`,
     rev: `    <div class="card" data-g="revcard"><h2>改訂版</h2><img class="emblem small" src="img/ui/bk_emblem.webp" alt="">${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>${SUMI(S.sumi)}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
@@ -1313,6 +1351,7 @@ function more() {
   };
   $('#view').innerHTML = `<div class="pad"><div class="mhead sub"><button class="mbtn" id="mback">◀ メニューへ</button><h1>${SUBS[msub]}</h1><span></span></div>${C[msub]}</div>`;
   $('#mback').onclick = () => { msub = null; render(); $('#view').scrollTop = 0; };
+  $$('#zsort').onchange = e => { zsort = e.target.value; render(); };
   $('#view').querySelectorAll('[data-prof]').forEach(b => b.onclick = () => profile(b.dataset.prof));
   const rw = $('#rewrite'); if (rw) rw.onclick = writeLine;
   const r2 = $('#revise2'); if (r2) r2.onclick = reviseAsk;
@@ -1320,6 +1359,11 @@ function more() {
   const achGo = ids => { let t = 0; ids.forEach(i => t += K.achClaim(S, i)); if (!t) return; save(); const open = $('#view').scrollTop; render(); $('#view').scrollTop = open; SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(t), 'crit'); };
   $('#view').querySelectorAll('[data-ach]').forEach(b => b.onclick = () => achGo([b.dataset.ach]));
   const aa = $('#achall'); if (aa) aa.onclick = () => achGo(K.achList(S).filter(a => a.done && !a.got).map(a => a.id));
+  $('#view').querySelectorAll('[data-in]').forEach(b => b.onclick = () => { const id = b.dataset.in, n = K.interOpen(S, id), I = D.INTER[id], c = D.charById(id);
+    const o = overlay(`<div class="card"><h2>${c.name}「${I[0]}」</h2><div class="rws">${[1, 2, 3].map(k => k <= n ? `<button class="btn small" data-p="${k}">${['一', '二', '三'][k - 1]}${K.interRead(S, id) >= k ? '' : ' <b class="mb">!</b>'}</button>` : `<button class="btn small" disabled>${['一', '二', '三'][k - 1]}・${k === 2 ? '進化すると開く' : '最後の姿で開く'}</button>`).join('')}</div></div><button class="btn" id="c">閉じる</button>`);
+    $('#c', o).onclick = closeOverlay;
+    o.querySelectorAll('[data-p]').forEach(q => q.onclick = () => { const k = +q.dataset.p; closeOverlay(); story(c.name + '　' + I[0] + '（' + ['一', '二', '三'][k - 1] + '）', [I[k]], () => { const g = K.interMark(S, id, k - 1); save(); if (g) SFX.heal(); render(); }); });
+  });
   $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
   $$('#replay').onclick = () => { go('home'); GUIDE.start(true); };
   $$('#bgm').onclick = () => { S.bgm = (BGM.volume + 2) % 3; BGM.volume = S.bgm; SFX.unlock(); BGM.setVolume(S.bgm); save(); render(); };
