@@ -29,8 +29,9 @@ function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 };
 // ---- 改訂版（転生） ----
 // 版を重ねるとステージは最初に戻るが、仲間・育成・解放したものは残る。解放の判定は K.reach を使う
 K.reach = s => s.rev ? K.MAX_STAGE : s.cleared;
-K.REV_BONUS = 0.25; K.REV_IDLE = 0.1; K.REV_GROW = 1.25; K.REV_GROW_MAX = 5;
-K.revMult = rev => Math.pow(K.REV_GROW, Math.max(0, Math.min(rev, K.REV_GROW_MAX) - 1));
+K.REV_BONUS = 0.25; K.REV_IDLE = 0.1; K.REV_GROW = 1.5; K.REV_GROW_MAX = 5;
+K.REV_BASE = 1; // 改訂版の敵の強さの全体倍率（自動プレイの結果を見て調整）
+K.revMult = rev => K.REV_BASE * Math.pow(K.REV_GROW, Math.max(0, Math.min(rev, K.REV_GROW_MAX) - 1));
 K.canRevise = s => s.cleared >= K.MAX_STAGE;
 K.revise = (s, vow = '') => {
   if (!K.canRevise(s)) return false;

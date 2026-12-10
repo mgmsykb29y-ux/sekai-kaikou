@@ -56,9 +56,9 @@ for (let n = 1; n <= K.MAX_STAGE; n++) {
   // 版の後半は育ちが頭打ちになるので、弱めの遊び手に合わせる
   const low = th.slice().sort((x, y) => x - y)[2];
   // 版の始めは第1版の終わりより少し弱くして、ぎりぎりで読み終えた人も進めるようにする
-  const cap = D.SCALE[K.MAX_STAGE - (boss ? 0 : 1)] * (boss ? 0.5 : 0.7) * (1 + (n - 1) / 3);
+  const cap = D.SCALE[K.MAX_STAGE - (boss ? 0 : 1)] * (boss ? 0.5 : 0.7) * (+process.env.CAPK || 1) * (1 + (n - 1) / 3);
   // ボスは性質が3つで改稿しきれないので控えめに。版の後半は育ちが頭打ちになるので少し下げる
-  const scale = Math.max(Math.min(low * 0.85 * (boss ? 0.7 : 1) * (1 - 0.25 * Math.max(0, n - 90) / 60), cap), prevRev[boss] * 1.001);
+  const scale = Math.max(Math.min(low * (+process.env.REVK || 0.85) * (boss ? 0.7 : 1) * (1 - 0.25 * Math.max(0, n - 90) / 60), cap), prevRev[boss] * 1.001);
   D.SCALE_REV[n] = scale; prevRev[boss] = scale;
   D.REC_REV[n] = median(players.map((p, i) => K.power(p.s) * scale / th[i] * 1.05));
   if (n > 1) D.REC_REV[n] = Math.max(D.REC_REV[n], D.REC_REV[n - 1] * 1.003);
