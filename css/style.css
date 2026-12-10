@@ -20,7 +20,7 @@ svg.ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;fle
 #top .face{width:46px;height:46px;border-radius:50%;border:3px solid var(--gold);background:radial-gradient(#fff,#b9d4ff);overflow:hidden;flex:none}
 #top .face img{object-fit:cover;object-position:top;scale:1.7;transform-origin:50% 8%}
 #top .who{flex:none;min-width:70px;font-size:13px;line-height:1.25}
-#top .who small{display:block;color:var(--gold);font-size:10px}
+#top .who small{display:block;color:var(--gold);font-size:11px}
 #top .res{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3px}
 #top .res span{background:#0b0a22;border:1.5px solid var(--gold-d);border-radius:99px;font-size:12px;padding:0 8px 0 3px;display:flex;align-items:center;justify-content:space-between;gap:4px;white-space:nowrap;line-height:19px}
 
@@ -81,7 +81,7 @@ h2{font:15px var(--m);color:#fff;background:linear-gradient(#c43a49,#8c1d31);mar
 .cell.hidden{background:linear-gradient(#e6dccb,#a89a85)}
 .cell.hidden .pic{opacity:.55}
 .slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.slots .cell .pic{height:56px}.slots .cell .nm{font-size:9.5px}.slots .cell .orb{width:17px;height:17px;font-size:9px}.slots .cell .st{font-size:8.5px}
+.slots .cell .pic{height:56px}.slots .cell .nm{font-size:10.5px}.slots .cell .orb{width:17px;height:17px;font-size:9px}.slots .cell .st{font-size:9.5px}
 
 /* 町（ホーム） */
 .town{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column}
@@ -132,7 +132,7 @@ h2{font:15px var(--m);color:#fff;background:linear-gradient(#c43a49,#8c1d31);mar
 .pc{position:relative;border:2px solid #b9814a;border-radius:8px;overflow:hidden;background:linear-gradient(#fff,var(--a));color:#fff;text-align:center}
 .pc.r2{border-color:#c3d0e0}.pc.r3{border-color:#f5c43c}
 .pc .pic{height:58px}.pc .pic img{object-fit:cover;object-position:50% 0}
-.pc .nm{display:block;background:#12102c;font-size:9.5px;white-space:nowrap;overflow:hidden}
+.pc .nm{display:block;background:#12102c;font-size:10.5px;white-space:nowrap;overflow:hidden}
 .pc .bar{position:static;height:7px;border-radius:0;margin-top:1px}
 .pc .bar.g{height:5px}
 .pc.dead{filter:grayscale(1) brightness(.5)}
@@ -414,7 +414,7 @@ body.fighting .party{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 @keyframes bossfade{0%{opacity:0}10%,82%{opacity:1}100%{opacity:0}}
 .banner.bond{top:76px;font-size:14px;background:linear-gradient(#7a4a12ee,#3a2108ee)}
 /* 勝敗 */
-.firststamp{align-self:center;border:3px solid #ff6b7d;color:#ffdde2;border-radius:8px;padding:2px 16px;font:18px var(--m);rotate:-6deg;background:#a50f2acc;animation:stamp .5s .35s backwards}
+.firststamp{align-self:center;margin:6px auto 10px;width:max-content;border:3px solid #ff6b7d;color:#ffdde2;border-radius:8px;padding:2px 16px;font:18px var(--m);rotate:-6deg;background:#a50f2acc;animation:stamp .5s .35s backwards}
 #overlay .loot-in{animation:scup .5s .25s both}
 #overlay .drip{position:fixed;top:-60px;width:7px;border-radius:0 0 7px 7px;background:#05040fcc;pointer-events:none;animation:drip 2.4s ease-in both}
 @keyframes drip{to{transform:translateY(55vh);opacity:0}}
@@ -645,7 +645,7 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 
 .btn.secretrw{border-color:#ffd34d;box-shadow:0 0 8px #ffd34d88}
 .swarmfoes>div{transform:scale(.7)}
-.rws .btn small{display:block;font-size:10px;font-weight:400}
+.rws .btn small{display:block;font-size:11px;font-weight:400}
 
 .btn.diff1.on{background:linear-gradient(#ffb34d,#c25a00)!important;color:#fff!important}.btn.diff2.on{background:linear-gradient(#ff5c5c,#7a0000)!important;color:#fff!important;box-shadow:0 0 12px #ff3b3b}
 
@@ -791,7 +791,7 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 @keyframes rksheen{from{background-position:120% 0}to{background-position:-120% 0}}
 @keyframes rkflash{0%{filter:brightness(2.4)}100%{filter:none}}
 
-.ficon{width:30px;height:30px;vertical-align:middle;margin-right:5px;object-fit:contain}
+.ficon{display:inline-block;width:26px;height:26px;vertical-align:middle;margin:-4px 5px -3px 0;object-fit:contain}
 
 /* 余白の落書き・連筆 */
 #field{touch-action:none}

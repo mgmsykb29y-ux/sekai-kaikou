@@ -41,11 +41,12 @@ const partyCards = (tag, attr, foes) => `<div class="slots">${S.party.map((id, i
     : `<${tag} class="cell empty ${a.cls}" ${a.attrs}>空き${pos}</${tag}>`; }).join('')}</div>`;
 
 // ---- 共通 ----
+const HERO = () => S.hero || { g: 'm', name: '' };
 function drawTop() {
   const rank = D.HERO_RANKS[K.heroRank(S)];
   const t = K.title(S);
-  $('#top').innerHTML = `<div class="face${t ? ' title' + Math.min(4, S.rev) : ''}">${A.hero(S.hero.g, 0)}</div>
-    <div class="who">${esc(S.hero.name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) || K.dsTitle(S) ? `<b class="ttl">${[t, K.towerTitle(S.tower), K.dsTitle(S)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
+  $('#top').innerHTML = `<div class="face${t ? ' title' + Math.min(4, S.rev) : ''}">${A.hero(HERO().g, 0)}</div>
+    <div class="who">${esc(HERO().name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) || K.dsTitle(S) ? `<b class="ttl">${[t, K.towerTitle(S.tower), K.dsTitle(S)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
 const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)), summon: S.shiori >= 1000 });
@@ -126,7 +127,7 @@ function noticePop() { const t = K.today(S, Date.now());
     </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
 function abilityPop() {
   const next = D.HERO_RANKS[K.heroRank(S) + 1], rank = D.HERO_RANKS[K.heroRank(S)];
-  const o = overlay(`<div class="card"><h2>${esc(S.hero.name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
+  const o = overlay(`<div class="card"><h2>${esc(HERO().name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
     ${next ? `<p>次の段階「${next.name}」まで あと${next.at - K.reach(S)}ステージ<br><span class="sub">${next.note}</span></p>` : ''}</div><button class="btn pri" id="c">閉じる</button>`);
   $('#c', o).onclick = closeOverlay;
 }
@@ -160,7 +161,7 @@ function home() {
   $('#view').innerHTML = `<div class="town">
   <div id="plaza"><img class="blur" src="img/bg/town.webp" alt="">
     <div id="map"><img src="img/bg/town.webp" alt="町" draggable="false">
-      ${actor(0, 220, 'data-hero' + (S.rev ? ' data-title="' + Math.min(4, S.rev) + '"' : ''), A.hero(S.hero.g, K.heroRank(S)))}
+      ${actor(0, 220, 'data-hero' + (S.rev ? ' data-title="' + Math.min(4, S.rev) + '"' : ''), A.hero(HERO().g, K.heroRank(S)))}
       ${ids.map((id, i) => actor(i + 1, 180, `data-c="${id}"`, A.char(id, S.chars[id].stage, S.chars[id].br))).join('')}
     </div>
     <div class="hub hubL"><button class="hubb ${nn ? 'new' : ''}" id="sched">${A.mi('bell', 'know')}<span>おしらせ</span>${nn ? `<b class="mb">${nn}</b>` : ''}</button></div>
@@ -181,7 +182,7 @@ function home() {
     const a = e.target.closest('.actor');
     if (a) { a.classList.remove('jump'); void a.offsetWidth; a.classList.add('jump');
       const id = a.dataset.c; const lines = ['！', 'やるぞ！', 'えへへ', 'まかせて', 'なでた？', '今日もがんばる'];
-      pop(plaza, plaza.clientWidth / 2, a.getBoundingClientRect().top - r.top - 12, (id ? D.charById(id).name : esc(S.hero.name)) + '「' + lines[Math.floor(Math.random() * lines.length)] + '」'); }
+      pop(plaza, plaza.clientWidth / 2, a.getBoundingClientRect().top - r.top - 12, (id ? D.charById(id).name : esc(HERO().name)) + '「' + lines[Math.floor(Math.random() * lines.length)] + '」'); }
     drawTop();
   });
   plaza.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -189,7 +190,7 @@ function home() {
   $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); questNews(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
   const aw = $('#autow'); if (aw) aw.onclick = () => { const n = K.autoWear(S); save(); render(); SFX.levelUp(); pop($('#view'), $('#view').clientWidth / 2, 200, `${n}体に飾りを付けた！`, 'crit'); };
   $('#toBattle').onclick = () => go('battle');
-  if (K.loginReady(S, Date.now()) && !loginShown && !titleUp) { loginShown = true; setTimeout(loginPopup, 350); }
+  if (K.loginReady(S, Date.now()) && !loginShown && !titleUp && S.hero && S.hero.name) { loginShown = true; setTimeout(loginLater, 350); }
   $('#sched').onclick = noticePop;
   $('#menuBtn').onclick = () => go('more');
 }
@@ -280,7 +281,7 @@ function questView() {
 let telling = false;
 function syncBgm() {
   if (telling) return BGM.play('story');
-  if (!S.hero || !S.hero.name) return BGM.play('title');
+  if (!S.hero || !HERO().name) return BGM.play('title');
   if (battle) return BGM.play(battle.special && battle.wave === battle.waves ? battle.special.bgm : battle.info.boss && battle.wave === battle.waves ? 'boss' : battle.tower ? 'shoko' : battle.info.ch.id);
   if (tab === 'battle' && trialSel === 'tower') return BGM.play('shoko');
   BGM.play(tab === 'battle' ? K.stageInfo(stageSel || Math.min(K.MAX_STAGE, S.cleared + 1)).ch.id : { home: 'home', team: 'team', summon: 'summon', more: 'library', shop: 'shop', quest: 'shop' }[tab]);
@@ -668,7 +669,7 @@ function reviseAsk() {
     const start = () => {
       go('home'); SFX.epic(); FX.rate = 1; FX.lite = !!S.lite; FX.flash('#fff', { alpha: .8, life: 700 }); FX.confetti(160); FX.rays(innerWidth / 2, innerHeight * .4, '#ff5a4a', { n: 20, r: 520, life: 2600 });
       SHOW.cards([{ kind: 'part', kicker: '改訂版', title: `第${S.rev + 1}版`, sub: 'ここから、書き直す', bg: 'title' },
-        { kind: 'rank', kicker: '称号', title: K.title(S), sub: `永久の強化　戦力 ${f(before)} → <b>${f(K.power(S))}</b>`, art: A.hero(S.hero.g, K.heroRank(S)) }]);
+        { kind: 'rank', kicker: '称号', title: K.title(S), sub: `永久の強化　戦力 ${f(before)} → <b>${f(K.power(S))}</b>`, art: A.hero(HERO().g, K.heroRank(S)) }]);
     };
     if (S.rev === 1) story('改訂版', D.REV_INTRO, start, 'asa'); else start();
   };
@@ -681,7 +682,7 @@ function writeLine() {
   $('#wl', o).onclick = () => {
     S.myline = $('#myline', o).value.trim().slice(0, 40) || 'また、あした。'; save(); telling = false; closeOverlay(); syncBgm();
     SFX.epic(); FX.rate = 1; FX.confetti(160); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2600, rainbow: true });
-    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', art: '<img class="whale" src="img/ui/whale.webp" alt="">', sub: `${esc(S.hero.name)}の物語は、ここから続く`, bg: 'title' }].concat(K.canRevise(S) ? [{ kind: 'unlock', kicker: '解放', title: '改訂版', sub: '仲間と育成を持ったまま、もう一度最初の頁へ。<br>「戦闘」の上のボタンから始められます', bg: 'asa' }, { kind: 'unlock', kicker: '解放', title: '果てなき書庫', sub: '終わりのない棚が開きました。「戦闘」の下から挑めます', bg: 'shosai' }] : []));
+    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', art: '<img class="whale" src="img/ui/whale.webp" alt="">', sub: `${esc(HERO().name)}の物語は、ここから続く`, bg: 'title' }].concat(K.canRevise(S) ? [{ kind: 'unlock', kicker: '解放', title: '改訂版', sub: '仲間と育成を持ったまま、もう一度最初の頁へ。<br>「戦闘」の上のボタンから始められます', bg: 'asa' }, { kind: 'unlock', kicker: '解放', title: '果てなき書庫', sub: '終わりのない棚が開きました。「戦闘」の下から挑めます', bg: 'shosai' }] : []));
   };
 }
 function story(title, lines, done, bg) {
@@ -707,6 +708,8 @@ function sparkle(el, th, big) {
 }
 // ダメージの数字は光の演出より手前に出す
 let loginShown = false, titleUp = false;
+// ほかの画面（はじまりの語りなど）が出ている間は待ってから出す
+function loginLater() { if (telling || !$('#overlay').hidden) return setTimeout(loginLater, 800); loginPopup(); }
 function loginPopup() { // ログインボーナス：連続7日の札を見せて受け取る
   const now = Date.now(); if (!K.loginReady(S, now)) return;
   const streak = S.login.day === K.yesterday(now) ? S.login.streak + 1 : 1, cur = (streak - 1) % 7, nextTotal = S.login.total + 1;
@@ -1103,7 +1106,7 @@ function result() {
     // 10階ごとの節目は大きく知らせる（条件の替わり目と称号）
     if (n % 10 === 0) {
       SFX.epic(); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2400, rainbow: !!got.title });
-      SHOW.cards((got.title ? [{ kind: 'rank', kicker: '称号', title: got.title, sub: `果てなき書庫 ${n}階を踏破`, art: A.hero(S.hero.g, K.heroRank(S)) }] : []).concat({ kind: 'unlock', kicker: '次の棚', title: K.towerCond(n + 1).name, sub: K.towerCond(n + 1).text, bg: K.towerInfo(n + 1).ch.id }));
+      SHOW.cards((got.title ? [{ kind: 'rank', kicker: '称号', title: got.title, sub: `果てなき書庫 ${n}階を踏破`, art: A.hero(HERO().g, K.heroRank(S)) }] : []).concat({ kind: 'unlock', kicker: '次の棚', title: K.towerCond(n + 1).name, sub: K.towerCond(n + 1).text, bg: K.towerInfo(n + 1).ch.id }));
     } else if (S.auto && !GUIDE.active()) {
       const btn = $('#a', o); let left = 3; btn.textContent = `${n + 1}階へ（${left}）`;
       const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 700);
@@ -1204,7 +1207,7 @@ function result() {
   $('#b', o).onclick = close;
   // この勝利で開いたものは、大きく知らせる
   const news = [];
-  if (rankUp) news.push({ kind: 'rank', kicker: '能力が進化', title: '書き換え：' + rankUp.name, sub: `${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b>`, art: A.hero(S.hero.g, K.heroRank(S)) });
+  if (rankUp) news.push({ kind: 'rank', kicker: '能力が進化', title: '書き換え：' + rankUp.name, sub: `${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b>`, art: A.hero(HERO().g, K.heroRank(S)) });
   if (got.first && !b.hidden && !S.rev) {
     if (b.n === D.SHOP_OPEN) news.push({ kind: 'unlock', kicker: '新しい場所', title: '古書店「余白堂」', sub: '町の右上「拠点」から入れます', bg: 'yohaku' });
     D.REWRITES.filter(r => r.unlock === b.n && r.unlock > 0).forEach(r => news.push({ kind: 'unlock', kicker: '新しい改稿', title: `${r.from} → ${r.to}`, sub: r.desc }));
@@ -1314,7 +1317,7 @@ function detail(id) {
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
     <div class="card" data-g="trait"><h2>特性「${D.CTRAITS[D.CTRAIT[id]][0]}」</h2><div>${D.CTRAITS[D.CTRAIT[id]][1]}</div></div>
-    ${(k => k ? `<div class="card skcard" data-g="skill"><h2>友情スキル「${k.name}」</h2><div>${k.label}：${k.desc}</div><div class="sub">強さ ×${K.skillPow(o.stage, o.shu).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '　進化すると強くなる' : ''}</div></div>` : '')(K.skillOf(id))}
+    ${(k => k ? `<div class="card skcard" data-g="skill"><h2>友情スキル</h2><div class="big">「${k.name}」</div><div>${k.label}：${k.desc}</div><div class="sub">強さ ×${K.skillPow(o.stage, o.shu).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '　進化すると強くなる' : ''}</div></div>` : '')(K.skillOf(id))}
     <div class="card" data-g="ult"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < 10 ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card" data-g="charm"><h2>しおり飾り</h2>${(w => w ? `<div class="row">${charmIcon(K.charm(w.id), w.lv)}<div class="grow"><b>${K.charm(w.id).name}</b><br>${K.charmText(K.charm(w.id), w.lv)}</div></div>` : '<div class="sub">何も付けていません</div>')(K.worn(S, id))}<button class="btn blue wide" id="charm" style="margin-top:7px">飾りを選ぶ</button></div>
@@ -1569,7 +1572,7 @@ function more() {
 function titleScreen() {
   titleUp = true; BGM.play('title');
   const n = D.NOTES[0];
-  const o = overlay(`<div class="tscr">${K.reach(S) >= K.MAX_STAGE ? '<img class="whale tem" src="img/ui/whale.webp" alt="">' : '<img class="emblem tem" src="img/ui/bk_emblem.webp" alt="">'}<div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(S.hero.name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
+  const o = overlay(`<div class="tscr">${K.reach(S) >= K.MAX_STAGE ? '<img class="whale tem" src="img/ui/whale.webp" alt="">' : '<img class="emblem tem" src="img/ui/bk_emblem.webp" alt="">'}<div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(HERO().name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
     <div class="ttap">タップしてはじめる</div>
     <button class="btn small tnews" id="tnews">おしらせ${K.newsCount ? '' : ''}</button><div class="tpanel" id="tpanel" hidden><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">・${x}</div>`).join('')}</div>
     <div class="tver">Ver.${D.VERSION}</div></div>`, 'title');
