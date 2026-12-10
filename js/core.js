@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0 }, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0 }, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -764,6 +764,25 @@ K.newEvent = (s, tier, now = Date.now(), rnd = Math.random) => {
   const f = K.evFactor(n); b.enemies.forEach(x => { x.hp *= T.hp * f; x.max *= T.hp * f; x.atk *= T.atk * Math.sqrt(f); });
   return b;
 };
+// ---- 降臨クエスト（常設の高難度ボス。初撃破は大きな報酬、再戦は1日3回まで報酬あり） ----
+K.DS = [
+  { unlock: 40, hp: 3, atk: 1.3, rec: 2.8, shiori: 3000, copies: 3, ink: 12 },
+  { unlock: 90, hp: 3.2, atk: 1.25, rec: 3, shiori: 6000, copies: 3, ink: 20 },
+  { unlock: 140, hp: 2.2, atk: 1.05, rec: 2.1, shiori: 12000, copies: 4, ink: 32 },
+];
+K.DS_DAILY = 3;
+K.dsOpen = (s, i) => K.reach(s) >= K.DS[i].unlock;
+K.dsLeft = (s, now) => s.ds.day === K.day(now) ? Math.max(0, K.DS_DAILY - s.ds.n) : K.DS_DAILY;
+K.dsReady = (s, now) => D.DESCENTS.some((e, i) => K.dsOpen(s, i) && !s.ds.f[i]);
+K.dsRecommend = (b, s) => K.recommend(b.n) * K.DS[+b.material.slice(3)].rec;
+K.newDescent = (s, i, rnd = Math.random) => {
+  const e = D.DESCENTS[i], T = K.DS[i], n0 = Math.max(T.unlock, K.reach(s)), n = n0 % 5 === 0 ? n0 - 1 : n0, b = K.plainBattle(s, n, rnd);
+  b.info = { n, boss: true, traits: e.traits, label: e.name, no: 0, ch: { id: e.bg, name: e.name, enemies: [], boss: [e.name, e.attr, e.race, 'human', e.img] } };
+  b.material = 'ds:' + i; b.dsId = e.id; b.waves = 1; b.wave = 0; b.special = D.SIGS[e.sig];
+  spawn(b);
+  const f = K.evFactor(n); b.enemies.forEach(x => { x.hp *= T.hp * f; x.max *= T.hp * f; x.atk *= T.atk * Math.sqrt(f); });
+  return b;
+};
 K.cnt = s => ({ wins: s.wins || 0, pulls: s.pulls || 0, taps: s.taps || 0, wd: s.stat.wd || 0 });
 K.weekKey = now => { const d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return K.day(d.getTime()); }; // 月曜はじまり
 K.dqSync = (s, now) => {
@@ -805,6 +824,22 @@ K.repeatLeft = (s, now) => s.rep.day === K.day(now) ? Math.max(0, K.REPEAT_DAILY
 const loot0 = b => 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
 K.finish = (s, b, now = Date.now()) => {
   if (b.over !== 1) return null;
+  if (b.material && b.material.startsWith('ds:')) {
+    const i = +b.material.slice(3), T = K.DS[i], e = D.DESCENTS[i], first = !s.ds.f[i], r = K.reward(b.n);
+    if (s.ds.day !== K.day(now)) s.ds = Object.assign(s.ds, { day: K.day(now), n: 0 });
+    const paid = first || s.ds.n < K.DS_DAILY;
+    const got = { ink: 0, paper: 0, shiori: 0, first, paid, material: b.material, ds: e.id, idx: i, copies: 0 };
+    s.stat.ds = (s.stat.ds || 0) + 1; s.wins = (s.wins || 0) + 1;
+    if (paid) {
+      if (!first) s.ds.n++;
+      got.ink = Math.floor(r.ink * T.ink * (first ? 1 : 0.5) * loot0(b)); got.paper = Math.floor(r.paper * T.ink * (first ? 1 : 0.5) * loot0(b)); got.shiori = first ? T.shiori : Math.floor(T.shiori / 10);
+      const have = s.charms[e.charm] || 0; got.charm = e.charm; got.copies = first ? T.copies : 1; got.lvBefore = K.charmLv(have); s.charms[e.charm] = Math.min(K.charmNeed(K.CHARM_MAX - 1), have + got.copies); got.lvAfter = K.charmLv(s.charms[e.charm]);
+      if (first && s.rev) { got.sumi = 5; s.sumi += 5; }
+      s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
+    }
+    s.ds.f[i] = 1;
+    return got;
+  }
   if (b.material && b.material.startsWith('ev:')) {
     const tier = +b.material.slice(3), T = K.EV_TIERS[tier - 1], e = K.evById(b.evId), st = K.evState(s, now), first = !st.t[tier - 1], r = K.reward(b.n);
     const got = { ink: Math.floor(r.ink * T.ink * (first ? 1 : 0.5) * loot0(b)), paper: Math.floor(r.paper * T.ink * (first ? 1 : 0.5) * loot0(b)), shiori: first ? T.shiori : 0, first, material: b.material, tier, ev: e.id, copies: 0 };
@@ -895,9 +930,10 @@ K.sanitize = (raw, now) => {
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower)); s.hard = Math.min(s.cleared, Math.floor(s.hard)); s.vhard = Math.min(s.hard, Math.floor(s.vhard));
   const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) }; s.ach = Object.fromEntries(Object.keys(s.ach && typeof s.ach === 'object' ? s.ach : {}).filter(k => D.ACH.some(a => a[0] === k)).map(k => [k, 1]));
   const dq = Object.assign({ d: '', w: '', b: {}, wb: {}, got: {} }, s.dq || {}); s.dq = { d: String(dq.d || ''), w: String(dq.w || ''), b: dq.b && typeof dq.b === 'object' ? dq.b : {}, wb: dq.wb && typeof dq.wb === 'object' ? dq.wb : {}, got: dq.got && typeof dq.got === 'object' ? dq.got : {} };
-  s.stat = { wd: Math.floor(K.num(s.stat && s.stat.wd)), ev: Math.floor(K.num(s.stat && s.stat.ev)) };
+  s.stat = { wd: Math.floor(K.num(s.stat && s.stat.wd)), ev: Math.floor(K.num(s.stat && s.stat.ev)), ds: Math.floor(K.num(s.stat && s.stat.ds)) };
   const rd = raw.redo || {}; s.redo = { snap: typeof rd.snap === 'string' && rd.snap.length < 60000 ? rd.snap : null, after: Math.floor(K.num(rd.after, -1)) };
   const hp0 = raw.helper || {}; s.helper = { day: String(hp0.day || ''), id: D.charById(hp0.id) ? hp0.id : '' };
+  const ds0 = raw.ds || {}; s.ds = { f: [0, 1, 2].map(i => ds0.f && ds0.f[i] ? 1 : 0), day: String(ds0.day || ''), n: Math.min(99, Math.floor(K.num(ds0.n))) };
   const ev0 = raw.ev || {}; s.ev = { w: Math.floor(K.num(ev0.w, -1)), t: [0, 1, 2].map(i => ev0.t && ev0.t[i] ? 1 : 0) };
   const chars = {};
   for (const id in s.chars) {

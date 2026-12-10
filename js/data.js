@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.42.0';
+D.VERSION = '0.43.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -913,6 +913,9 @@ D.SIGS = {
   ev_gate: { name: '白紙の閉門', fx: 'gate', bgm: 'ura3', title: '今週の限定ボス' },
   ev_moth2: { name: '朽頁の鱗粉', fx: 'moth', bgm: 'ura3', title: '今週の限定ボス' },
   ev_flood2: { name: '朱墨の大波', fx: 'flood', bgm: 'ura3', title: '今週の限定ボス' },
+  ds_reader: { name: '視線の頁めくり', fx: 'reader', bgm: 'ura3', title: '降臨' },
+  ds_king: { name: '綴じ糸の大締め', fx: 'king', bgm: 'ura3', title: '降臨' },
+  ds_moon: { name: '余白の月蝕', fx: 'moon', bgm: 'ura3', title: '降臨' },
   bull: { name: '活字雪崩', fx: 'blocks', bgm: 'ura3', title: '裏の頁の主' },
   namazu: { name: '白黒の大地鳴り', fx: 'quake', bgm: 'ura3', title: '裏の頁の主' },
 };
@@ -931,6 +934,16 @@ D.EVENTS = [
   { id: 'flood2', week: '朱の墨あふれの週', name: '朱溢れの主', attr: 'beni', race: 'mazoku', img: 'ev_flood2', bg: 'yohaku', sig: 'ev_flood2', traits: ['hard', 'thorn'],
     intro: ['溢れた墨が朱に染まり、再び腕を伸ばしている。', '今度は、誰かの名を呼ぶ笑い声が聞こえた。'], text: '朱に染まった溢れ墨。色違いで強い。' },
 ];
+// 降臨クエスト（常設の高難度ボス。ステージを進めると順に開く）
+D.DESCENTS = [
+  { id: 'reader', name: '頁を覗く読者', no: '一の降臨', attr: 'shi', race: 'kami', img: 'ds_reader', bg: 'hakushi', sig: 'ds_reader', traits: ['veil', 'sharp'], charm: 'c_kami',
+    intro: ['頁の向こうから、巨大な手が降りてきた。', '手の甲に開いた一つ目が、こちらを読んでいる。', '読まれた者は、物語から一行ずつ、ほどけていく。'], text: '本の外から降りてくる、巨大な読者の手。' },
+  { id: 'king', name: '綴じ目の王', no: '二の降臨', attr: 'kin', race: 'kijin', img: 'ds_king', bg: 'sakuin', sig: 'ds_king', traits: ['hard', 'big'], charm: 'c_kijin',
+    intro: ['頁を綴じる糸でできた巨人が、書庫の天井を見上げている。', '綴じ目の王は、すべての頁を一冊に閉じるつもりだ。', '閉じられれば、もう誰も開けない。'], text: '頁を束ねる糸と革の巨人。綴じれば終わる。' },
+  { id: 'moon', name: '余白の月', no: '三の降臨', attr: 'sou', race: 'kami', img: 'ds_moon', bg: 'yohaku', sig: 'ds_moon', traits: ['regen', 'rage'], charm: 'c_kami',
+    intro: ['余白の空に、ひび割れた月が昇った。', '割れ目の奥で、金の瞳が静かに開く。', '月が満ちるとき、書かれたものは白に還る。'], text: '割れ目に瞳を宿した、余白の月。' },
+];
+D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
@@ -1127,6 +1140,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.43.0', '12/10', ['降臨クエストを追加：常設の高難度ボス3体（頁を覗く読者・綴じ目の王・余白の月）。40・90・140ステージで順に開く', '初めて倒すと大きなしおりと飾り。そのあとも1日3回まで報酬つきで再戦できる', 'メニューの「降臨」が開いた']],
   ['0.42.0', '12/10', ['下のタブをなくし、ホームは「メニュー」「おしらせ」「出撃」「巡回」だけに整理', 'ほかの機能はすべてメニューから。ホーム以外の画面には「メニューへ」「ホームへ」の帯', '頼まれごとを余白堂から独立。仲間としおり飾り、図鑑と人物帳、予定とおしらせなど、重なっていた項目を統合']],
   ['0.41.0', '12/10', ['助っ人を追加：毎日替わる3人から1人を選ぶと、今日じゅう編成全体が強くなる', '最初の召喚のやり直しを追加：最初の戦いに出る前なら、何度でも引き直せる']],
   ['0.40.0', '12/10', ['週替わりイベントを追加：毎週月曜に限定ボスが入れ替わり（6週で一巡）、序・破・急の3段で挑める', '今週の初勝利で、しおり・属性のしおり飾り（第2版以降は朱墨）がもらえる', '限定ボス4体と色違い2体、専用の大技の演出、実績3つ']],

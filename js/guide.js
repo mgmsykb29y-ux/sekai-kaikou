@@ -41,6 +41,7 @@ const TIPS = [
   { id: 'helper', sel: '[data-g=helper]', when: () => true, text: '<b>助っ人</b>：毎日替わる3人から1人を選ぶと、今日じゅう編成全体が強くなります。今日のうちは選び直せます。' },
   { id: 'redo', sel: '#redo', when: () => true, text: '最初の召喚が気に入らなければ、最初の戦いに出る前なら<b>何度でもやり直せます</b>。' },
   { id: 'event', sel: '[data-g=event]', when: () => true, text: '<b>週替わりイベント</b>：毎週月曜に、限定のボスが入れ替わります。序・破・急の3段階で、今週の初勝利ごとにしおりと属性のしおり飾りがもらえます。' },
+  { id: 'descent', sel: '[data-g=descent]', when: () => true, text: '<b>降臨クエスト</b>：常設の高難度ボスです。初めて倒すと大きなしおりと飾りが手に入り、そのあとも1日3回まで報酬つきで再戦できます。' },
   { id: 'menu', sel: '#menuBtn', when: s => s.cleared >= 1, text: 'ホームの右下の<b>「メニュー」</b>から、召喚・図鑑・予定・設定などすべてに入れます。灰色の項目は、これから追加されます。' },
   { id: 'shop', sel: '[data-m=shop]', when: s => K.shopOpen(s), text: '古書店<b>「余白堂」</b>が開きました。紙で改装すると仲間がずっと強くなり、「頼まれごと」でしおりがもらえます。' },
   { id: 'shopin', sel: '[data-g=shop]', when: () => true, text: '改装は紙で行います。読み進めると上限が上がります。' },

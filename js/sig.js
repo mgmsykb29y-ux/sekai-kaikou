@@ -163,6 +163,32 @@ const FXS = {
     FX.glow(rect.left + rect.width * .5, cy, '#f4eaff', 360, { delay: hit - FX.dur(100), life: 600 });
     burst(targets, t, hit, true);
   },
+  // 視線の頁めくり：一つ目の光線が走り、頁が一斉にめくれる
+  reader({ from, targets, rect, hit }) {
+    const t = th(['#8b5bd1', '#f4eaff', '#ffffff'], 'paper', 120); omen(from, t);
+    each(10, i => FX.line(from.x, from.y, rect.left + rect.width * (.05 + i * .1), rect.bottom - 10, th(['#6a2aa8', '#e8d0ff', '#ffffff']), { width: 8, delay: FX.dur(260 + i * 40), life: 520 }));
+    each(40, i => FX.shot(rect.right - 20, rect.top + rand(0, rect.height), rect.left + rand(0, rect.width * .5), rect.top + rand(0, rect.height), t, { bit: 'paper', size: rand(12, 24), life: 520, delay: FX.dur(300 + i * 18), arc: rand(-80, 80), spin: 7 }));
+    each(3, i => FX.ring(from.x, from.y, i % 2 ? '#ffffff' : '#8b5bd1', 90 + i * 70, { width: 6, delay: FX.dur(200 + i * 120), life: 700, squash: .8 }));
+    burst(targets, t, hit, true);
+  },
+  // 綴じ目の王：糸が縦横に走って、頁ごと縛る
+  king({ from, targets, rect, hit }) {
+    const t = th(['#c8321e', '#ffd34d', '#fff6e0'], 'frame', 200); omen(from, t);
+    each(9, i => FX.line(rect.left + rect.width * (.05 + i * .11), rect.top, rect.left + rect.width * (.05 + i * .11), rect.bottom, th(['#8a1a10', '#ffd34d', '#ffffff']), { width: 5, delay: FX.dur(260 + i * 50), life: 900 }));
+    each(5, i => FX.line(rect.left, rect.top + rect.height * (.12 + i * .2), rect.right, rect.top + rect.height * (.12 + i * .2), th(['#8a1a10', '#ffd34d', '#ffffff']), { width: 5, delay: FX.dur(400 + i * 60), life: 900 }));
+    targets.forEach((q, i) => each(6, k => FX.slash(q.x - 60, q.y - 40 + k * 16, th(['#ff5a3a', '#ffffff', '#ffffff']), 0, 120, { width: 6, delay: hit - FX.dur(100) + FX.dur(i * 30 + k * 20), life: 360 })));
+    FX.glow(from.x, from.y, '#ffd34d', 300, { delay: hit - FX.dur(200), life: 600 });
+    burst(targets, t, hit, true);
+  },
+  // 余白の月：月が満ち、光の輪が広がり、すべてが白む
+  moon({ from, targets, rect, hit }) {
+    const t = th(['#3d8fe0', '#ffe9a0', '#ffffff'], 'star', 100); omen(from, t);
+    const cx = rect.left + rect.width * .5, cy = rect.top + rect.height * .4;
+    each(7, i => FX.ring(cx, cy, i % 2 ? '#ffe9a0' : '#8ab8ff', 60 + i * 55, { width: 7, delay: FX.dur(250 + i * 100), life: 900, squash: .55 }));
+    FX.glow(cx, cy, '#ffffff', 420, { delay: hit - FX.dur(300), life: 900 });
+    each(36, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: 'star', size: rand(9, 16), life: 560, delay: FX.dur(300 + i * 22), from: rect.height * .9, spin: 2 }));
+    burst(targets, t, hit, true);
+  },
 };
 SIG.names = Object.keys(FXS);
 SIG.play = (name, o) => {

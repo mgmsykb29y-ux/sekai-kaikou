@@ -250,6 +250,7 @@ function battleView() {
   if (trialSel === 'side') return sidePage();
   if (trialSel === 'swarm') return swarmPage();
   if (trialSel === 'event') return eventPage();
+  if (trialSel === 'descent') return descentPage();
   if (trialSel) return trialSel === 'list' ? trialList() : trialSel === 'mat' ? matPage() : trialPage(K.charm(trialSel));
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1), info = K.infoFor(S, n);
   if (!K.diffOpen(S, n, diffSel)) diffSel = 0; const diff = diffSel;
@@ -325,6 +326,23 @@ function eventPage() {
   $('#view').querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
     const go1 = () => { startBattle(K.reach(S), null, null, 'ev:' + b.dataset.ev); drawTop(); };
     if (!S.seen['ev_' + e.id]) { S.seen['ev_' + e.id] = 1; save(); story(e.week, e.intro, go1, e.bg); } else go1();
+  });
+}
+// ---- 降臨クエスト ----
+function descentPage() {
+  const now = Date.now(), left = K.dsLeft(S, now), n = K.reach(S);
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
+    <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
+    ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), done = S.ds.f[i];
+      return ok ? `<div class="card"><h2>${e.no}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div>
+        <div>${orb(e.attr)} ${D.RACES[e.race].name}　性質：${e.traits.map(t => D.TRAITS[t]).join('・')}</div><div class="sub">${e.text}</div></div>${powerLine(K.recommend(Math.max(T.unlock, n)) * T.rec)}
+        <div class="sub">初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}${S.rev ? '　朱墨×5' : ''}</div>
+        <button class="btn red wide" data-ds="${i}">${done ? 'もう一度挑む' + (left ? '' : '（報酬なし）') : '出撃'}</button>${done ? '<div class="sub center">撃破済み</div>' : ''}</div>`
+        : `<div class="card"><h2>${e.no}</h2><div class="center"><div class="big">？？？</div><div class="sub">${T.unlock}ステージまで読むと現れます（いま ${n}）</div></div></div>`; }).join('')}</div>`;
+  $('#tback').onclick = () => go('more');
+  $('#view').querySelectorAll('[data-ds]').forEach(b => b.onclick = () => {
+    const e = D.DESCENTS[+b.dataset.ds], go1 = () => { startBattle(K.reach(S), null, null, 'ds:' + b.dataset.ds); drawTop(); };
+    if (!S.seen['ds_' + e.id]) { S.seen['ds_' + e.id] = 1; save(); story(e.no + '「' + e.name + '」', e.intro, go1, e.bg); } else go1();
   });
 }
 // ---- 寄り道の頁（素材・特別・書庫・裏の頁をまとめる） ----
@@ -583,7 +601,7 @@ function questNews() { // 頼まれごとの報酬で新しい仲間が加わっ
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
   stopBattle(); PRESS.reset();
-  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
+  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ds:') ? K.newDescent(S, +mat.slice(3)) : String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
   const me = battle, info = battle.info;
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   document.body.classList.add('fighting');
@@ -614,7 +632,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   };
   battle.units.forEach(place);
   const fitHud = () => { const h = document.querySelector('.hud'); if (h) document.body.style.setProperty('--hud', h.offsetHeight + 'px'); };
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ds:') ? D.DESCENTS[+mat.slice(3)].name : String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
   placeFoes(); syncBgm();
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる
@@ -878,9 +896,9 @@ function result() {
   const before = K.power(S), rankBefore = K.heroRank(S);
   const got = K.finish(S, b); save(); drawTop();
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
-  const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ev:') ? K.evRecommend(b) : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
+  const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ds:') ? K.dsRecommend(b) : String(b.material).startsWith('ev:') ? K.evRecommend(b) : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
   const toTrial = () => { closeOverlay(); stopBattle(); trialSel = b.trial.id; render(); };
-  const toMat = () => { closeOverlay(); stopBattle(); trialSel = String(b.material).startsWith('ev:') ? 'event' : 'mat'; render(); };
+  const toMat = () => { closeOverlay(); stopBattle(); trialSel = String(b.material).startsWith('ds:') ? 'descent' : String(b.material).startsWith('ev:') ? 'event' : 'mat'; render(); };
   const toSwarm = () => { closeOverlay(); stopBattle(); trialSel = 'swarm'; render(); };
   const toTower = () => { closeOverlay(); stopBattle(); trialSel = 'tower'; render(); };
   if (!got) {
@@ -912,6 +930,18 @@ function result() {
       const btn = $('#a', o); let left = 3; btn.textContent = `${n + 1}階へ（${left}）`;
       const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 700);
     }
+    return;
+  }
+  if (b.material && b.material.startsWith('ds:')) {
+    const e = D.DESCENTS[got.idx], c = got.charm ? K.charm(got.charm) : null, left = K.dsLeft(S, Date.now());
+    FX.rate = 1; FX.confetti(got.first ? 160 : 70); SFX.win(); BGM.duck(2); if (got.first) SFX.epic();
+    const o = overlay(`<div class="huge reveal">降臨を退けた！</div><div class="card center loot-in"><h2>${e.no}「${e.name}」</h2>${got.first ? '<div class="firststamp">初撃破</div>' : got.paid ? '<div class="sub">再戦の報酬（今日あと' + left + '回）</div>' : '<div class="sub">今日の報酬は受け取り済みです</div>'}
+      ${got.paid ? `<div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>朱墨 ×${got.sumi}</div>` : ''}` : ''}</div>
+      <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
+    if (got.first) FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 18, r: 480, life: 2200 });
+    if (got.charm && got.lvAfter > got.lvBefore) SFX.reveal(2);
+    $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
+    $('#b', o).onclick = toMat;
     return;
   }
   if (b.material && b.material.startsWith('ev:')) {
@@ -1186,7 +1216,7 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
   ] },
   { h: 'イベント', sub: '期間限定・季節の催し', t: 'event', list: [
     { k: 'event', n: '週替わり', b: K.evReady(S, now), st: K.evOpen(S), lk: K.EV_OPEN + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'event'; render(); $('#view').scrollTop = 0; } },
-    { k: 'descent', n: '降臨', soon: '高難度の限定ボスに挑み、ここだけの報酬を狙います。' },
+    { k: 'descent', n: '降臨', b: K.dsReady(S, now), st: K.reach(S) >= K.DS[0].unlock, lk: K.DS[0].unlock + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'descent'; render(); $('#view').scrollTop = 0; } },
     { k: 'season', n: '季節', soon: '春夏秋冬の限定イベントと、季節限定の仲間が登場します。' },
     { k: 'interlude', n: '幕間', soon: '仲間一人ひとりの、本編では語られない短い物語です。' },
   ] },

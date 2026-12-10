@@ -431,3 +431,12 @@ console.log('ok17');
   assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(u)), t).helper.id, l[0].id);
   console.log('ok23');
 }
+{ // 降臨クエスト
+  const s = K.newState(0); s.cleared = 45; assert.strictEqual(K.dsOpen(s, 0), true); assert.strictEqual(K.dsOpen(s, 1), false);
+  const b = K.newDescent(s, 0, () => 0.5); assert.strictEqual(b.material, 'ds:0'); b.over = 1;
+  const t = Date.UTC(2026, 11, 10, 3), g = K.finish(s, b, t); assert.ok(g.first && g.shiori === K.DS[0].shiori && s.charms.c_kami >= 3);
+  for (let i = 0; i < 5; i++) { const b2 = K.newDescent(s, 0, () => 0.5); b2.over = 1; K.finish(s, b2, t); }
+  assert.strictEqual(s.ds.n, K.DS_DAILY); assert.strictEqual(K.dsLeft(s, t), 0); assert.strictEqual(K.dsLeft(s, t + 86400000), K.DS_DAILY);
+  assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), t).ds.f, [1, 0, 0]);
+  console.log('ok24');
+}
