@@ -345,7 +345,7 @@ function seasonPage() {
   const now = Date.now(), r = K.seasonNow(now), nx = K.seasonNext(now);
   if (!r) {
     $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button><div class="card center" data-g="season"><h2>季節イベント</h2><div class="sub">いまは開催していません。</div>${nx ? `<div class="big">次は「${nx.sea.name}」</div><div class="sub">あと${nx.days}日で始まります（${nx.sea.start[0]}月${nx.sea.start[1]}日〜）</div>` : ''}</div>
-      <div class="card"><h2>季節の仲間</h2><div class="sub">四季ごとに、その季節だけの仲間が2体登場します。</div>${D.SEASONS.map(x => `<div class="shoprow"><div class="grow"><b>${x.label}　${x.name}</b><div class="sub">${x.chars.map(id => D.charById(id).name + (S.chars[id] ? '（所持）' : '')).join('・')}　${x.start[0]}月${x.start[1]}日〜${x.end[0]}月${x.end[1]}日</div></div></div>`).join('')}</div></div>`;
+      <div class="card"><h2>季節の仲間</h2><div class="sub">四季ごとに、その季節だけの仲間が3体登場します。</div>${D.SEASONS.map(x => `<div class="shoprow"><div class="grow"><b>${x.label}　${x.name}</b><div class="sub">${x.chars.map(id => D.charById(id).name + (S.chars[id] ? '（所持）' : '')).join('・')}　${x.start[0]}月${x.start[1]}日〜${x.end[0]}月${x.end[1]}日</div></div></div>`).join('')}</div></div>`;
     $('#tback').onclick = () => go('more'); return;
   }
   const sea = r.sea, e = sea.boss, st = K.ssState(S, now), left = K.seasonLeft(now), dl = Math.floor(left / 86400000), hl = Math.floor(left / 3600000) % 24, n = Math.max(K.EV_OPEN, K.reach(S));
@@ -357,7 +357,7 @@ function seasonPage() {
     ${K.EV_TIERS.map((T, i) => `<div class="card"><h2>${T.name}　${['やさしい', 'ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec * 1.15)}
       <div class="sub">初勝利：${SHIORI(T.shiori)}　季節の栞 ${K.SS_PT[i]}　／　2回目以降は栞${K.SS_REPEAT}（1日あと${repLeft}回）</div>
       <button class="btn red wide" data-ss="${i + 1}">${st.t[i] ? 'もう一度挑む' : '出撃'}</button>${st.t[i] ? '<div class="sub center">勝利済み</div>' : ''}</div>`).join('')}
-    ${(() => { const yr = sea.year, rc = K.seaRec(S, sea.id), open = K.ssYearOpen(S, now), T = K.YR_TIER; return `<div class="card yrcard" data-g="ssyear"><h2>年版　${yr.name}</h2>${open ? `<div class="evimg"><img src="img/c/${yr.img}.webp" alt="${yr.name}"></div><div class="sub">${yr.text}　大技「${D.SIGS['ss_' + sea.id + '_y'].name}」</div>${powerLine(K.recommend(n) * T.rec * 1.15)}<div class="sub">初勝利：${SHIORI(T.shiori)}　季節の栞 ${K.SS_PT[3]}${rc.yn ? '<br>年の記録：' + rc.yn + '回撃破・最短 ' + rc.best + '秒' : ''}</div><button class="btn red wide" data-ss="4">${st.t[3] ? 'もう一度挑む' : '出撃'}</button>` : `<div class="sub">序・破・急をすべて倒すと現れます。去年より約3倍強く、新しい大技を使います。</div>`}</div>`; })()}
+    ${(() => { const yr = sea.year, rc = K.seaRec(S, sea.id), open = K.ssYearOpen(S, now), T = K.YR_TIER; return `<div class="card yrcard" data-g="ssyear"><h2>年版　${yr.name}</h2>${open ? `<div class="evimg"><img src="img/c/${yr.img}.webp" alt="${yr.name}"></div><div class="sub">${yr.text}　大技「${D.SIGS['ss_' + sea.id + '_y'].name}」</div>${powerLine(K.recommend(n) * T.rec * 1.15)}<div class="sub">初勝利：${SHIORI(T.shiori)}　季節の栞 ${K.SS_PT[3]}　しおり飾り「${K.charm('c_' + sea.id).name}」×2${rc.yn ? '<br>年の記録：' + rc.yn + '回撃破・最短 ' + rc.best + '秒' : ''}</div><button class="btn red wide" data-ss="4">${st.t[3] ? 'もう一度挑む' : '出撃'}</button>` : `<div class="sub">序・破・急をすべて倒すと現れます。去年より約3倍強く、新しい大技を使います。</div>`}</div>`; })()}
     ${(() => { const ts = D.SEASONS.filter(x => K.seaRec(S, x.id).m & 7).map(x => D.SS_TITLES[x.id]); return ts.length ? `<div class="card center"><div class="sub">季節の称号</div><div class="big">${ts.join('　')}</div></div>` : ''; })()}
     <div class="card"><h2>栞の交換所</h2><div class="sub">期間が終わると、残った栞は消えます。</div>${K.ssShop(sea).map(it => { const c = it.chr ? D.charById(it.chr) : null, own = c && S.chars[c.id];
       return `<div class="shoprow">${c ? `<div class="th" style="width:46px;height:46px;flex:none;margin-right:8px">${A.char(c.id, 0, 0)}</div>` : pic('ic_chest', 'shic')}<div class="grow"><b>${c ? c.name + '（' + '★'.repeat(c.rarity) + '）' : 'しおり ×' + it.shiori}</b><div class="sub">${c ? '限定の仲間。' + D.RACES[c.race].name + '・' + D.ROLES[c.role].name : '残り' + (it.max - (st.sh || 0)) + '回'}</div></div>
@@ -988,7 +988,7 @@ function result() {
     const T = K.ssTier(got.tier), sea = D.SEASONS.find(x => x.id === got.ss);
     FX.rate = 1; FX.confetti(got.first ? 110 : 60); SFX.win(); BGM.duck(2);
     const o = overlay(`<div class="huge reveal">勝利！</div><div class="card center loot-in"><h2>${sea.label}の限定ボス「${T.name}」</h2>${got.first ? '<div class="firststamp">初勝利</div>' : ''}
-      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div><div class="big">季節の栞 +${got.pt}</div>${got.rec ? `<div class="sub">年の記録：${got.rec.n}回目　今回 ${got.rec.t}秒　最短 ${got.rec.best}秒${got.rec.t <= got.rec.best ? '（記録更新！）' : ''}</div>` : ''}</div>
+      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div><div class="big">季節の栞 +${got.pt}</div>${got.charmName ? `<div class="big">しおり飾り「${got.charmName}」×2</div>` : ''}${got.rec ? `<div class="sub">年の記録：${got.rec.n}回目　今回 ${got.rec.t}秒　最短 ${got.rec.best}秒${got.rec.t <= got.rec.best ? '（記録更新！）' : ''}</div>` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
     $('#b', o).onclick = toMat;

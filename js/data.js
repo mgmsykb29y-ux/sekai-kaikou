@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.54.0';
+D.VERSION = '0.55.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -233,6 +233,16 @@ const C = [
 ['goyaku','ゴヤク',2,'kin','hito','sup','rally',['辞書を抱えた新人','誤訳を直す翻訳師','砂漠の大翻訳師'],['えーと','正しい訳','頁の大号令'],'human'],
 ['shimei','シメイ',3,'beni','kishi','atk','burst',['黒い面の見習い','赤い名札の剣士','名を取り戻した騎士'],['すっ','名札の一閃','真名・赤斬'],'human'],
 ['pensaki','ペンサキ',2,'beni','yusha','atk','burst',['ペン先を磨く子','ペンを剣に構える','筆の剣士'],['きゅっ','インクの突き','黒翼の一筆'],'human'],
+['dosukoi','ドスコイ',1,'beni','hito','def','guard',['四股を踏む幼子','化粧まわしの若手','土俵の大関'],['どすん','四股の地響き','大関の大土俵'],'human'],
+['ninnin','ニンニン',1,'sui','hito','atk','burst',['襟巻きを引きずる見習い','屋根を跳ぶ忍び','影渡りの頭領'],['にん','巻物の一閃','影分身の大乱舞'],'human'],
+['tsuruha','ツルハ',1,'kin','mazoku','atk','burst',['つるはしを引きずる新人','金を砕く炭鉱夫','坑道の大親方'],['えいっ','金砕きの一撃','大坑道の掘り抜き'],'human'],
+['rakugo','ラクゴ',2,'sou','hito','sup','rally',['座布団を背負う前座','扇子を構える二ツ目','寄席の真打'],['ごほん','扇子の一席','大看板の大笑い'],'human'],
+['biika','ビーカ',2,'shi','kijin','heal','heal',['フラスコの中の生まれたて','試験管の杖の癒し手','万能薬の錬成体'],['こぽ','薬液の手当て','七色の大錬成'],'human'],
+['namakura','ナマクラ',3,'sou','kishi','atk','burst',['錆刀を杖にする若者','錆の剥げた青刃の浪人','名刀を抜いた剣豪'],['ふぁ……','錆落としの一閃','青刃・無銘斬'],'human'],
+['tonari','トナリ',2,'sou','mamono','atk','burst',['雪道を引く子トナカイ','本を満載して駆ける','白夜の配達獣'],['ぴょん','雪道の疾走','白夜の大配達'],'beast'],
+['hina','ヒナ',2,'kin','jutsu','sup','rally',['段飾りから降りた官女','桃の枝を振る官女','雛の大典侍'],['ことん','花びらの祝福','桃の大屏風'],'human'],
+['himari','ヒマリ',2,'sui','kami','atk','burst',['双葉の髪飾りの精','光を集めて跳ぶ精','夏空の大輪の主'],['ぱあっ','日差しの一閃','日輪の大開花'],'human'],
+['akane','アカネ',2,'beni','hito','atk','burst',['羽を震わせる子','夕空を切る先頭','茜空の飛翔長'],['ぶんっ','茜の急降下','夕焼けの大飛翔'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 必殺の型の振り分け：★3は元の型のまま。★1・★2は元の型ごとに順に新しい型へ回す（3人に1人が変わる）
@@ -354,6 +364,18 @@ Object.assign(D.STYLE, {
   const set = { sou: ['ice', 'rain', 'snow'], sui: ['wind', 'whip'], shi: ['curse', 'eye'], kin: ['comet', 'heart'], beni: ['rock', 'quake', 'whip'] }, n = {};
   D.CHARS.forEach(c => { if (c.rarity === 3 || !D.STYLE[c.id] || !set[c.attr]) return; const k = n[c.attr] = (n[c.attr] || 0) + 1; if (k % 3 !== 0) return; const st = set[c.attr][(k / 3 - 1) % set[c.attr].length]; D.STYLE[c.id][1] = st; D.STYLE[c.id][2] = st; });
 })();
+Object.assign(D.STYLE, {
+  dosukoi: ['charge','smash','shield'],
+  ninnin: ['shuriken','wind','shuriken'],
+  tsuruha: ['smash','smash','quake'],
+  rakugo: ['paper','card','star'],
+  biika: ['potion','potion','potion'],
+  namakura: ['slash','slash','beam'],
+  tonari: ['charge','charge','comet'],
+  hina: ['petal','petal','light'],
+  himari: ['light','vine','light'],
+  akane: ['wind','wind','flame'],
+});
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
 D.BRANCH = {
@@ -1060,16 +1082,16 @@ D.DESCENTS = [
 ];
 // 季節イベント（年4回。期間の間だけ限定ボスと限定の仲間2体）。start/end は [月, 日]
 D.SEASONS = [
-  { id: 'fuyu', name: '白頁の冬', label: '冬', start: [12, 1], end: [1, 10], chars: ['yukiha', 'kotatsu'],
+  { id: 'fuyu', name: '白頁の冬', label: '冬', start: [12, 1], end: [1, 10], chars: ['yukiha', 'kotatsu', 'tonari'],
     boss: { name: '白頁の雪守', attr: 'sou', race: 'kami', img: 'ss_fuyu', bg: 'hyoko', sig: 'ss_fuyu', traits: ['hard', 'rage'] },
     intro: ['雪が降りはじめた書庫の奥で、頁を重ねた白い巨人が立ち上がった。', '顔はなく、雪の結晶の形をした穴だけが、こちらを見ている。', '足元の雪が渦を巻き、本たちが静かに閉じていく。'], text: '頁を重ねて作られた、顔のない白い巨人。' },
-  { id: 'haru', name: '花冷えの春', label: '春', start: [3, 15], end: [4, 10], chars: ['hanami', 'tsukushi'],
+  { id: 'haru', name: '花冷えの春', label: '春', start: [3, 15], end: [4, 10], chars: ['hanami', 'tsukushi', 'hina'],
     boss: { name: '花冷えの主', attr: 'sui', race: 'kami', img: 'ss_haru', bg: 'asa', sig: 'ss_haru', traits: ['regen', 'veil'] },
     intro: ['満開の桜の根元に、顔のない白い人影が立っている。', '枝が腕のように伸び、花びらが吹雪になって降りはじめた。', '花は美しいほど、何かを隠している。'], text: '満開の桜の巨木に取り込まれた、白い人影。' },
-  { id: 'natsu', name: '墨流しの夏', label: '夏', start: [7, 1], end: [8, 10], chars: ['fuurin', 'kingi'],
+  { id: 'natsu', name: '墨流しの夏', label: '夏', start: [7, 1], end: [8, 10], chars: ['fuurin', 'kingi', 'himari'],
     boss: { name: '墨流しの大海月', attr: 'sou', race: 'mamono', img: 'ss_natsu', bg: 'shinkai', sig: 'ss_natsu', traits: ['fast', 'regen'] },
     intro: ['涼しい風が吹いたかと思うと、頁の海に墨の海月が浮かんだ。', '傘には金魚の影、触手には風鈴の紐が揺れている。', '涼しさは、すべてを流して消す音だった。'], text: '墨でできた巨大な海月。傘に金魚が泳ぐ。' },
-  { id: 'aki', name: '実りの秋', label: '秋', start: [9, 15], end: [10, 31], chars: ['tsukimi', 'kurio'],
+  { id: 'aki', name: '実りの秋', label: '秋', start: [9, 15], end: [10, 31], chars: ['tsukimi', 'kurio', 'akane'],
     boss: { name: '実りの案山子', attr: 'kin', race: 'mamono', img: 'ss_aki', bg: 'sabaku', sig: 'ss_aki', traits: ['hard', 'thorn'] },
     intro: ['月の出た野に、紙でできた案山子が一本立っている。', '稲穂の腕を広げ、月のような一つ目でこちらを見下ろす。', '実りは刈り取られるためにある、と案山子は言った。'], text: '紙でできた巨大な案山子。稲穂の腕を持つ。' },
 ];
@@ -1093,6 +1115,7 @@ D.IMAGES = D.IMAGES.concat(['ss_haru', 'ss_natsu', 'ss_aki', 'ss_fuyu', 'ss_haru
 D.IMAGES = D.IMAGES.concat(['rejimaru', 'hakka', 'touma', 'kodama', 'kasane', 'inari', 'tsunomaru', 'inta', 'beruze', 'hanemaru', 'tenbin', 'mikaera', 'hoshimi', 'zureko', 'jigen', 'wasure', 'uragae', 'shirogane', 'kobito', 'michishirube', 'rasuti', 'nejimaki', 'boira', 'daina', 'fuda', 'hotate', 'iroha', 'mofu', 'yumekai', 'utsutsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['koori', 'zeppan', 'dacho', 'botsu', 'nurie', 'hakushi', 'keisen', 'buriza', 'goyaku', 'shimei', 'pensaki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
+D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
@@ -1109,6 +1132,10 @@ D.CHARMS = [
   { id: 'c_kami', kind: 'race', key: 'kami', mark: '神', name: '光輪のしおり', eff: 'gauge', base: 0.1, step: 0.033, text: '必殺ゲージが早くたまる', bg: 'shinkai', trait: 'regen' },
   { id: 'c_mamono', kind: 'race', key: 'mamono', mark: '獣', name: '爪跡のしおり', eff: 'speed', base: 0.07, step: 0.022, text: '攻撃の間隔が短くなる', bg: 'ikai', trait: 'fast' },
   { id: 'c_kijin', kind: 'race', key: 'kijin', mark: '機', name: '歯車のしおり', eff: 'both', base: 0.07, step: 0.025, text: '攻撃と体力が上がる', bg: 'kikai', trait: 'pack' },
+  { id: 'c_fuyu', kind: 'season', key: 'fuyu', mark: '冬', name: '雪華のしおり', eff: 'ward', base: 0.09, step: 0.028, text: '受ける傷が減る', bg: 'hyoko', trait: 'hard' },
+  { id: 'c_haru', kind: 'season', key: 'haru', mark: '春', name: '桜花のしおり', eff: 'regen', base: 0.008, step: 0.002, text: '毎秒、体力が回復する', bg: 'asa', trait: 'regen' },
+  { id: 'c_natsu', kind: 'season', key: 'natsu', mark: '夏', name: '金魚玉のしおり', eff: 'speed', base: 0.09, step: 0.028, text: '攻撃の間隔が短くなる', bg: 'shinkai', trait: 'fast' },
+  { id: 'c_aki', kind: 'season', key: 'aki', mark: '秋', name: '紅葉のしおり', eff: 'loot', base: 0.08, step: 0.026, text: '勝ったときのインクと紙が増える', bg: 'sabaku', trait: 'pack' },
 ];
 // ---- 改訂版（転生） ----
 D.TITLES = ['推敲者', '校閲者', '編集長', '大作家'];
@@ -1158,6 +1185,10 @@ D.SHU = {
   yuno: ['霊峰を背負う導き手', '霊峰・頂への引き上げ', '「手を出して。引き上げるから」', '登山の道が、いつしか誰かを引き上げる道になった。朱の命綱は、仲間の腰に回ったままだ。'],
   silue: ['百の影を従える座主', '百獣影絵・大行進', '「影は怖くない。見ててごらん」', '指で作った影が、空いっぱいの獣になった。眼鏡の奥の目は、影が笑うところだけをしっかり見ている。'],
   nefe: ['王墓に咲く包帯の女王', '包帯の柱・永遠の戒め', '「ぐるぐる……ほどけない。大丈夫」', '包帯は翼になり、柱になった。静かに目を閉じて立つだけで、墓所の迷い子は道を思い出す。'],
+  mikaera: ['朱き十二翼の戦大天使', '朱焔・十二翼の大断罪', '「剣は、守る者の前でだけ、朱く燃える」', '光の剣に、朱い炎を宿した。翼は十二枚。いちばん後ろの一枚は、今も見習いの頃の白のままである。'],
+  rasuti: ['朱の薔薇窓に舞う硝子姫', '朱薔薇・硝子の大舞踏', '「靴が割れても、拍手は鳴りやまない」', '舞台が薔薇窓になり、裳裾に朱い糸が編まれた。高く蹴り上げた足の先で、割れた靴がもう一度きらめく。'],
+  utsutsu: ['朱き暁を迎える夢の女神', '暁砂・夜明けの大子守', '「夜は明けるものよ。安心して、目を開けて」', '夜空の髪に、朱い暁が差した。夢の砂は砂時計となり、眠る者を、やさしく朝へ送り出す。'],
+  shimei: ['朱名札を舞わす真名の騎士', '朱札・真名の大斬り', '「名を呼ぶ。それが、いちばん強い斬り方だ」', '割れた面から、朱い名札が無数に舞った。呼ばれた名は、もう二度と黒く塗られない。'],
 };
 D.IMAGES = D.IMAGES.concat(['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']));
 D.IMAGES = D.IMAGES.concat(['mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fudehime', 'tojime', 'berna', 'daiku'].flatMap(id => [id + '_0', id + '_1', id + '_2', id + '_2b']), ['fusen', 'pota', 'enikki', 'ami', 'yakitate'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
@@ -1296,6 +1327,7 @@ D.EVO_NAMES = {
   yumekai: ['ユメ売子', 'ユメ大商人'],
   utsutsu: ['ウツ眠神', 'ウツツ大女神'],
 };
+D.EVO_NAMES.tonari = ['トナ橇引', 'ビャクヤ配獣'];
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
 // 属性の召喚が開く曜日（0=日…6=土）。土曜は全属性、日曜は特別な召喚
 D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
@@ -1334,6 +1366,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.55.0', '12/10', ['仲間が10体増えた（210体）。ドスコイ・ニンニン・ツルハ（★1）、ラクゴ・ビーカ（★2）、ナマクラ（★3）。季節限定の仲間が各季節に1体ずつ増え（トナリ・ヒナ・ヒマリ・アカネ）、季節の栞で交換できる', '朱入れが4体増えた（ミカエラ・ラスティ・ウツツ・シメイ）', '季節のしおり飾り4種（雪華・桜花・金魚玉・紅葉）。年版ボスの初勝利でもらえる']],
   ['0.54.0', '12/10', ['季節イベントに「年版」のボスが登場。序・破・急をすべて倒すと現れる二年目の姿で、色が変わり、新しい大技を使い、約3倍強い。最短の戦闘時間が「年の記録」に残る', '季節の幕間（四季ごとに三話）と、季節の称号（冬を越えた者など）、四季の実績を追加']],
   ['0.53.0', '12/10', ['幕間を★2の59人へ広げた（★3と合わせて95人、三話ずつ）', '戦闘前の改稿のボタンを長押しすると、具体的な効き目が見える（敵の性質に合うとき・合わないときの倍率、いまの敵に合うか、道場の段階での強まり）']],
   ['0.52.2', '12/10', ['第2版・第3版の敵を強くした（自動プレイで、第2版の読み終えまでが約7.7時間から約12時間に。第3版は約7.3時間から約9時間に）。推奨戦力の表も取り直した']],
@@ -1370,8 +1403,8 @@ D.NOTES = [
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
 D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
 // 分岐の絵を持たない★3（追加仲間は最終進化がひとつだけ）
-D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi'];
-D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu'];
+D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura'];
+D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu', 'tonari', 'hina', 'himari', 'akane'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
 // 魔物の分岐Bの名前
@@ -1402,7 +1435,7 @@ Object.assign(D.CTRAITS, {
   grit: ['不屈', '倒れる傷を一度だけ耐え、体力2割で立つ'],
 });
 (() => {
-  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', namakura: 'critx', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
     atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn', 'spurt', 'rush', 'vigor', 'glutton', 'echo', 'might', 'splash', 'lucky', 'daze', 'critx', 'tide', 'solo', 'swift', 'charger'],
     def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn', 'taunt', 'tough', 'thorny', 'grit', 'dew', 'taunt', 'tough', 'grit'],

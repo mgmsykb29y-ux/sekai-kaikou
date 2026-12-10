@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 200);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [105, 59, 36]);
+assert.strictEqual(D.CHARS.length, 210);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 65, 37]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -130,7 +130,7 @@ console.log('ok');
 
 // ---- しおり飾り・特別な頁・ため撃ち ----
 {
-  assert.strictEqual(D.CHARMS.length, 13);
+  assert.strictEqual(D.CHARMS.length, 17);
   assert.deepStrictEqual([0, 1, 2, 4, 45, 46].map(K.charmLv), [0, 1, 2, 3, 9, 10]);
   const s = K.newState(0); s.cleared = 30;
   assert(!K.setCharm(s, 'poston', 'c_beni'));
@@ -140,7 +140,7 @@ console.log('ok');
   assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), 1).wear, { natsuki: 'c_beni' });
   assert.deepStrictEqual(K.sanitize({ wear: { natsuki: 'c_zzz' }, charms: { c_zzz: 3 } }, 1).wear, {});
   assert(K.autoWear(s) === 1);
-  D.CHARMS.forEach(c => { assert(D.BGS.includes(c.bg), c.id); const ch = K.trialChapter(c); assert(ch.enemies.length >= 4 && ch.boss, c.id); const b = K.newTrial(s, c.id, 1); assert(b.enemies.length && b.trial.tier === 1); });
+  D.CHARMS.filter(c => c.kind !== 'season').forEach(c => { assert(D.BGS.includes(c.bg), c.id); const ch = K.trialChapter(c); assert(ch.enemies.length >= 4 && ch.boss, c.id); const b = K.newTrial(s, c.id, 1); assert(b.enemies.length && b.trial.tier === 1); });
   assert.strictEqual(K.trialMax(s, 'c_beni'), 1);
   const b = K.newTrial(s, 'c_beni', 1); b.over = 1; const got = K.finish(s, b);
   assert.strictEqual(got.copies, 2); assert.strictEqual(s.trial.c_beni, 1); assert.strictEqual(K.trialMax(s, 'c_beni'), 2); assert.strictEqual(s.cleared, 30);
@@ -219,7 +219,7 @@ console.log('ok2');
   assert(Math.abs(K.stats(s, 'natsuki').atk / a0 - 3) < 1e-9); assert.strictEqual(K.formName(s, 'natsuki'), D.SHU.natsuki[0]);
   assert.strictEqual(K.shu(s, 'natsuki'), false);
   const r = K.decode(K.encode(s), 1); assert.strictEqual(r.rev, 1); assert.strictEqual(r.chars.natsuki.shu, 1);
-  assert.strictEqual(Object.keys(D.SHU).length, 36); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
+  assert.strictEqual(Object.keys(D.SHU).length, 40); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
   for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
   console.log('ok6');
 }

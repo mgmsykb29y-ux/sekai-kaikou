@@ -826,7 +826,7 @@ K.SS_REPEAT = 10; K.SS_DAILY = 5;
 K.ssState = (s, now) => { const r = K.seasonNow(now); if (r && s.ss.k !== r.key) s.ss = { k: r.key, t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: s.ss.sh && 0 }; return s.ss; };
 K.ssOpen = (s, now) => !!K.seasonNow(now) && K.reach(s) >= K.EV_OPEN;
 K.ssReady = (s, now) => K.ssOpen(s, now) && K.ssState(s, now).t.slice(0, 3).some(x => !x);
-K.ssShop = sea => [{ id: 'c3', cost: 300, chr: sea.chars[0] }, { id: 'c2', cost: 100, chr: sea.chars[1] }, { id: 'sh', cost: 20, shiori: 500, max: 10 }];
+K.ssShop = sea => [{ id: 'c3', cost: 300, chr: sea.chars[0] }, { id: 'c2', cost: 100, chr: sea.chars[1] }, { id: 'c1', cost: 150, chr: sea.chars[2] }, { id: 'sh', cost: 20, shiori: 500, max: 10 }];
 K.ssBuy = (s, now, id) => { const r = K.seasonNow(now); if (!r) return false; const st = K.ssState(s, now), it = K.ssShop(r.sea).find(x => x.id === id);
   if (!it || st.pt < it.cost) return false;
   if (it.chr) { if (s.chars[it.chr]) return false; s.chars[it.chr] = c0(); s.fresh[it.chr] = 1; }
@@ -907,7 +907,7 @@ K.finish = (s, b, now = Date.now()) => {
     if (st.day !== K.day(now)) { st.day = K.day(now); st.n = 0; }
     const rep = !first && st.n < K.SS_DAILY, got = { ink: Math.floor(r.ink * T.ink * (first ? 1 : 0.5) * loot0(b)), paper: Math.floor(r.paper * T.ink * (first ? 1 : 0.5) * loot0(b)), shiori: first ? T.shiori : 0, first, tier, material: b.material, ss: b.ssId, pt: first ? K.SS_PT[tier - 1] : rep ? K.SS_REPEAT : 0 };
     if (rep) st.n++;
-    st.t[tier - 1] = 1; { s.sea = s.sea || {}; const q = s.sea[b.ssId] = Object.assign({ m: 0, yn: 0, best: 0, yrs: [] }, s.sea[b.ssId]), yy = +String(b.ssKey || '').slice(-4) || 0; q.m |= 1 << (tier - 1); if (yy && !q.yrs.includes(yy)) q.yrs.push(yy); if (tier > 3) { q.yn++; const t0 = Math.ceil(b.t || 0); if (!q.best || t0 < q.best) q.best = t0; got.rec = { n: q.yn, best: q.best, t: t0 }; } }
+    st.t[tier - 1] = 1; { s.sea = s.sea || {}; const q = s.sea[b.ssId] = Object.assign({ m: 0, yn: 0, best: 0, yrs: [] }, s.sea[b.ssId]), yy = +String(b.ssKey || '').slice(-4) || 0; q.m |= 1 << (tier - 1); if (yy && !q.yrs.includes(yy)) q.yrs.push(yy); if (tier > 3) { q.yn++; if (first) { const cid = 'c_' + b.ssId; s.charms = s.charms || {}; s.charms[cid] = Math.min(K.charmNeed(K.CHARM_MAX - 1), (s.charms[cid] || 0) + 2); got.charmName = K.charm(cid).name; } const t0 = Math.ceil(b.t || 0); if (!q.best || t0 < q.best) q.best = t0; got.rec = { n: q.yn, best: q.best, t: t0 }; } }
     st.pt += got.pt; s.stat.ss = (s.stat.ss || 0) + 1; s.wins = (s.wins || 0) + 1;
     s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
     return got;
