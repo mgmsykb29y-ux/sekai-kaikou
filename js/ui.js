@@ -407,14 +407,14 @@ function seasonPage() {
 }
 K.fesBossName = () => { const r = K.fesNow(Date.now()); return r ? r.sea.boss.name : '祭りのボス'; };
 function festPage() {
-  const now = Date.now(), r = K.fesNow(now), nx = K.fesNext(now), cal = D.FESTS.map(x => `<div class="shoprow"><div class="grow"><b>${x.label}　${x.name}</b><div class="sub">${x.start[0]}月${x.start[1]}日〜${x.end[0]}月${x.end[1]}日　${S.fsd && S.fsd[x.id] ? (S.fsd[x.id] & 2 ? '大祭まで制覇' : '勝利済み') : 'まだ'}</div></div></div>`).join('');
+  const now = Date.now(), r = K.fesNow(now), nx = K.fesNext(now), cal = D.FESTS.map(x => `<div class="shoprow"><div class="grow"><b>${pic('fe_' + x.id, 'ficon')}${x.label}　${x.name}</b><div class="sub">${x.start[0]}月${x.start[1]}日〜${x.end[0]}月${x.end[1]}日　${S.fsd && S.fsd[x.id] ? (S.fsd[x.id] & 2 ? '大祭まで制覇' : '勝利済み') : 'まだ'}</div></div></div>`).join('');
   if (!r) {
     $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button><div class="card center" data-g="fest"><h2>祭りの暦</h2><div class="sub">いまは開催していません。</div>${nx ? `<div class="big">次は「${nx.fes.name}」</div><div class="sub">あと${nx.days}日で始まります（${nx.fes.start[0]}月${nx.fes.start[1]}日〜）</div>` : ''}</div><div class="card"><h2>祭りの暦</h2>${cal}</div></div>`;
     $('#tback').onclick = () => go('more'); return;
   }
   const f = r.sea, e = f.boss, st = K.fsState(S, now), left = K.fesLeft(now), dl = Math.floor(left / 86400000), hl = Math.floor(left / 3600000) % 24, n = Math.max(K.EV_OPEN, K.reach(S)), repLeft = st.day === K.day(now) ? Math.max(0, K.FS_DAILY - st.n) : K.FS_DAILY;
   $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
-    <div class="card center" data-g="fest"><h2>${f.name}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
+    <div class="card center" data-g="fest"><h2>${pic('fe_' + f.id, 'ficon')}${f.name}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
       <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${f.text}</div><div class="sub">${ic('hourglass')}終了まで あと${dl}日${hl}時間</div></div>
     ${K.FS_TIERS.map((T, i) => `<div class="card"><h2>${T.name}　${['ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec * 1.1)}
       <div class="sub">初勝利：${SHIORI(T.shiori)}　${f.ally ? '＋仲間「' + D.charById(f.ally).name + '」' + (i ? '（持っていれば限界突破）' : '') : ''}<br>再戦は報酬が半分（1日あと${repLeft}回）／毎年、初勝利ごとに仲間が育ちます</div>
@@ -431,12 +431,12 @@ function descentPage() {
   const now = Date.now(), left = K.dsLeft(S, now), n = K.reach(S);
   $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
     <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したボスには、条件つきの「極の頁」も開きます。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
-    ${D.EMBLEMS.some(em => S.emb && S.emb[em.id]) ? `<div class="card"><h2>刻印</h2>${D.EMBLEMS.filter(em => S.emb && S.emb[em.id]).map(em => `<div class="shoprow"><div class="grow"><b>${em.name}</b>　Lv${S.emb[em.id]}<div class="sub">${em.text}（常に効く）</div></div></div>`).join('')}</div>` : ''}
+    ${D.EMBLEMS.some(em => S.emb && S.emb[em.id]) ? `<div class="card"><h2>刻印</h2>${D.EMBLEMS.filter(em => S.emb && S.emb[em.id]).map(em => `<div class="shoprow"><div class="grow"><b>${pic(em.id, 'ficon')}${em.name}</b>　Lv${S.emb[em.id]}<div class="sub">${em.text}（常に効く）</div></div></div>`).join('')}</div>` : ''}
     ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), em = D.EMBLEMS[i];
       return ok ? `<div class="card"><h2>${e.no}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div>
         <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div></div>
         ${K.DT.map((DT, t) => { const open = K.dsTierOpen(S, i, t), done = K.dsTc(S, i) > t, rw = t === 0 ? `初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}` : `初撃破：${SHIORI(T.shiori * DT.sh)}　${c.name}×${T.copies + DT.cp}<br>${em.name}Lv${t}／称号「${D.DS_TITLES[i][t - 1]}」${t >= 2 ? '／' + K.charm(e.gold).name + '×' + (t - 1) : ''}${t === 3 && D.CHARS.some(x => x.id === e.avatar) ? '／仲間「' + D.charById(e.avatar).name + '」' : ''}`;
-          return `<div class="shoprow ${t === 3 ? 'zetsu' : ''}"><div class="grow"><b>${DT.name}</b>${done ? '　✓' : ''}<div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * DT.rec)}</b></div><div class="sub">${done && t ? '初撃破の報酬は受け取り済み' : rw}</div></div>
+          return `<div class="shoprow ${t === 3 ? 'zetsu' : ''}"><div class="grow"><b>${pic('dt_' + t, 'ficon')}${DT.name}</b>${done ? '　✓' : ''}<div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * DT.rec)}</b></div><div class="sub">${done && t ? '初撃破の報酬は受け取り済み' : rw}</div></div>
           <button class="btn ${t >= 2 ? 'red' : 'green'} small" data-ds="${i}" data-t="${t}" ${open ? '' : 'disabled'}>${open ? (done ? '再挑戦' : '出撃') : '？'}</button></div>`; }).join('')}
         ${(() => { const X = D.XTREME[i], XT = K.XT[i], xo = K.xtOpen(S, i), xd = S.xt && S.xt.f[i], xb = S.xt && S.xt.best[i];
           return xo ? `<div class="shoprow zetsu" data-g="extreme"><div class="grow"><b>極の頁「${X.name}」</b>${xd ? '　✓' : ''}<div class="sub">条件：${X.text}</div><div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * XT.rec)}</b></div><div class="sub">初制覇：${SHIORI(XT.shiori)}${S.rev ? '　' + SUMI(XT.sumi) : ''}${xd ? '<br>最短 ' + xb + '秒' : ''}</div></div><button class="btn red small" data-xt="${i}">${xd ? '再挑戦' : '出撃'}</button></div>` : ''; })()}
@@ -1091,7 +1091,7 @@ function result() {
   if (b.material && b.material.startsWith('fs:')) {
     const T = K.FS_TIERS[got.tier - 1], f = D.FESTS.find(x => x.id === got.fs);
     FX.rate = 1; FX.confetti(got.first ? 130 : 60); SFX.win(); BGM.duck(2); if (got.first) SFX.epic();
-    const o = overlay(`<div class="huge reveal">祭りに勝った！</div><div class="card center loot-in"><h2>${f.label}の${T.name}</h2>${got.first ? '<div class="firststamp">初勝利</div>' : got.paid ? '<div class="sub">再戦の報酬（半分）</div>' : '<div class="sub">今日の再戦の報酬は受け取り済みです</div>'}
+    const o = overlay(`<div class="huge reveal">祭りに勝った！</div><div class="card center loot-in"><h2>${pic('fe_' + f.id, 'ficon')}${f.label}の${T.name}</h2>${got.first ? '<div class="firststamp">初勝利</div>' : got.paid ? '<div class="sub">再戦の報酬（半分）</div>' : '<div class="sub">今日の再戦の報酬は受け取り済みです</div>'}
       <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${got.ally ? `<div class="charm-big">${A.char(got.ally.id, 0, 0)}</div><b>${D.charById(got.ally.id).name}</b>${got.ally.isNew ? ' が仲間になった！' : got.ally.lb ? ' の限界突破（' + got.ally.lb + '段）' : ''}` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     if (got.first) FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 14, r: 420, life: 1800 });

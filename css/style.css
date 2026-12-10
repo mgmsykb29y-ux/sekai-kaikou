@@ -790,3 +790,5 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 @keyframes rkpop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.5)}100%{transform:scale(1)}}
 @keyframes rksheen{from{background-position:120% 0}to{background-position:-120% 0}}
 @keyframes rkflash{0%{filter:brightness(2.4)}100%{filter:none}}
+
+.ficon{width:30px;height:30px;vertical-align:middle;margin-right:5px;object-fit:contain}
