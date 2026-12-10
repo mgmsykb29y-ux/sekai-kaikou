@@ -167,6 +167,9 @@ SFX.win = () => play('win', 0.5, () => { chime([523, 659, 784, 1047], { step: 0.
 SFX.lose = () => play('lose', 0.5, () => chime([392, 330, 262, 196], { step: 0.2, dur: 0.5, vol: 0.13, type: 'triangle' }));
 
 // ---- 画面の操作 ----
+SFX.link = n => play('lk' + Math.min(n, 6), 0.05, () => { noise(0.1, { vol: 0.09, from: 3500, to: 900 }); chime([784 * Math.pow(1.1225, Math.min(n, 6) - 1)], { step: 0, dur: 0.38, vol: 0.14, type: 'triangle' }); });
+SFX.linkEnd = n => play('lke', 0.3, () => { boom(0.3, 0, 0.5); chime([784, 988, 1175, 1568, 1976].slice(0, n + 1), { step: 0.07, dur: 0.6, vol: 0.14 }); noise(0.5, { vol: 0.12, from: 6000, to: 400, echo: 0.4 }); });
+SFX.doodle = k => play('dd' + k, 0.08, () => { noise(0.22, { vol: 0.16, from: k === 'tate' ? 2500 : 4200, to: 500 }); if (k === 'en') chime([523, 784, 1047], { step: 0.07, dur: 0.4, vol: 0.12 }); else { boom(0.2, 0, 0.3); tone(k === 'tate' ? 220 : 330, 0.2, { type: 'sawtooth', vol: 0.1, to: 120 }); } });
 SFX.tap = () => play('tap', 0.04, () => tone(660, 0.06, { type: 'triangle', vol: 0.08, to: 880 }));
 SFX.coin = () => play('coin', 0.05, () => HIT.coin(0.2));
 SFX.charge = () => play('boost', 0.05, () => tone(900, 0.08, { vol: 0.1, to: 1500 }));

@@ -578,3 +578,23 @@ console.log('ok17');
   D.CHARS.forEach(c => c.name); Object.values(D.OUTRO.fest).concat(Object.values(D.OUTRO.year), D.OUTRO.descent).forEach(L => L.forEach(l => { const m = /^([^「]+)「/.exec(l); if (m && m[1].length <= 10 && !/[、。]/.test(m[1])) assert.ok(D.CHARS.some(c => c.name === m[1]), '話し手が仲間にいない：' + m[1]); }));
   console.log('ok-outro');
 }
+// ---- 合いの手（連筆）と余白の落書き ----
+{
+  const s = K.newState(Date.now()); s.cleared = 20;
+  // 同じ属性の仲間を5人（連筆がつながる）
+  const same = D.CHARS.filter(c => c.attr === 'beni' && c.rarity === 1).slice(0, 5); same.forEach(c => K.giveChar(s, c.id)); s.party = same.map(c => c.id);
+  const b = K.plainBattle(s, 10, () => 0.5); b.units.forEach(u => { u.gauge = 100; u.atk = 1; }); b.enemies.forEach(e => { e.hp = e.max = 1e12; });
+  let evs = []; for (let i = 0; i < 20 && !evs.some(e => e.type === 'ult'); i++) evs = evs.concat(K.step(b, 0.1));
+  const links = evs.filter(e => e.type === 'hit' && e.link && !e.ult);
+  assert.ok(links.length >= 3 && links.length <= K.LINK_MAX * b.units.length, '連筆がつながる ' + links.length); assert.ok(b.linkBest >= 3 && evs.some(e => e.type === 'linkEnd'), '大団円');
+  assert.ok(links.every(e => K.linkW(e.prev, e.from) > 0), '縁のある仲間だけがつながる');
+  // なぞった形の判定
+  const line = (x0, y0, x1, y1) => Array.from({ length: 21 }, (_, i) => [x0 + (x1 - x0) * i / 20, y0 + (y1 - y0) * i / 20]);
+  assert.strictEqual(K.doodleKind(line(0, 0, 200, 10)), 'line'); assert.strictEqual(K.doodleKind(line(0, 0, 10, 200)), 'tate'); assert.strictEqual(K.doodleKind(line(0, 0, 30, 30)), null);
+  const circ = Array.from({ length: 33 }, (_, i) => [100 + 60 * Math.cos(i / 32 * 6.4), 100 + 60 * Math.sin(i / 32 * 6.4)]); assert.strictEqual(K.doodleKind(circ), 'en');
+  // 墨：使うと減り、足りなければ出ない。時間でたまる
+  const b2 = K.plainBattle(s, 10, () => 0.5); b2.ink = 2; b2.enemies.forEach(e => { e.hp = e.max = 1e12; });
+  const e1 = K.doodle(b2, 'line'); assert.ok(e1 && e1.some(e => e.type === 'hit' && e.doodle)); assert.ok(K.doodle(b2, 'tate')); assert.strictEqual(K.doodle(b2, 'en'), null);
+  K.step(b2, K.INK_TIME); assert.ok(K.inkOf(b2) >= 1 - 1e-9 && K.doodle(b2, 'en'));
+  console.log('ok-link');
+}

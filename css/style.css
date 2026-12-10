@@ -792,3 +792,13 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 @keyframes rkflash{0%{filter:brightness(2.4)}100%{filter:none}}
 
 .ficon{width:30px;height:30px;vertical-align:middle;margin-right:5px;object-fit:contain}
+
+/* 余白の落書き・連筆 */
+#field{touch-action:none}
+.ddsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
+.ddsvg polyline{fill:none;stroke:#ffe27a;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px #ffb02e) drop-shadow(0 0 2px #fff);opacity:.9}
+.ddsvg polyline.fade{transition:opacity .55s ease-out;opacity:0}
+.inkbar{display:inline-flex;align-items:center;gap:4px;font:700 12px var(--m);color:#ffe27a;margin-right:6px;text-shadow:0 1px 2px #000}
+.inkbar i{width:14px;height:14px;border-radius:50%;border:2px solid #ffe27a99;background:#0006;display:inline-block}
+.inkbar i.on{background:radial-gradient(circle at 35% 30%,#fff7c8,#ffb02e);box-shadow:0 0 8px #ffd34d}
+.inkbar i.part{background:conic-gradient(#ffb02e var(--p,0%),#0006 0)}

@@ -675,8 +675,60 @@ function useUlt(b, u, ev) {
     team().forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 4.5 * p); if (v > 0) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } });
   }
   if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
+  link(b, u, ev, p);
 }
-// 主人公の「書き換え」：敵の動きを4秒止め、味方を3割回復し、必殺をためる（戦闘中に1〜2回）
+// ---- 合いの手（連筆）：必殺のあと、縁のある仲間が順に筆をつないで追撃する ----
+// 縁＝同じ属性か、同じ種族（両方なら強い縁）。つながるほど威力が増し、3人以上つながると最後に全体へ「大団円」
+K.LINK_MAX = 4;
+K.linkW = (a, c) => (a.attr === c.attr ? 1 : 0) + (a.race === c.race ? 1 : 0);
+function link(b, u, ev, p) {
+  if (b.noLink || !alive(b.enemies).length) return;
+  let cur = u, n = 0; const used = new Set([u]);
+  while (n < K.LINK_MAX) {
+    const nx = alive(b.units).filter(x => !used.has(x) && K.linkW(cur, x) > 0).sort((x, y) => K.linkW(cur, y) - K.linkW(cur, x) || x.slot - y.slot)[0];
+    const foes = alive(b.enemies); if (!nx || !foes.length) break;
+    n++; used.add(nx);
+    const w = K.linkW(cur, nx), t = foes[Math.floor(b.rnd() * foes.length)], at = ev.length;
+    hit(b, nx, t, (0.55 + 0.15 * n + (w > 1 ? 0.25 : 0)) * (1 + (u.ultUp || 0) * 0.5), ev, false);
+    if (ev[at]) { ev[at].link = n; ev[at].prev = cur; ev[at].w = w; }
+    nx.gauge = Math.min(100, nx.gauge + 5 * w); cur = nx;
+  }
+  b.links = (b.links || 0) + n; b.linkBest = Math.max(b.linkBest || 0, n);
+  if (n >= 3) {
+    const at = ev.length; ev.push({ type: 'linkEnd', n, from: cur });
+    alive(b.enemies).forEach(e => { const k = ev.length; hit(b, cur, e, 0.9 + 0.35 * (n - 2), ev, true); if (ev[k]) ev[k].link = n + 1; });
+    b.finale = (b.finale || 0) + 1;
+  }
+}
+// ---- 余白の落書き：戦闘中に画面をなぞると、墨を使って小さな技が出る（墨は時間でたまる） ----
+K.INK_MAX = 3; K.INK_TIME = 7;
+K.DOODLES = { line: ['一文字', '横になぞる', '敵全体を斬る'], tate: ['縦書き', '縦になぞる', '一番大きな敵に重い一撃'], en: ['円相', '丸く囲む', '味方を回復し、必殺をためる'] };
+// なぞった線の形：円（ほぼ閉じた輪）／横線／縦線。それ以外（短い・ぐにゃぐにゃ）は null
+K.doodleKind = pts => {
+  if (!pts || pts.length < 3) return null;
+  let L = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < pts.length; i++) { const [x, y] = pts[i]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); if (i) L += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]); }
+  const w = x1 - x0, h = y1 - y0, d = Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]);
+  if (L < 90) return null;
+  if (d < L * 0.3 && w > 45 && h > 45 && w / h > 0.4 && w / h < 2.5) return 'en';
+  if (d / L < 0.6) return null;
+  if (w >= h * 2.2 && w > 100) return 'line';
+  if (h >= w * 2.2 && h > 80) return 'tate';
+  return null;
+};
+K.inkOf = b => b.ink === undefined ? 2 : b.ink;
+K.doodle = (b, kind) => {
+  if (b.over || !K.DOODLES[kind] || K.inkOf(b) < 1) return null;
+  const team = alive(b.units), foes = alive(b.enemies); if (!team.length || !foes.length) return null;
+  b.ink = K.inkOf(b) - 1; b.doodles = (b.doodles || 0) + 1;
+  const ev = [{ type: 'doodle', kind }], src = team.slice().sort((x, y) => y.atk - x.atk)[0];
+  if (kind === 'line') foes.forEach(e => hit(b, src, e, 1.6, ev, true));
+  if (kind === 'tate') hit(b, src, foes.slice().sort((x, y) => y.hp - x.hp)[0], 6, ev, true);
+  if (kind === 'en') { b.guard = Math.max(b.guard || 0, 3); team.forEach(a => { a.gauge = Math.min(100, a.gauge + 15); if (!b.noheal) { const v = Math.min(a.max - a.hp, a.max * 0.1); if (v > 0) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } } }); }
+  ev.forEach(e => { if (e.type === 'hit') e.doodle = true; });
+  return ev;
+};
+// 主人公の// 主人公の「書き換え」：敵の動きを4秒止め、味方を3割回復し、必殺をためる（戦闘中に1〜2回）
 K.heroAct = b => {
   if (b.over || !(b.heroUse > 0)) return null;
   b.heroUse--; const ev = [{ type: 'hero', left: b.heroUse }];
@@ -691,6 +743,7 @@ K.step = (b, dt) => {
   const ev = [];
   if (b.over) return ev;
   b.t += dt; b.guard -= dt; b.rally -= dt; b.curse -= dt; b.haste -= dt;
+  b.ink = Math.min(K.INK_MAX, K.inkOf(b) + dt / K.INK_TIME);
   for (const u of b.units) {
     if (u.hp <= 0) continue;
     u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)) * (b.gaugeRate || 1));
@@ -867,7 +920,7 @@ K.DS_DAILY = 3;
 K.dsOpen = (s, i) => K.reach(s) >= K.DS[i].unlock;
 K.dsLeft = (s, now) => s.ds.day === K.day(now) ? Math.max(0, K.DS_DAILY - s.ds.n) : K.DS_DAILY;
 K.dsReady = (s, now) => D.DESCENTS.some((e, i) => K.dsOpen(s, i) && !s.ds.f[i]);
-K.DT = [{ name: '通常', hp: 1, atk: 1, rec: 1, sh: 1, ink: 1, cp: 0 }, { name: '激', hp: 1.7, atk: 1.2, rec: 2, sh: 2, ink: 1.8, cp: 1 }, { name: '極', hp: 2.6, atk: 1.4, rec: 3.2, sh: 4, ink: 3, cp: 2 }, { name: '絶', hp: 4.5, atk: 1.68, rec: 5, sh: 7, ink: 4.5, cp: 3 }];
+K.DT = [{ name: '通常', hp: 1, atk: 1, rec: 1, sh: 1, ink: 1, cp: 0 }, { name: '激', hp: 1.7, atk: 1.2, rec: 2, sh: 2, ink: 1.8, cp: 1 }, { name: '極', hp: 2.6, atk: 1.4, rec: 3.2, sh: 4, ink: 3, cp: 2 }, { name: '絶', hp: 11, atk: 2.2, rec: 11, sh: 12, ink: 8, cp: 3 }];
 K.dsIdx = m => (+String(m).slice(3)) % 10; K.dsTier = m => Math.floor(+String(m).slice(3) / 10);
 K.dsTc = (s, i) => (s.ds.tc && s.ds.tc[i]) || 0;
 K.dsTierOpen = (s, i, t) => K.dsOpen(s, i) && K.dsTc(s, i) >= t;

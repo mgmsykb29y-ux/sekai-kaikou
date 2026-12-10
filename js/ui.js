@@ -726,7 +726,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   document.body.classList.add('fighting');
   $('#view').innerHTML = `<div class="battle ${S.rev && !hid && !trial && !mat && !tower && !swarm ? 'revfoe' : ''}"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
     <div class="hud"><span><span id="winfo"></span><span id="limit"></span></span>
-      <span class="row">${me.heroMax ? `<button class="btn red small herobtn" id="hero">書き換え${me.heroUse}</button>` : ''}<button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
+      <span class="row"><span class="inkbar" id="ink"></span>${me.heroMax ? `<button class="btn red small herobtn" id="hero">書き換え${me.heroUse}</button>` : ''}<button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
     <div id="combo"></div><div class="hint">タップで後押し・下の札を長押しで必殺をためる</div></div>
     <div class="party">${allies.map(u => `<div class="pc r${D.charById(u.id).rarity}${u.boost ? ' boost' : ''}" data-pc="${u.slot}" style="--a:${attrColor(u.id)}"><div class="pic">${A.char(u.id, u.stage, u.br)}</div>${S.chars[u.id] && S.chars[u.id].lb > 0 ? `<span class="lbmark">+${S.chars[u.id].lb}</span>` : ''}<span class="nm">${D.charById(u.id).name}</span><div class="bar"><i style="width:100%"></i></div><div class="bar g"><i style="width:0"></i></div></div>`).join('')}</div></div>`;
   const field = $('#field');
@@ -923,6 +923,20 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
         const a = els.get(e.from), t = els.get(e.to); if (!t) continue;
         t.pend++;
         if (e.sig) { schedule(sigAt + (sigK++) * FX.dur(45), () => impact(e, t)); continue; }
+        if (e.doodle) { schedule(FX.dur(280), () => impact(e, t)); continue; }
+        if (e.link && e.ult) { schedule((ult ? ult.at : 0) + FX.dur(300) * Math.min(e.link, 6) + FX.dur(120), () => impact(e, t)); continue; }
+        if (e.link && a) {
+          const T0 = (ult ? ult.at : 0) + FX.dur(300) * Math.min(e.link, 6); hold = Math.max(hold, performance.now() + T0 + FX.dur(500)); a.u = e.from;
+          schedule(T0, () => {
+            const pa = els.get(e.prev), p = pa && center(pa.d), q = center(a.d), th = FX.THEME[e.from.attr];
+            if (p) FX.line(p.x, p.y, q.x, q.y, th, { width: e.w > 1 ? 14 : 9, life: 460 });
+            FX.ring(q.x, q.y, e.w > 1 ? '#ffd34d' : '#fff2b0', 70, { width: 6, life: 380 }); popTop(q.x, q.y - 44, `連筆 ×${e.link}`, 'crit'); SFX.link(e.link);
+            const st = D.styleOf(e.from.id, e.from.stage, e.from.br), melee = FX.STYLES[st].move === 'melee';
+            motion(a, t, melee, FX.dur(melee ? 340 : 260));
+            const at = FX.attack(st, q, center(t.d), th, a.tier, e.crit); schedule(at, () => impact(e, t));
+          });
+          continue;
+        }
         if (e.ult && ult) { schedule(ult.at + (ult.k++) * FX.dur(55), () => impact(e, t)); continue; }
         if (!a) { impact(e, t); continue; }
         a.u = e.from;
@@ -937,6 +951,20 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
           if (e.from.boss) later(() => shake(6, 220), at);
         }
         schedule(at, () => impact(e, t));
+      } else if (e.type === 'linkEnd') {
+        schedule((ult ? ult.at : 0) + FX.dur(300) * (e.n + 1), () => {
+          const r = field.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .4;
+          SFX.linkEnd(e.n); FX.flash('#ffe27a', { alpha: .32, life: 420 }); if (!S.lite) FX.rays(x, y, '#ffd34d', { n: 14, r: 420, life: FX.dur(1200) });
+          FX.ring(x, y, '#fff2b0', 200, { width: 10, life: 700 }); popTop(x, y, `連筆 ×${e.n}　大団円！`, 'crit'); shake(8, 300);
+        });
+      } else if (e.type === 'doodle') {
+        const th = FX.THEME.kin, foes = [...els].filter(([x, v]) => x.side && !v.d.classList.contains('dead')).map(([, v]) => center(v.d)), mates = [...els].filter(([x]) => !x.side && x.hp > 0).map(([, v]) => center(v.d));
+        const nx = ev.slice(i + 1).find(z => z.type === 'hit'), tg = nx && els.get(nx.to), tc = tg && center(tg.d), r = field.getBoundingClientRect();
+        SFX.doodle(e.kind); FX.flash('#ffffff', { alpha: .22, life: 260 });
+        if (e.kind === 'line') foes.forEach((c, k) => FX.slash(c.x, c.y, th, 0, 300, { width: 18, life: 460, delay: k * 40 }));
+        if (e.kind === 'tate' && tc) { FX.slash(tc.x, tc.y, th, Math.PI / 2, 380, { width: 24, life: 560 }); FX.ring(tc.x, tc.y, '#fff2b0', 120, { width: 8, life: 480, delay: 160 }); shake(7, 260); }
+        if (e.kind === 'en') { mates.forEach(c => { FX.healFx(c.x, c.y, 2); FX.ring(c.x, c.y, '#ffe27a', 80, { width: 6, life: 520 }); }); }
+        popTop(r.left + r.width / 2, r.top + r.height * .32, `${K.DOODLES[e.kind][0]}！`, 'crit');
       } else if (e.type === 'heal') {
         const t = els.get(e.to); if (!t || e.v <= 1) continue;
         const delay = ult && !e.from ? ult.at : FX.dur(120);
@@ -995,11 +1023,26 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
     // 等倍は少しゆっくり。×2・×3 はそのぶん速い
     const dt = [0.064, 0.072, 0.08][S.speed - 1] || 0.064;
     for (let i = 0; i < S.speed && !battle.over && performance.now() >= hold; i++) handle(K.step(battle, dt));
-    paint();
+    paint(); inkPaint();
     const left = Math.max(0, Math.ceil((battle.limit || 90) - battle.t)); $('#limit').textContent = left <= 30 ? `残り${left}秒` : '';
   };
   timer = setInterval(tick, 80);
   field.addEventListener('pointerdown', e => { if (e.target.closest('button') || !battle || battle.over || performance.now() < moving) return; if (!K.tapBattle(battle)) return; SFX.charge(); FX.spark(e.clientX, e.clientY, FX.THEME.kin, 9, { speed: 190, size: 8, bit: 'star', grav: 0 }); FX.ring(e.clientX, e.clientY, '#ffe27a', 34); paint(); });
+  // 余白の落書き：なぞって技を出す（墨を1つ使う）
+  field.insertAdjacentHTML('beforeend', '<svg class="ddsvg"><polyline points=""/></svg>');
+  const poly = field.querySelector('.ddsvg polyline'); let stroke = null, fadeT = 0;
+  const inkPaint = () => { const ik = $('#ink'); if (!ik) return; const v = K.inkOf(battle); ik.innerHTML = '墨' + [0, 1, 2].map(k => `<i class="${v >= k + 1 ? 'on' : v > k ? 'part' : ''}" ${v > k && v < k + 1 ? `style="--p:${Math.round((v - k) * 100)}%"` : ''}></i>`).join(''); };
+  const fp = ev => { const r = field.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  field.addEventListener('pointerdown', ev => { if (ev.target.closest('button') || !battle || battle.over) return; clearTimeout(fadeT); poly.classList.remove('fade'); stroke = { pts: [fp(ev)] }; poly.setAttribute('points', stroke.pts[0].join(',')); try { field.setPointerCapture(ev.pointerId); } catch (x) { } });
+  field.addEventListener('pointermove', ev => { if (!stroke) return; const p = fp(ev), l = stroke.pts[stroke.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 5) return; stroke.pts.push(p); poly.setAttribute('points', stroke.pts.map(q => q.join(',')).join(' ')); });
+  const endStroke = () => {
+    if (!stroke) return; const pts = stroke.pts; stroke = null; poly.classList.add('fade'); fadeT = setTimeout(() => { poly.setAttribute('points', ''); poly.classList.remove('fade'); }, 600);
+    const kind = K.doodleKind(pts); if (!kind || !battle || battle.over || performance.now() < moving) return;
+    const e2 = K.doodle(battle, kind);
+    if (!e2) { const r = field.getBoundingClientRect(); popTop(r.left + r.width / 2, r.top + r.height * .4, '墨がたりない', ''); return; }
+    handle(e2); paint(); inkPaint();
+  };
+  field.addEventListener('pointerup', endStroke); field.addEventListener('pointercancel', endStroke);
   const hb = $('#hero'); if (hb) hb.onclick = () => {
     const ev = K.heroAct(battle); if (!ev) return; hb.textContent = '書き換え' + battle.heroUse; hb.disabled = !battle.heroUse; handle(ev); paint();
   };
