@@ -1119,7 +1119,7 @@ function detail(id) {
       ${row('得意属性', D.ATTRS[c.attr].strong.map(a => D.ATTRS[a].name).join(''), '得意種族', D.RACES[D.RACES[c.race].strong].name)}
       ${row('限界突破', `${o.lb}/5（+${Math.round(D.RARITY[c.rarity].lb * o.lb * 100)}%）`, '必殺Lv', o.ult)}
       ${row('覚醒', `${o.aw}/${K.awMax(S)}`, 'Lv上限', cap)}
-      ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', ({ burst: '単体', nova: '全体', heal: '回復', guard: '守り', rally: '鼓舞' })[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
+      ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', D.ULT_SHORT[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
     <div class="card" data-g="trait"><h2>特性「${D.CTRAITS[D.CTRAIT[id]][0]}」</h2><div>${D.CTRAITS[D.CTRAIT[id]][1]}</div></div>

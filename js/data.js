@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.50.0';
+D.VERSION = '0.51.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -22,7 +22,12 @@ D.ROLES = {
 D.ULTS = {
   burst: '敵1体に大ダメージ', nova: '敵全体にダメージ', heal: '味方全体を回復',
   guard: '味方全体の被害を減らす', rally: '味方全体の攻撃を上げる',
+  multi: '敵をランダムに5連撃', execute: '最も弱った敵に大ダメージ（半分以下で1.8倍）', drain: '敵1体に大ダメージ＋与えた傷で味方全体を回復',
+  freeze: '敵全体にダメージ＋動きを大きく止める', curse: '敵全体にダメージ＋敵の攻撃を弱める', charge: '敵全体にダメージ＋味方の必殺ゲージを大きく増やす',
+  haste: '敵全体にダメージ＋味方の行動を速くする', revive: '倒れた味方を復活＋味方全体を回復',
 };
+// 必殺の型の短い呼び名（キャラ詳細用）。型を足したらここと core.js の useUlt、fx.js の FX.ULT_MARK、sfx.js の SFX.support を揃える
+D.ULT_SHORT = { burst: '単体', nova: '全体', heal: '回復', guard: '守り', rally: '鼓舞', multi: '連撃', execute: '処刑', drain: '吸収', freeze: '凍結', curse: '呪い', charge: '充填', haste: '加速', revive: '蘇生' };
 // rate: 召喚の出現率　lb: 重なり1段の伸び。★1を最大まで重ねても★3の基本の強さは超えない
 D.RARITY = { 1: { base: 10, rate: 0.785, lb: 0.08 }, 2: { base: 12, rate: 0.185, lb: 0.12 }, 3: { base: 15, rate: 0.03, lb: 0.25 } };
 // [id, 名前, ★, 属性, 種族, 役割, 必殺の型, 進化名3つ, 必殺名3つ, 見た目の型]
@@ -230,6 +235,11 @@ const C = [
 ['pensaki','ペンサキ',2,'beni','yusha','atk','burst',['ペン先を磨く子','ペンを剣に構える','筆の剣士'],['きゅっ','インクの突き','黒翼の一筆'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
+// 必殺の型の振り分け：★3は元の型のまま。★1・★2は元の型ごとに順に新しい型へ回す（3人に1人が変わる）
+(() => {
+  const alt = { burst: ['multi', 'execute', 'drain'], nova: ['freeze', 'curse', 'haste'], rally: ['haste', 'charge'], heal: ['revive', 'heal', 'heal'], guard: ['guard', 'curse', 'guard'] }, n = {};
+  D.CHARS.forEach(c => { if (c.rarity === 3 || !alt[c.ult]) return; const k = n[c.ult] = (n[c.ult] || 0) + 1; if (k % 3 === 1) return; c.ult = alt[c.ult][(k + (k >> 2)) % alt[c.ult].length]; });
+})();
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
 D.STYLE = {
   leo: ['smash', 'slash', 'slash', 'twin'], gaou: ['smash', 'slash', 'shield'], ririka: ['bomb', 'flame', 'flame'],
@@ -339,6 +349,11 @@ Object.assign(D.STYLE, {
   shimei: ['slash','tag','slash'],
   pensaki: ['slash','ink','ink'],
 });
+// 新しい攻撃の型を、属性ごとに★1・★2の一部へ割り当てる（見た目のばらつきを増やす）
+(() => {
+  const set = { sou: ['ice', 'rain', 'snow'], sui: ['wind', 'whip'], shi: ['curse', 'eye'], kin: ['comet', 'heart'], beni: ['rock', 'quake', 'whip'] }, n = {};
+  D.CHARS.forEach(c => { if (c.rarity === 3 || !D.STYLE[c.id] || !set[c.attr]) return; const k = n[c.attr] = (n[c.attr] || 0) + 1; if (k % 3 !== 0) return; const st = set[c.attr][(k / 3 - 1) % set[c.attr].length]; D.STYLE[c.id][1] = st; D.STYLE[c.id][2] = st; });
+})();
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
 D.BRANCH = {
@@ -1301,6 +1316,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.51.0', '12/10', ['必殺技の型を5種から13種に増やした（連撃・処刑・吸収・凍結・呪い・充填・加速・蘇生）。★1・★2の一部が新しい型になった', '仲間の特性を34種から54種に増やした（追い込み・先手必勝・万全・少数精鋭・朝露・腹ごしらえ・余韻・俊足・頑丈・怪力・逆棘・波及・幸運・眩惑・蓄電・声援・挑発・会心の極み・潮目・不屈）。★3の特性もひとりずつ別のまま', '攻撃の演出を11種追加（氷・岩・風・呪詛・地割れ・鞭・ハート・流星・雨・魔眼・吹雪）。新しい必殺ごとに専用の演出と音がつき、粒の形も5種増えた']],
   ['0.50.0', '12/10', ['新しい仲間11体が加わり、仲間が200体に（コオリ・ゼッパン・ダチョ・ボツ・ヌリエ・ハクシ・ケイセン・ブリザ・ゴヤク・シメイ・ペンサキ）', 'イン太は給食係の小鬼「ナベ太」に生まれ変わった（持ち物は引き継ぐ）', '特性「一の太刀」「白紙の加護」を追加。図鑑のコンプリート実績は全員ぶんに']],
   ['0.49.1', '12/10', ['図鑑・物語・実績など、メニュー先の頁を縦にスクロールすると横に揺れる不具合を修正（見出しが左右2pxはみ出していた）。全画面で横スクロールを止めた']],
   ['0.49.0', '12/10', ['新しい仲間30体が加わった（召喚・図鑑・人物帳に登場）。★3はミカエラ・ラスティ・ウツツ', 'レジ丸、ハッカ、トーマ、コダマ、カサネ、イナリ、ツノマル、イン太、ベルゼ、ハネマル、テンビン、ホシミ、ズレコ、ジゲン、ワスレ、ウラガエ、シロガネ、コビト、ミチシルベ、ネジマキ、ボイラ、ダイナ、フダ、ホタテ、イロハ、モフ、ユメカイ']],
@@ -1353,13 +1369,22 @@ D.CTRAITS = {
   guard: ['かばう', '前衛にいると受ける傷-15%'], calm: ['なだめ上手', '「怒る」敵の強化が半分になる'], revive: ['しぶとい', '倒れても一度だけ体力3割で立ち上がる'],
   drain: ['吸い取り', '与えた傷の5%を回復する'], healup: ['手当て上手', '回復量+30%'], opener: ['先手', '開幕の必殺ゲージ+40%'], rich: ['拾い上手', '勝利のインクと紙+10%'], tune: ['気配り', '味方全体の必殺のたまりが10%速くなる'],
 };
+Object.assign(D.CTRAITS, {
+  spurt: ['追い込み', '戦いが30秒を過ぎると攻撃+30%'], rush: ['先手必勝', '戦い始めの10秒は攻撃+25%'], vigor: ['万全', '体力が8割以上のあいだ攻撃+20%'],
+  solo: ['少数精鋭', '味方が2人以下になると攻撃+30%'], dew: ['朝露', '味方全体の体力が毎秒0.4%回復する'], glutton: ['腹ごしらえ', '敵を倒すと体力が1割回復する'],
+  echo: ['余韻', '必殺の威力+20%'], swift: ['俊足', '自分の行動が12%速くなる'], tough: ['頑丈', '自分の体力+15%'], might: ['怪力', '自分の攻撃+15%'],
+  thorny: ['逆棘', '攻撃してきた敵に少し傷を返す'], splash: ['波及', '通常攻撃が別の敵にも3割届く'], lucky: ['幸運', '自分のクリティカル率+20%'],
+  daze: ['眩惑', '攻撃が15%で敵の動きを止める'], charger: ['蓄電', '自分の必殺のたまりが30%速くなる'], cheer: ['声援', '味方全体の攻撃が+6%'],
+  taunt: ['挑発', '敵に狙われやすい。受ける傷-20%'], critx: ['会心の極み', 'クリティカルの傷が大きい（2.5倍→3.2倍）'], tide: ['潮目', '時間がたつほど攻撃が上がる（最大+30%）'],
+  grit: ['不屈', '倒れる傷を一度だけ耐え、体力2割で立つ'],
+});
 (() => {
-  const own = { shimei: 'first', hakushi: 'page', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
-    atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn'],
-    def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn'],
-    heal: ['healup', 'revive', 'drain', 'healup', 'calm'],
-    sup: ['opener', 'rich', 'tune', 'calm', 'pierce', 'opener', 'cut'],
+    atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn', 'spurt', 'rush', 'vigor', 'glutton', 'echo', 'might', 'splash', 'lucky', 'daze', 'critx', 'tide', 'solo', 'swift', 'charger'],
+    def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn', 'taunt', 'tough', 'thorny', 'grit', 'dew', 'taunt', 'tough', 'grit'],
+    heal: ['healup', 'revive', 'drain', 'healup', 'calm', 'dew', 'grit', 'cheer', 'tough', 'echo', 'charger', 'dew'],
+    sup: ['opener', 'rich', 'tune', 'calm', 'pierce', 'opener', 'cut', 'cheer', 'swift', 'echo', 'charger', 'daze', 'cheer', 'rush', 'lucky', 'tide'],
   };
   const idx = {}; D.CTRAIT = {};
   D.CHARS.forEach(c => { if (own[c.id]) return void (D.CTRAIT[c.id] = own[c.id]); const p = pool[c.role], k = idx[c.role] = (idx[c.role] || 0) + 1; D.CTRAIT[c.id] = p[(k - 1) % p.length]; });

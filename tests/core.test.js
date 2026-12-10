@@ -275,6 +275,32 @@ console.log('ok2');
   console.log('ok10');
 }
 
+// ---- 必殺の型・特性の増築 ----
+{
+  const SFXm = require('../js/sfx.js');
+  Object.keys(D.ULTS).forEach(k => { assert(D.ULT_SHORT[k], k + ' の短い呼び名がない'); assert(FX.ULT_TYPES.includes(k), k + ' の演出がない'); if (!['burst', 'nova'].includes(k)) assert(SFXm.SUP[k], k + ' の音がない'); });
+  assert(new Set(D.CHARS.map(c => c.ult)).size >= 10, '必殺の型が散らばっていない');
+  assert(Object.keys(D.CTRAITS).length >= 55);
+  const used = new Set(Object.values(D.CTRAIT)); assert(used.size >= 40, '使われる特性 ' + used.size);
+  // どの型・特性でも戦いが最後まで回る
+  const s0 = K.newState(0); s0.cleared = 30;
+  const ids = ['leo', 'mio', 'zero', 'poston', 'natsuki']; ids.forEach(id => { s0.chars[id] = { lv: 60, stage: 2, br: 0, lb: 0, ult: 3, aw: 0, shu: 0 }; }); s0.party = ids;
+  Object.keys(D.ULTS).forEach(ult => Object.keys(D.CTRAITS).forEach((tr, i) => {
+    const b = K.newBattle(s0, 3); b.units.forEach((u, j) => { u.tr = j === i % 5 ? tr : u.tr; }); b.units[0].ult = ult; b.units[0].gauge = 100;
+    if (ult === 'revive') b.units[1].hp = 0;
+    for (let t = 0; t < 600 && !b.over; t++) K.step(b, 0.1);
+    b.units.forEach(u => assert(Number.isFinite(u.hp), ult + '/' + tr + ' の体力がおかしい'));
+  }));
+  // 型ごとの効き目
+  const mk = ult => { const b = K.newBattle(s0, 3); b.units[0].ult = ult; b.units[0].gauge = 100; b.units[0].hold = false; return b; };
+  { const b = mk('freeze'); const cd0 = b.enemies.map(e => e.cd); K.step(b, 0.1); assert(b.enemies.some((e, i) => e.cd > cd0[i] + 3), '凍結が効かない'); }
+  { const b = mk('curse'); K.step(b, 0.1); assert(b.curse > 5, '呪いが効かない'); }
+  { const b = mk('haste'); K.step(b, 0.1); assert(b.haste > 4); }
+  { const b = mk('charge'); b.units.forEach((u, i) => { if (i) u.gauge = 0; }); K.step(b, 0.1); assert(b.units[1].gauge >= 40, '充填が効かない'); }
+  { const b = mk('revive'); b.units[1].hp = 0; K.step(b, 0.1); assert(b.units[1].hp > 0, '蘇生しない'); }
+  { const b = mk('multi'); const ev = K.step(b, 0.1); assert(ev.filter(e => e.type === 'hit' && e.ult).length >= 4, '連撃が少ない'); }
+  console.log('ok-ult');
+}
 // ---- 仲間の特性 ----
 {
   assert(D.CHARS.every(c => D.CTRAITS[D.CTRAIT[c.id]]), '特性が未割り当て');

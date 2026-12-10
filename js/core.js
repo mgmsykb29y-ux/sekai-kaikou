@@ -465,17 +465,20 @@ function make(s, n, rnd, info, scale) {
     if (u.tr === 'boss') u.bossUp += 0.35; if (u.tr === 'big') u.bossUp += 0.5;
     if (u.tr === 'opener') u.gauge = Math.min(95, u.gauge + 40); if (u.tr === 'boot') u.gauge = 100;
     if (u.tr === 'rich') u.loot += 0.1; if (u.tr === 'mirage') u.dodge = 0.25;
+    if (u.tr === 'might') u.atk *= 1.15; if (u.tr === 'tough') { u.hp *= 1.15; u.max = u.hp; } if (u.tr === 'swift') u.spd *= 0.88; if (u.tr === 'lucky') u.crit += 0.2;
+    if (u.tr === 'charger') u.gaugeUp += 0.3; if (u.tr === 'echo') u.ultUp += 0.2; if (u.tr === 'taunt') u.ward = 1 - (1 - (u.ward || 0)) * 0.8;
   });
   if (T.has('rain')) all(u => { u.regen += 0.01; }); if (T.has('fortune')) all(u => { u.crit += 0.1; u.loot += 0.2; });
   if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
   if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
   if (T.has('holy')) all(u => { u.atk *= 1.1; });
+  if (T.has('dew')) all(u => { u.regen += 0.004; }); if (T.has('cheer')) all(u => { u.atk *= 1.06; });
   if (T.has('page')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.92; });
   if (vow && vow.id === 'few') units.splice(3);
   if (vow && vow.id === 'brittle') units.forEach(u => { u.hp *= 0.6; u.max = u.hp; });
   if (rw.includes('rush')) units.forEach(u => { u.gauge = Math.max(u.gauge, 30); });
   const lab = K.shopLv(s, 'lab'), hr = K.heroRank(s), heroUse = hr >= 7 ? 2 : hr >= 6 ? 1 : 0;
-  const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, lab, noheal: !!(vow && vow.id === 'noheal') || undefined, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, rnd, special: K.special(info), scale };
+  const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, lab, noheal: !!(vow && vow.id === 'noheal') || undefined, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, curse: 0, haste: 0, rnd, special: K.special(info), scale };
   spawn(b);
   return b;
 }
@@ -569,14 +572,16 @@ function hit(b, a, d, mult, ev, ult) {
   // かわす（味方側）
   if (a.side === 1 && d.dodge && b.rnd() < d.dodge) { ev.push({ type: 'trait', unit: d, text: 'かわした！', id: d.tr }); return; }
   const crit = b.rnd() < (a.side === 0 ? 0.15 + (a.crit || 0) : 0.05);
-  let v = a.atk * mult * aff * (crit ? 2.5 : 1) * (0.9 + b.rnd() * 0.2);
+  let v = a.atk * mult * aff * (crit ? (a.tr === 'critx' ? 3.2 : 2.5) : 1) * (0.9 + b.rnd() * 0.2);
   if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1) * (d.boss ? 1 + (a.bossUp || 0) : 1) * (aff > 1.2 ? 1 + (a.weakUp || 0) : 1);
-  else v *= (b.guard > 0 ? 0.45 : 1) * (1 - (d.ward || 0));
+  else v *= (b.guard > 0 ? 0.45 : 1) * (b.curse > 0 ? 0.65 : 1) * (1 - (d.ward || 0));
   if (a.side === 0) {
     const tr = a.tr;
     if (tr === 'swarm' && alive(b.enemies).length >= 3) v *= 1.3;
     if (tr === 'first' && d.hp >= d.max * 0.999) v *= 1.35;
     if (tr === 'last' && a.hp < a.max / 2) v *= 1.4;
+    if (tr === 'spurt' && b.t > 30) v *= 1.3; if (tr === 'rush' && b.t < 10) v *= 1.25; if (tr === 'vigor' && a.hp >= a.max * 0.8) v *= 1.2;
+    if (tr === 'solo' && alive(b.units).length <= 2) v *= 1.3; if (tr === 'tide') v *= 1 + Math.min(0.3, b.t * 0.01);
     if (tr === 'brave') v *= 1 + 0.25 * b.units.filter(x => x.hp <= 0).length;
     if (tr === 'lone') { const n = alive(b.enemies).length; v *= n <= 1 ? 1.5 : n === 2 ? 1.2 : 1; }
   } else {
@@ -593,13 +598,17 @@ function hit(b, a, d, mult, ev, ult) {
   // 痛い敵：反撃（味方の最大体力の一定割合まで。反撃では倒れない）
   if (a.side === 0 && a.tr === 'drain' && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + v * 0.05);
   if (a.side === 0 && a.tr === 'cut') d.regen = 0;
+  if (a.side === 0 && a.tr === 'daze' && !ult && d.hp > 0 && b.rnd() < 0.15) d.cd += 0.8;
+  if (a.side === 0 && a.tr === 'glutton' && d.hp <= 0 && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + a.max * 0.1);
+  if (a.side === 1 && d.tr === 'thorny' && a.hp > 1) a.hp = Math.max(1, a.hp - Math.min(v * 0.3, a.max * 0.03));
   if (a.side === 0 && a.tr === 'frost' && !ult) d.cd += 0.35;
-  if (d.side === 0 && d.hp <= 0 && !d.revived && (d.tr === 'revive' || d.tr === 'name')) { d.revived = true; d.hp = d.max * (d.tr === 'name' ? 0.5 : 0.3); ev.push({ type: 'trait', unit: d, text: d.tr === 'name' ? '名を呼ばれ、立ち上がる' : 'しぶとく立ち上がる', id: d.tr, big: true }); }
+  if (d.side === 0 && d.hp <= 0 && !d.revived && (d.tr === 'revive' || d.tr === 'name' || d.tr === 'grit')) { d.revived = true; d.hp = d.max * (d.tr === 'name' ? 0.5 : d.tr === 'grit' ? 0.2 : 0.3); ev.push({ type: 'trait', unit: d, text: d.tr === 'name' ? '名を呼ばれ、立ち上がる' : d.tr === 'grit' ? '不屈の意地！' : 'しぶとく立ち上がる', id: d.tr, big: true }); }
   if (d.thorn && a.side === 0 && a.tr !== 'nothorn') a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
 }
 function target(b, side, who) {
   if (side === 0) { const l = alive(b.enemies); if (who && who.tr === 'hunt' && l.length) return l.slice().sort((x, y) => x.hp / x.max - y.hp / y.max)[0]; return l[Math.floor(b.rnd() * l.length)]; }
-  const l = alive(b.units), front = l.filter(u => u.slot < 2);
+  const l = alive(b.units), front = l.filter(u => u.slot < 2), tn = l.filter(u => u.tr === 'taunt');
+  if (tn.length && b.rnd() < 0.5) return tn[Math.floor(b.rnd() * tn.length)];
   const pool = front.length && b.rnd() < 0.8 ? front : l;
   return pool[Math.floor(b.rnd() * pool.length)];
 }
@@ -614,6 +623,19 @@ function useUlt(b, u, ev) {
   if (u.ult === 'nova') alive(b.enemies).forEach(e => hit(b, u, e, 3.6 * p, ev, true));
   if (u.ult === 'heal' && !b.noheal) alive(b.units).forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 7 * p); a.hp += v; ev.push({ type: 'heal', to: a, v }); });
   if (u.ult === 'guard') { b.guard = 4 + p; if (!b.noheal) alive(b.units).forEach(a => { a.hp = Math.min(a.max, a.hp + a.max * 0.08); }); alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
+  const foes = () => alive(b.enemies), team = () => alive(b.units);
+  if (u.ult === 'multi') for (let i = 0; i < 5; i++) { const l = foes(); if (!l.length) break; hit(b, u, l[Math.floor(b.rnd() * l.length)], 2 * p, ev, true); }
+  if (u.ult === 'execute') { const l = foes().sort((x, y) => x.hp / x.max - y.hp / y.max); if (l[0]) hit(b, u, l[0], 8 * p * (l[0].hp < l[0].max / 2 ? 1.8 : 1), ev, true); }
+  if (u.ult === 'drain') { const l = foes().sort((x, y) => y.hp - x.hp); if (l[0]) { hit(b, u, l[0], 7 * p, ev, true); const got = ev[ev.length - 1].v || 0; if (!b.noheal) team().forEach(a => { const v = Math.min(a.max - a.hp, got * 0.35); if (v > 0) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } }); } }
+  if (u.ult === 'freeze') foes().forEach(e => { hit(b, u, e, 2.6 * p, ev, true); if (e.hp > 0) e.cd += 3.5; });
+  if (u.ult === 'curse') { b.curse = 7 + p * 2; foes().forEach(e => hit(b, u, e, 2.4 * p, ev, true)); }
+  if (u.ult === 'charge') { foes().forEach(e => hit(b, u, e, 2.2 * p, ev, true)); team().forEach(a => { if (a !== u) a.gauge = Math.min(100, a.gauge + 45); }); }
+  if (u.ult === 'haste') { b.haste = 6; foes().forEach(e => hit(b, u, e, 2.2 * p, ev, true)); }
+  if (u.ult === 'revive' && !b.noheal) {
+    const dead = b.units.filter(a => a.hp <= 0);
+    dead.forEach(a => { a.hp = a.max * 0.4; a.cd = 0.8; ev.push({ type: 'trait', unit: a, text: '復活！', id: 'revive', big: true }); });
+    team().forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 4.5 * p); if (v > 0) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } });
+  }
   if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
 }
 // 主人公の「書き換え」：敵の動きを4秒止め、味方を3割回復し、必殺をためる（戦闘中に1〜2回）
@@ -630,13 +652,13 @@ K.heroAct = b => {
 K.step = (b, dt) => {
   const ev = [];
   if (b.over) return ev;
-  b.t += dt; b.guard -= dt; b.rally -= dt;
+  b.t += dt; b.guard -= dt; b.rally -= dt; b.curse -= dt; b.haste -= dt;
   for (const u of b.units) {
     if (u.hp <= 0) continue;
     u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)) * (b.gaugeRate || 1));
     if (u.regen && !b.noheal) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt);
     if (u.hold && u.gauge >= 100) u.charge = Math.min(1, (u.charge || 0) + dt / K.CHARGE_TIME);
-    u.cd -= dt;
+    u.cd -= dt * (b.haste > 0 ? 1.5 : 1);
     if (!alive(b.enemies).length) break;
     if (u.gauge >= 100 && !u.hold) useUlt(b, u, ev);
     else if (u.cd <= 0) {
@@ -645,7 +667,7 @@ K.step = (b, dt) => {
         const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
         if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2 * (u.tr === 'healup' ? 1.3 : 1)); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
       }
-      const t = target(b, 0, u); if (t) { hit(b, u, t, 1, ev); if ((u.tr === 'chain' && b.rnd() < 0.2 || u.tr === 'dance' && b.rnd() < 0.35) && t.hp > 0) { hit(b, u, t, 1, ev); ev.push({ type: 'trait', unit: u, text: '連撃！', id: u.tr }); } }
+      const t = target(b, 0, u); if (t) { hit(b, u, t, 1, ev); if (u.tr === 'splash') { const o = alive(b.enemies).filter(x => x !== t); if (o.length) hit(b, u, o[Math.floor(b.rnd() * o.length)], 0.3, ev); } if ((u.tr === 'chain' && b.rnd() < 0.2 || u.tr === 'dance' && b.rnd() < 0.35) && t.hp > 0) { hit(b, u, t, 1, ev); ev.push({ type: 'trait', unit: u, text: '連撃！', id: u.tr }); } }
     }
   }
   for (const e of b.enemies) {

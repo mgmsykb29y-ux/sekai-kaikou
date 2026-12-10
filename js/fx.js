@@ -77,6 +77,11 @@ function shape(c, kind, s, col) {
     case 'hex': for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 - Math.PI / 2; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * s, Math.sin(a) * s); } c.closePath(); c.globalAlpha *= .45; c.fill(); c.globalAlpha /= .45; c.lineWidth = s * .12; c.strokeStyle = '#fff'; c.stroke(); break;
     case 'bolt': poly([[.1, -1], [-.6, .15], [-.05, .1], [-.25, 1], [.6, -.2], [.05, -.15]]); c.fill(); outline(); break;
     case 'frame': c.rect(-s, -s * .75, s * 2, s * 1.5); c.lineWidth = s * .22; c.strokeStyle = '#fff'; c.stroke(); break;
+    case 'snow': for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.moveTo(Math.cos(a) * s, Math.sin(a) * s); c.lineTo(-Math.cos(a) * s, -Math.sin(a) * s); } c.lineWidth = s * .22; c.stroke(); c.beginPath(); c.arc(0, 0, s * .28, 0, TAU); c.fill(); break;
+    case 'heart': c.moveTo(0, s * .9); c.bezierCurveTo(s * 1.3, s * .1, s * .7, -s * .9, 0, -s * .3); c.bezierCurveTo(-s * .7, -s * .9, -s * 1.3, s * .1, 0, s * .9); c.fill(); outline(); break;
+    case 'skull': c.arc(0, -s * .1, s * .8, 0, TAU); c.rect(-s * .4, s * .4, s * .8, s * .5); c.fill(); c.beginPath(); c.arc(-s * .3, -s * .1, s * .2, 0, TAU); c.arc(s * .3, -s * .1, s * .2, 0, TAU); c.fillStyle = '#1b1a3a'; c.fill(); break;
+    case 'rock': poly([[-.9, .3], [-.5, -.8], [.4, -.9], [.95, -.1], [.6, .8], [-.5, .9]]); c.fill(); outline(); break;
+    case 'swirl': for (let i = 0; i <= 24; i++) { const a = i * .4, r = s * i / 24; c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } c.lineWidth = s * .2; c.stroke(); break;
     case 'ring': c.arc(0, 0, s, 0, TAU); c.lineWidth = s * .3; c.stroke(); break;
     default: c.arc(0, 0, s, 0, TAU); c.fill();
   }
@@ -222,6 +227,10 @@ const HIT = {
   light: (x, y, th, t, z) => { FX.pillar(x, y + 36, th, { w: (16 + t * 7) * z, h: 200 + t * 60, life: 420 }); FX.spark(x, y, th, 6 + t * 5, { bit: 'star', speed: 220, size: 10 * z, grav: 0 }); },
   dark: (x, y, th, t, z) => { FX.spark(x, y, th, 12 + t * 6, { bit: 'shadow', speed: 150, size: 12 * z, grav: -120, add: false }); FX.ring(x, y, th.c[1], 50 * z); if (t >= 1) FX.shot(x, y, x, y, th, { bit: 'moon', size: 30 * z, life: 340, trail: false }); },
   bolt: (x, y, th, t, z) => { for (let i = 0; i <= t; i++) FX.zap(x + rand(-40, 40), y - 220, x, y, th, { delay: i * dur(60), width: 3 * z }); FX.glow(x, y, th.c[1], 46 * z); },
+  frost: (x, y, th, t, z) => { FX.spark(x, y, th, 9 + t * 6, { bit: 'snow', speed: 220, size: 10 * z, grav: 90, add: false }); FX.ring(x, y + 14, th.c[1], 52 * z, { squash: .4 }); FX.glow(x, y, th.c[2], 44 * z); },
+  quake: (x, y, th, t, z) => { for (let i = 0; i <= 1 + t; i++) FX.ring(x, y + 30, i % 2 ? th.c[1] : th.c[0], (40 + i * 26) * z, { squash: .3, delay: i * dur(70), width: 9 }); FX.spark(x, y + 24, th, 8 + t * 5, { bit: 'rock', speed: 300, size: 9 * z, grav: 760, spread: 2.2, angle: -Math.PI / 2, add: false }); },
+  gale: (x, y, th, t, z) => { slashes(x, y, th, t, z, [-.4, .5, 1.2].slice(0, 2 + Math.min(1, t)), 50, 120); FX.spark(x, y, th, 6 + t * 4, { bit: 'swirl', speed: 230, size: 11 * z, grav: -40, add: false }); },
+  lash: (x, y, th, t, z) => { FX.slash(x, y, th, -.3, 150 * z, { width: 8 * z, bow: .65 }); FX.slash(x, y, th, .5, 140 * z, { width: 6 * z, bow: -.6, delay: dur(80) }); FX.ring(x, y, th.c[2], 36 * z); },
   bits: (bit) => (x, y, th, t, z) => { FX.spark(x, y, th, 7 + t * 6, { bit, speed: 230, size: 10 * z, grav: 160, add: false }); FX.ring(x, y, th.c[2], 40 * z); },
 };
 // 型：move 近接か遠距離か、bit 飛ばすもの、hit 命中の形、name 武器の呼び名
@@ -246,6 +255,11 @@ FX.STYLES = {
   potion: S('薬びん', 'shot', 'splash', { bit: 'bubble', arc: 90, spin: 8 }), shard: S('硝子', 'shot', 'shard', { bit: 'shard', multi: 4, life: 200 }),
   line: S('釣り糸', 'beam', 'splash'), ribbon: S('帯', 'beam', 'paper'), card: S('カード', 'shot', 'shard', { bit: 'paper', multi: 4, spin: 14, life: 220 }),
   firework: S('花火', 'shot', 'boom', { bit: 'star5', size: 16, arc: 110, multi: 3, life: 380 }),
+  ice: S('氷', 'shot', 'frost', { bit: 'snow', multi: 3, size: 13, spin: 8, life: 240 }), rock: S('岩', 'shot', 'quake', { bit: 'rock', size: 15, arc: 70, spin: 8 }),
+  wind: S('風', 'shot', 'gale', { bit: 'swirl', multi: 2, size: 14, spin: 14 }), curse: S('呪詛', 'shot', 'skull', { bit: 'skull', multi: 2, size: 14, arc: 40 }),
+  quake: S('地割れ', 'melee', 'quake'), whip: S('鞭', 'melee', 'lash'), heart: S('ハート', 'shot', 'heart', { bit: 'heart', multi: 3, arc: 60, spin: 6 }),
+  comet: S('流星', 'sky', 'boom', { bit: 'star5', size: 17 }), rain: S('雨', 'sky', 'splash', { bit: 'drop', size: 11 }), eye: S('魔眼', 'beam', 'dark'),
+  snow: S('吹雪', 'sky', 'frost', { bit: 'snow', size: 14 }),
   petal: S('花びら', 'shot', 'burn', { bit: 'petal', multi: 5, spin: 8 }), cross: S('救急', 'shot', 'cross', { bit: 'cross', size: 12, arc: 40, spin: 6 }),
 };
 const style = id => FX.STYLES[id] || FX.STYLES.charge;
@@ -308,6 +322,9 @@ FX.healFx = (x, y, tier = 0) => {
 };
 // 必殺技。caster/targets/allies は {x,y}。命中の時刻を返す
 // type: burst 単体 / nova 全体 / heal / guard / rally
+FX.ULT_MARK = { heal: ['cross', '#3ee686', '#c8ffd9'], guard: ['hex', '#4fb6ff', '#d6f1ff'], rally: ['note', '#ffb321', '#fff0a8'], revive: ['feather', '#ffe27a', '#fffbe0'] };
+const SINGLE = { burst: 1, execute: 1, drain: 1 }, MANY = { nova: 1, multi: 1, freeze: 1, curse: 1, charge: 1, haste: 1 };
+FX.ULT_TYPES = [...Object.keys(SINGLE), ...Object.keys(MANY), ...Object.keys(FX.ULT_MARK)];
 const RACE_SIGIL = { jutsu: 1, kami: 0, mazoku: 1, kijin: 2, kishi: 3, yusha: 1, hito: 0, mamono: 0 };
 FX.ultFx = ({ st, th, type, tier, race, caster, targets, allies, field }) => {
   const s = style(st), z = zoom(tier) * 1.25, d = 1, charge = dur(260);
@@ -315,7 +332,7 @@ FX.ultFx = ({ st, th, type, tier, race, caster, targets, allies, field }) => {
   FX.gather(caster.x, caster.y, th, 14 + tier * 10, { r: 80 + tier * 25, life: 340 });
   FX.pillar(caster.x, caster.y + 40, th, { w: 22 + tier * 12, h: 200 + tier * 70, life: 600, delay: dur(120) });
   const hitAt = charge + dur(220);
-  if (g.SFX) { SFX.ultCharge(tier); setTimeout(() => (type === 'burst' || type === 'nova') ? SFX.ultHit(st, tier) : SFX.support(type), hitAt); }
+  if (g.SFX) { SFX.ultCharge(tier); setTimeout(() => { if (SINGLE[type] || MANY[type]) { SFX.ultHit(st, tier); if (type !== 'burst' && type !== 'nova') setTimeout(() => SFX.support(type), dur(130)); } else SFX.support(type); }, hitAt); }
   const strike = (p, i, big) => {
     const t0 = charge + i * dur(55);
     if (s.move === 'shot') for (let j = 0; j < 3 + tier * 2; j++) FX.shot(caster.x, caster.y, p.x + rand(-16, 16), p.y + rand(-20, 20), th, { bit: s.bit, size: (s.size || 12) * z, delay: t0 + j * dur(28), arc: rand(-90, 120), spin: s.spin || 0, life: 230 });
@@ -331,11 +348,11 @@ FX.ultFx = ({ st, th, type, tier, race, caster, targets, allies, field }) => {
       if (tier >= 2 && big) { FX.pillar(p.x, p.y + 46, th, { w: 70, h: 460, life: 650 }); FX.rays(p.x, p.y, th.c[1], { n: 14, r: 240, life: dur(700), rainbow: tier >= 3 }); FX.ring(p.x, p.y, '#ffffff', 260, { delay: dur(120), width: 18, life: 700 }); }
     }, hitAt + i * dur(55));
   };
-  if (type === 'burst') targets.slice(0, 1).forEach((p, i) => strike(p, i, true));
-  else if (type === 'nova') { targets.forEach((p, i) => strike(p, i, false)); setTimeout(() => FX.ring(field.x, field.y, th.c[1], 240, { width: 22, life: 700 }), hitAt); }
+  if (SINGLE[type]) targets.slice(0, 1).forEach((p, i) => strike(p, i, true));
+  else if (MANY[type]) { targets.forEach((p, i) => strike(p, i, false)); if (type !== 'multi') setTimeout(() => FX.ring(field.x, field.y, th.c[1], 240, { width: 22, life: 700 }), hitAt); }
   else {
     targets.forEach((p, i) => setTimeout(() => s.hit(p.x, p.y, th, tier, zoom(tier), d), hitAt + i * dur(40)));
-    const mark = { heal: ['cross', '#3ee686', '#c8ffd9'], guard: ['hex', '#4fb6ff', '#d6f1ff'], rally: ['note', '#ffb321', '#fff0a8'] }[type];
+    const mark = FX.ULT_MARK[type];
     const mt = { c: [mark[1], mark[2], '#ffffff'], bit: mark[0], g: -160 };
     allies.forEach((p, i) => {
       const t0 = charge + i * dur(60);
@@ -345,6 +362,19 @@ FX.ultFx = ({ st, th, type, tier, race, caster, targets, allies, field }) => {
       if (type === 'guard') FX.shot(p.x, p.y, p.x, p.y, mt, { bit: 'hex', size: 34 + tier * 7, delay: t0, life: 800, trail: false });
     });
   }
+  // 型ごとの上乗せ
+  const ex = (fn, wait = 0) => setTimeout(fn, hitAt + dur(wait)), pt = (c, b, g = -120) => ({ c, bit: b, g });
+  const at0 = targets[0] || field;
+  if (type === 'multi') targets.forEach((p, i) => ex(() => { FX.slash(p.x, p.y, th, -.7 + i * .35, 120 * z, { width: 8 * z }); FX.slash(p.x, p.y, th, .8 - i * .3, 110 * z, { width: 6 * z, delay: dur(40) }); }, i * 60));
+  if (type === 'execute') {
+    ex(() => { FX.flash('#000000', { alpha: .4, life: 320 }); FX.ring(at0.x, at0.y, '#ffffff', 170, { width: 5, life: 420 }); FX.ring(at0.x, at0.y, th.c[0], 100, { width: 6, life: 420 }); FX.slash(at0.x, at0.y, th, -.9, 360 * z, { width: 18 * z, life: 420 }); FX.slash(at0.x, at0.y, th, .9, 360 * z, { width: 18 * z, life: 420, delay: dur(90) }); }, 20);
+  }
+  if (type === 'drain') ex(() => { const gt = pt(['#3ee686', '#ff6b8f', '#ffffff'], 'drop'); allies.forEach((a, i) => { FX.shot(at0.x, at0.y, a.x, a.y, gt, { bit: 'drop', size: 13, life: 520, arc: -90, delay: dur(i * 50) }); FX.healFx(a.x, a.y, 0); }); }, 200);
+  if (type === 'freeze') ex(() => { const it = pt(['#bfe9ff', '#ffffff', '#6bc4ff'], 'snow', 80); FX.flash('#cfeeff', { alpha: .35 }); for (let i = 0; i < 16; i++) FX.fall(field.x + rand(-170, 170), field.y + rand(-70, 90), it, { bit: 'snow', size: rand(9, 16), delay: dur(i * 35), from: 380, life: 520, spin: 3 }); targets.forEach(p => { FX.ring(p.x, p.y + 20, '#bfe9ff', 80, { squash: .4, width: 8 }); FX.spark(p.x, p.y, it, 10, { bit: 'snow', speed: 160, size: 11, add: false }); }); });
+  if (type === 'curse') ex(() => { const ct = pt(['#8b3dff', '#e45cf0', '#f3d9ff'], 'skull', -220); FX.flash('#2a0050', { alpha: .45, life: 520 }); targets.forEach((p, i) => FX.spark(p.x, p.y, ct, 7, { bit: 'skull', speed: 120, size: 15, grav: -230, life: 1000, delay: dur(i * 40), add: false })); FX.rays(field.x, field.y, '#c58bff', { n: 10, r: 260, life: dur(700) }); });
+  if (type === 'charge') ex(() => { const bt = pt(['#ffe65a', '#ffffff', '#ffbc0d'], 'bolt', 0); allies.forEach((a, i) => { FX.zap(a.x + rand(-30, 30), a.y - 260, a.x, a.y, bt, { delay: dur(i * 60), width: 4 }); FX.ring(a.x, a.y + 30, '#ffe65a', 60, { squash: .4, delay: dur(i * 60 + 80) }); FX.spark(a.x, a.y, bt, 8, { bit: 'bolt', speed: 150, size: 10, delay: dur(i * 60 + 80), grav: 0 }); }); }, 120);
+  if (type === 'haste') ex(() => { const wt = pt(['#9bffd6', '#ffffff', '#4fe0b0'], 'swirl', 0); allies.forEach((a, i) => { for (let j = 0; j < 3; j++) FX.line(a.x - 90, a.y + (j - 1) * 20, a.x + 70, a.y + (j - 1) * 20, wt, { width: 5, life: 360, delay: dur(i * 50 + j * 40) }); FX.spark(a.x, a.y, wt, 6, { bit: 'swirl', speed: 140, size: 11, delay: dur(i * 50), grav: 0, add: false }); }); FX.speedlines('#9bffd6', { x: field.x, y: field.y, life: 700 }); }, 100);
+  if (type === 'revive') ex(() => { const rt = pt(['#ffe27a', '#fffbe0', '#ffffff'], 'feather', 70); FX.flash('#fff6c8', { alpha: .45, life: 600 }); allies.forEach((a, i) => { FX.rays(a.x, a.y, '#ffe27a', { n: 12, r: 150, life: dur(800), delay: dur(i * 60) }); for (let j = 0; j < 4; j++) FX.fall(a.x + rand(-40, 40), a.y + rand(-20, 20), rt, { bit: 'feather', size: 13, delay: dur(i * 60 + j * 70), from: 300, life: 700, spin: 2 }); }); FX.ring(field.x, field.y, '#ffe27a', 260, { width: 20, life: 800 }); }, 60);
   setTimeout(() => { if (tier >= 1) FX.flash(th.c[1], { alpha: .28 + tier * .08 }); if (tier >= 2) FX.speedlines('#fff', { x: field.x, y: field.y }); }, hitAt);
   return hitAt;
 };
