@@ -746,6 +746,35 @@ function skillScan(b, ev, n) {
     }
   }
 }
+// ---- 次の目標：いまの状態から、いちばん近い目標を1つだけ選ぶ（新しい仕組みではなく、既存の情報の見せ方） ----
+K.nextGoal = (s, now = Date.now()) => {
+  const g = (t, to) => ({ t, to }), r = K.reach(s), ids = Object.keys(s.chars);
+  if (K.loginReady(s, now) && s.hero && s.hero.name) return g('ログインボーナスを受け取れます', 'login');
+  if (!s.cleared && !s.rev) return g('最初の戦いに出てみましょう（出撃する）', 'battle');
+  if (K.questReady(s)) return g('頼まれごとの報酬が受け取れます', 'quest');
+  if (K.achReady(s)) return g('実績の報酬が受け取れます', 'ach');
+  if (K.introReady(s, now)) return g('「はじめの七日」の報酬が受け取れます', 'login');
+  if (K.launchReady(s, now)) return g('配信記念の報酬が受け取れます', 'login');
+  if (K.freeReady(s, now) && r < 30) return g('今日の無料召喚が引けます', 'summon');
+  const ev = ids.find(id => K.canEvolve(s, id));
+  if (ev) return g('「' + K.dispName(s, ev) + '」を進化できます', 'team');
+  const ul = [[D.SHOP_OPEN, '余白堂'], [K.MAT_OPEN, '曜日の頁'], [K.EV_OPEN, '週替わり'], [K.TRIAL_OPEN.attr, '特別な頁'], [K.SWARM_OPEN, '群れの頁'], [K.DS[0].unlock, '降臨']].filter(x => x[0] > r).sort((a, b) => a[0] - b[0]);
+  if (ul.length && ul[0][0] - r <= 6) return g('あと' + (ul[0][0] - r) + 'ステージ読むと「' + ul[0][1] + '」が開きます', 'battle');
+  if (s.pity >= K.PITY - 20 && s.shiori >= K.PULL_COST) return g('★3の確定まであと' + (K.PITY - s.pity) + '回です', 'summon');
+  if (K.evReady(s, now)) return g('今週の週替わりに挑めます', 'event');
+  if (K.fsReady(s, now)) return g('祭りが開かれています', 'fest');
+  if (K.ssReady(s, now)) return g('季節の頁に挑めます', 'season');
+  if (K.dsReady(s, now)) return g('降臨に挑めます', 'descent');
+  const aw = ids.find(id => K.canAwaken(s, id));
+  if (aw) return g('「' + K.dispName(s, aw) + '」を覚醒できます', 'team');
+  const sh = ids.find(id => K.canShu(s, id));
+  if (sh) return g('「' + K.dispName(s, sh) + '」に朱入れができます', 'team');
+  if (K.canRevise(s) && !(s.rev >= 2)) return g('第' + (s.rev + 2) + '版を始められます', 'profile');
+  if (ul.length) return g('あと' + (ul[0][0] - r) + 'ステージ読むと「' + ul[0][1] + '」が開きます', 'battle');
+  if (r < K.MAX_STAGE) return g('次のステージへ：' + K.stageInfo(Math.min(K.MAX_STAGE, r + 1)).label, 'battle');
+  if (K.towerOpen(s)) return g('果てなき書庫に挑もう（最高 ' + (s.tower || 0) + '階）', 'tower');
+  return g('図鑑を埋めよう（' + ids.length + '/' + D.CHARS.length + '）', 'zukan');
+};
 // ---- 合いの手（連筆）：必殺のあと、縁のある仲間が順に筆をつないで追撃する ----
 // 縁＝同じ属性か、同じ種族（両方なら強い縁）。つながるほど威力が増し、3人以上つながると最後に全体へ「大団円」
 K.LINK_MAX = 4;

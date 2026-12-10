@@ -92,7 +92,7 @@ const TIPS = [
   { id: 'expl', sel: '[data-g=expl]', when: () => true, text: '<b>探索所</b>：編成にいない仲間を送り出すと、4時間後にインク・紙・しおり飾りを持ち帰ります。' },
   { id: 'swarm', sel: '#swarm:not([disabled])', when: () => true, text: '<b>群れの頁</b>：小さな敵が30体、波で押し寄せます。必殺でまとめて倒す爽快な戦いです。最短記録も残ります。' },
   { id: 'diff', sel: '[data-g=diff] [data-diff="1"]:not([disabled])', when: () => true, text: '読み終えたステージは、<b>HARD</b>で再挑戦できます。敵がずっと強くなる代わりに、ごほうびが増えます。さらに<b>VERY HARD</b>も。' },
-  { id: 'rank', sel: '[data-m=ability]', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
+  { id: 'rank', sel: '[data-m=profile]', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;
 let steps = null, at = 0, replay = false, onEnd = null, timer = 0, layer = null, shownStep = null, lostAt = 0, target = null, host;

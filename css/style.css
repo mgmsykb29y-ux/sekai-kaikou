@@ -812,3 +812,12 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .skban.shu{border-color:#ff6a3a;box-shadow:0 0 20px 0 #ff6a3a}
 @keyframes skin{0%{transform:translateX(-110%);opacity:0}14%{transform:none;opacity:1}78%{transform:none;opacity:1}100%{transform:translateX(-30%);opacity:0}}
 .skcard{border-left:4px solid var(--gold)}
+
+.hubM{left:50%;transform:translateX(-50%)}
+.goalband{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 7px;padding:7px 12px;border-radius:12px;border:1.5px solid #ffd34d;background:linear-gradient(90deg,rgba(80,50,10,.88),rgba(40,26,70,.88));color:#fff4cf;font:inherit;font-size:13px;text-align:left;box-shadow:0 0 12px rgba(255,211,77,.25)}
+.goalband small{flex:none;font-size:10.5px;font-weight:700;color:#2a1a00;background:#ffd34d;border-radius:8px;padding:2px 7px}
+.goalband span{flex:1;min-width:0;line-height:1.25}.goalband i{font-style:normal;font-size:20px;color:#ffd34d}
+.goalbar{margin:8px 0;padding:7px 10px;border-radius:10px;border:1.5px solid #ffd34d;background:rgba(60,40,10,.75);color:#fff4cf;font-size:13px;text-align:center}
+.goalbar small{display:block;font-size:10.5px;color:#ffd34d;font-weight:700}
+.pgs{display:grid;gap:8px}.pgbtn{display:flex;align-items:center;gap:10px;text-align:left}
+.pgbtn .pgic{width:44px;height:44px;object-fit:contain;flex:none}.pgbtn small{display:block;font-size:11px;opacity:.85}.pgbtn.lockd{opacity:.55}
