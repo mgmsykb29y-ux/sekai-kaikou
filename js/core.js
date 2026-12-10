@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', lim: {}, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0 }, lim: {}, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -59,7 +59,7 @@ K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => K.reach(s) >= h.at ? i : r, 0
 K.stats = (s, id) => {
   const c = D.charById(id), o = s.chars[id], role = D.ROLES[c.role];
   const lv = o.lv - 1;
-  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb) * (o.shu ? K.SHU_MULT : 1);
+  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb) * (o.shu ? K.SHU_MULT : 1) * ((D.BOOST && D.BOOST[id]) || 1);
   let atk = m * role.atk, hp = m * role.hp * 9;
   if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
   const w = K.worn(s, id);
@@ -1104,6 +1104,7 @@ K.sanitize = (raw, now) => {
   const ss0 = raw.ss || {}; s.ss = { k: String(ss0.k || ''), t: [0, 1, 2, 3].map(i => ss0.t && ss0.t[i] ? 1 : 0), pt: Math.min(99999, Math.floor(K.num(ss0.pt))), day: String(ss0.day || ''), n: Math.min(99, Math.floor(K.num(ss0.n))), sh: Math.min(99, Math.floor(K.num(ss0.sh))) };
   const rd = raw.redo || {}; s.redo = { snap: typeof rd.snap === 'string' && rd.snap.length < 60000 ? rd.snap : null, after: Math.floor(K.num(rd.after, -1)) };
   const hp0 = raw.helper || {}; s.helper = { day: String(hp0.day || ''), id: D.charById(hp0.id) ? hp0.id : '' };
+  s.rk = { xp: Math.min(1e9, Math.floor(K.num((raw.rk || {}).xp))) };
   s.lim = {}; Object.keys(raw.lim || {}).slice(0, 40).forEach(k => { s.lim[String(k).slice(0, 30)] = Math.min(9999, Math.floor(K.num(raw.lim[k]))); });
   { const l0 = raw.lc || {}; s.lc = { got: Math.min(0x3fff, Math.floor(K.num(l0.got))), free: String(l0.free || '') }; }
   const ds0 = raw.ds || {}; s.ds = { f: [0, 1, 2].map(i => ds0.f && ds0.f[i] ? 1 : 0), day: String(ds0.day || ''), n: Math.min(99, Math.floor(K.num(ds0.n))) };
@@ -1159,5 +1160,15 @@ K.exportCode = s => btoa(unescape(encodeURIComponent(K.encode(s))));
 K.importCode = (code, now) => K.decode(decodeURIComponent(escape(atob(code.trim()))), now);
 
 g.K = K;
+// ---- 読者ランク ----
+K.rkNeed = lv => 120 + lv * 70; // lv から lv+1 に上がるのに必要な経験
+K.rkLv = s => { let xp = (s.rk && s.rk.xp) || 0, lv = 1; while (lv < D.READER_MAX && xp >= K.rkNeed(lv)) { xp -= K.rkNeed(lv); lv++; } return lv; };
+K.rkInto = s => { let xp = (s.rk && s.rk.xp) || 0, lv = 1; while (lv < D.READER_MAX && xp >= K.rkNeed(lv)) { xp -= K.rkNeed(lv); lv++; } return { lv, xp, need: lv >= D.READER_MAX ? 0 : K.rkNeed(lv) }; };
+K.rkTitle = lv => D.READER_TITLES[Math.min(D.READER_TITLES.length, Math.ceil(lv / 10)) - 1];
+K.rkReward = lv => ({ shiori: 100 + lv * 12 + (lv % 10 === 0 ? 1000 : 0) + (lv % 5 === 0 ? 300 : 0), paper: lv % 5 === 0 ? 200 * lv : 0 });
+K.rkAdd = (s, xp) => { s.rk = s.rk || { xp: 0 }; const from = K.rkLv(s); s.rk.xp = Math.min(1e9, s.rk.xp + Math.floor(xp)); const to = K.rkLv(s), out = { from, to, shiori: 0, paper: 0 };
+  for (let l = from + 1; l <= to; l++) { const r = K.rkReward(l); s.shiori += r.shiori; s.paper += r.paper; out.shiori += r.shiori; out.paper += r.paper; }
+  return to > from ? out : null; };
+{ const fin0 = K.finish; K.finish = (s, b, now) => { const got = fin0(s, b, now); if (got && b.over === 1) { const g = Math.floor(8 + Math.min(150, b.n || 0) * 0.6) * (got.first ? 3 : 1); const up = K.rkAdd(s, g); got.rkGain = g; if (up) got.rk = up; } return got; }; }
 if (typeof module !== 'undefined') module.exports = K;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.58.0';
+D.VERSION = '0.59.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -248,6 +248,15 @@ const C = [
 ['hatsuyume','ハツユメ',2,'beni','kijin','atk','multi',['凧を引く子','凧に乗る子','初夢の凧龍'],['ぴゅー','福札の連投','凧龍の昇り'],'human'],
 ['koibumi','コイブミ',2,'shi','mamono','heal','heal',['手紙の雛','手紙の翼の癒し手','恋文の大白鳥'],['ぴよぴよ','恋文の癒し','ハートの大翼'],'human'],
 ['kaburi','カブリ',2,'beni','mamono','sup','nova',['シーツの子','お菓子を抱える子','仮装の大お化け王'],['ばあ','お菓子の雨','仮装の大行進'],'human'],
+['tsumugi','ツムギ',3,'kin','kami','atk','nova',['糸車の織り手', '金糸の機の織り手', '物語の大機の女神'],['ひとすじ', '光の布を織る', '大機・金糸の滝'],'human'],
+['sorakake','ソラカケ',3,'sui','yusha','atk','burst',['天馬の見習い', '雲を駆ける騎手', '天翔ける騎士王'],['ひひん', '星穿ちの槍', '天翔・流星突き'],'human'],
+['minamo','ミナモ',3,'sou','mamono','heal','heal',['浅瀬の人魚', '貝の笛の歌い手', '大海の歌姫'],['ぽこぽこ', '泡の癒し', '大海の大合唱'],'human'],
+['suisei','スイセイ',3,'shi','kishi','atk','multi',['流れ星を追う騎士', '光の尾の騎士', '彗星の大騎士'],['すたっ', '尾を引く連突', '彗星・夜空裂き'],'human'],
+['karei','カレイ',3,'beni','jutsu','atk','nova',['万華鏡の見習い', '色ガラスの花の術師', '万華鏡の大魔導師'],['きらり', '色ガラスの花', '大円環・万華鏡'],'human'],
+['guruli','グルリ',3,'sou','kijin','def','guard',['風車の機械の子', '風の壁の機械', '風車の大要塞'],['くるくる', '風の壁', '大風車・城壁'],'human'],
+['orugo','オルゴ',3,'sou','kijin','sup','haste',['オルゴールの子', '音符舞う少女', '聖夜の大音箱'],['ちりん', '雪の音色', '大音箱・聖夜の調べ'],'human'],
+['bonbo','ボンボ',3,'shi','hito','atk','burst',['湯煎の見習い', 'チョコ弾の菓子師', '甘味の大菓子匠'],['とろり', 'チョコの弾', '大噴水・甘味の洪水'],'human'],
+['houtai','ホウタイ',3,'kin','mazoku','atk','curse',['目覚めの包帯の子', '包帯の鞭使い', '砂の大王'],['ぐるぐる', '包帯の鞭', '大王の棺'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 必殺の型の振り分け：★3は元の型のまま。★1・★2は元の型ごとに順に新しい型へ回す（3人に1人が変わる）
@@ -385,6 +394,15 @@ Object.assign(D.STYLE, {
   hatsuyume: ['wind','tag','thunder'],
   koibumi: ['heart','feather','heart'],
   kaburi: ['star','bomb','moon'],
+  tsumugi: ['ribbon', 'ribbon', 'light'],
+  sorakake: ['arrow', 'spear', 'comet'],
+  minamo: ['bubble', 'water', 'water'],
+  suisei: ['spear', 'comet', 'comet'],
+  karei: ['star', 'shard', 'orb'],
+  guruli: ['wind', 'shield', 'cannon'],
+  orugo: ['bell', 'sound', 'snow'],
+  bonbo: ['heart', 'potion', 'heart'],
+  houtai: ['ribbon', 'whip', 'dark'],
 });
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -1125,7 +1143,7 @@ D.IMAGES = D.IMAGES.concat(['ss_haru', 'ss_natsu', 'ss_aki', 'ss_fuyu', 'ss_haru
 D.IMAGES = D.IMAGES.concat(['rejimaru', 'hakka', 'touma', 'kodama', 'kasane', 'inari', 'tsunomaru', 'inta', 'beruze', 'hanemaru', 'tenbin', 'mikaera', 'hoshimi', 'zureko', 'jigen', 'wasure', 'uragae', 'shirogane', 'kobito', 'michishirube', 'rasuti', 'nejimaki', 'boira', 'daina', 'fuda', 'hotate', 'iroha', 'mofu', 'yumekai', 'utsutsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['koori', 'zeppan', 'dacho', 'botsu', 'nurie', 'hakushi', 'keisen', 'buriza', 'goyaku', 'shimei', 'pensaki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
-D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
+D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
@@ -1148,6 +1166,9 @@ D.CHARMS = [
   { id: 'c_aki', kind: 'season', key: 'aki', mark: '秋', name: '紅葉のしおり', eff: 'loot', base: 0.08, step: 0.026, text: '勝ったときのインクと紙が増える', bg: 'sabaku', trait: 'pack' },
 ];
 // ---- 改訂版（転生） ----
+// ---- 読者ランク（勝つほど上がる。上がるたびにしおり） ----
+D.READER_MAX = 100;
+D.READER_TITLES = ['新米読者', '常連読者', '熟練読者', '古参読者', '書庫の友', '書庫の賓客', '物語の同伴者', '頁の守り手', '稀代の読者', '伝説の読者'];
 D.TITLES = ['推敲者', '校閲者', '編集長', '大作家'];
 D.REV_INTRO = [
   '白い頁に記した一行が、朝の光にじんだ。',
@@ -1232,11 +1253,11 @@ D.IMAGES = D.IMAGES.concat(D.FESTS.map(x => x.boss.img), D.FESTS.map(x => x.mook
 // ---- 極の頁（降臨ボスを、条件つきで、さらに強くして再び挑む。常設） ----
 // ---- 限定ガチャ（期間だけ。限定の仲間は、このガチャでしか出ない。chars は絵が届いたら入れる） ----
 D.GACHAS = [
-  { id: 'anniv', name: '周年超祭', tier: 3, start: annivEdge(-5), end: annivEdge(5), r3: 0.10, pick: 0.75, ceil: 50, chars: [] },
-  { id: 'newyear', name: '超・新春祭', tier: 3, start: [12, 27], end: [1, 7], r3: 0.09, pick: 0.65, ceil: 60, chars: [] },
-  { id: 'xmas', name: '聖夜の限定召喚', tier: 2, start: [12, 20], end: [12, 26], r3: 0.06, pick: 0.5, ceil: 100, chars: [] },
-  { id: 'valen', name: '恋文の限定召喚', tier: 2, start: [2, 10], end: [2, 16], r3: 0.06, pick: 0.5, ceil: 100, chars: [] },
-  { id: 'halloween', name: '仮装の限定召喚', tier: 2, start: [10, 24], end: [10, 31], r3: 0.06, pick: 0.5, ceil: 100, chars: [] },
+  { id: 'anniv', name: '周年超祭', tier: 3, start: annivEdge(-5), end: annivEdge(5), r3: 0.10, pick: 0.75, ceil: 50, chars: ['tsumugi', 'sorakake', 'minamo'] },
+  { id: 'newyear', name: '超・新春祭', tier: 3, start: [12, 27], end: [1, 7], r3: 0.09, pick: 0.65, ceil: 60, chars: ['suisei', 'karei', 'guruli'] },
+  { id: 'xmas', name: '聖夜の限定召喚', tier: 2, start: [12, 20], end: [12, 26], r3: 0.06, pick: 0.5, ceil: 100, chars: ['orugo'] },
+  { id: 'valen', name: '恋文の限定召喚', tier: 2, start: [2, 10], end: [2, 16], r3: 0.06, pick: 0.5, ceil: 100, chars: ['bonbo'] },
+  { id: 'halloween', name: '仮装の限定召喚', tier: 2, start: [10, 24], end: [10, 31], r3: 0.06, pick: 0.5, ceil: 100, chars: ['houtai'] },
 ];
 D.XTREME = [
   { ds: 0, cond: 'three', name: '極・三人の頁', text: '出撃できるのは先頭の3人だけ。' },
@@ -1390,6 +1411,7 @@ D.EVO_NAMES = {
 D.EVO_NAMES.tonari = ['トナ橇引', 'ビャクヤ配獣'];
 D.EVO_NAMES.koibumi = ['コイ手紙', 'コイブミ白鳥'];
 D.EVO_NAMES.kaburi = ['カブリ帽子', 'カブリ王'];
+D.EVO_NAMES.minamo = ['ミナモ浅瀬', 'ミナモ歌姫'];
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
 // 属性の召喚が開く曜日（0=日…6=土）。土曜は全属性、日曜は特別な召喚
 D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
@@ -1430,6 +1452,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.59.0', '12/10', ['限定召喚の仲間9体を追加（周年：ツムギ・ソラカケ・ミナモ／新春：スイセイ・カレイ・グルリ／聖夜：オルゴ／恋文：ボンボ／仮装：ホウタイ）。周年と新春の3体は、とくに強い', '「読者ランク」：戦いに勝つと経験が貯まり、上がるたびにしおり（初めて倒す相手は経験3倍）', '会話の演出：話している仲間の姿が左右から入り、「！」で弾み、「……」で沈み、「？」で首をかしげる']],
   ['0.58.0', '12/10', ['「配信記念」：配信から14日のあいだ、毎日ごほうびと、1日1回の無料10連（★3が6%）', '限定召喚の仕組み：周年超祭（最も当たりやすい）・超・新春祭・聖夜・恋文・仮装。期間だけ開き、決まった回数まわすと限定の仲間が必ず出る（限定の仲間は順次追加）', '祭りが強くなった：まず通常の敵3組、そのあとに壮大な新しいボス。初勝利で仲間（ウタゲ・クルミ・ハツユメ・コイブミ・カブリ）が加わり、持っていれば限界突破', '祭りの敵と仲間の絵を新しくした（仲間は210体から215体に）', '極の頁をさらに強く（いちばん難しい枠）']],
   ['0.57.0', '12/10', ['周年祭の期間を「公開日の前後5日」に変更（日付は1か所で決まる）', '極の頁は、自動プレイで測って、いちばん難しい枠として据え置き（今のところ、ほぼ勝てない強さ）', '祭りの限定ボスの強さを自動プレイで確認', '祭りのボス5体の名前と物語を、専用絵に合わせて変更（ケーキ塔・胡桃割り・大凧・大白鳥・お化け）']],
   ['0.56.0', '12/10', ['メニューに「はじめの七日」（始めて七日間の導入目標。全部受け取るとごほうび）', '「祭り」：周年・クリスマス・正月・バレンタイン・ハロウィンの期間だけ現れる限定ボス（祭・大祭の2段階）', '「極の頁」：降臨のボスを、3人だけ・回復なし・60秒以内の縛りで、さらに強くして再挑戦（初制覇で大きな報酬、最短時間を記録）', '実績が6つ増えた']],
@@ -1470,8 +1493,10 @@ D.NOTES = [
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
 D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
 // 分岐の絵を持たない★3（追加仲間は最終進化がひとつだけ）
-D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura'];
+D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai'];
 D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu', 'tonari', 'hina', 'himari', 'akane'];
+// 限定の仲間の強さ（周年・新春は特に強い）
+D.BOOST = { tsumugi: 1.3, sorakake: 1.3, minamo: 1.3, suisei: 1.28, karei: 1.28, guruli: 1.28, orugo: 1.12, bonbo: 1.12, houtai: 1.12 };
 D.FEST_ONLY = ['utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
@@ -1503,7 +1528,7 @@ Object.assign(D.CTRAITS, {
   grit: ['不屈', '倒れる傷を一度だけ耐え、体力2割で立つ'],
 });
 (() => {
-  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', namakura: 'critx', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', namakura: 'critx', tsumugi: 'echo', sorakake: 'rush', minamo: 'dew', suisei: 'charger', karei: 'daze', guruli: 'thorny', orugo: 'tide', bonbo: 'splash', houtai: 'grit', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
     atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn', 'spurt', 'rush', 'vigor', 'glutton', 'echo', 'might', 'splash', 'lucky', 'daze', 'critx', 'tide', 'solo', 'swift', 'charger'],
     def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn', 'taunt', 'tough', 'thorny', 'grit', 'dew', 'taunt', 'tough', 'grit'],

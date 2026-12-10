@@ -51,6 +51,7 @@ const MI = {
   interlude: '<path d="M4 6h40v7H4z" fill="#a52a3a"/><path d="M6 13q10 9 4 29H6zM42 13q-10 9-4 29h4z" fill="#e8485a"/><path d="M19 42l5-16 5 16z" fill="#ffd964"/>',
   fest: '<path d="M24 4l5 10 11 1.500-8 7.500 2 11-10-5.500L14 34l2-11-8-7.500L19 14z" fill="#ffd964"/><circle cx="24" cy="43" r="2.500" fill="#e8485a" stroke="none"/>',
   launch: '<path d="M24 4l5 10 11 1.500-8 7.500 2 11-10-5.500L14 34l2-11-8-7.500L19 14z" fill="#ffd964"/><circle cx="24" cy="43" r="2.500" fill="#e8485a" stroke="none"/>',
+  reader: '<path d="M24 4l5 10 11 1.500-8 7.500 2 11-10-5.500L14 34l2-11-8-7.500L19 14z" fill="#ffd964"/><circle cx="24" cy="43" r="2.500" fill="#e8485a" stroke="none"/>',
   extreme: '<path d="M24 4q-12 12-12 22a12 12 0 0 0 24 0q0-10-12-22z" fill="#ff6a3a"/><path d="M24 18q-6 7-6 12a6 6 0 0 0 12 0q0-5-6-12z" fill="#ffd964"/>',
   intro: '<path d="M24 42V22" fill="none" stroke-width="3"/><path d="M24 24q-14 0-16-14 14 0 16 14z" fill="#62cd8d"/><path d="M24 28q12 0 14-12-12 0-14 12z" fill="#8fe0a8"/>',
   reset: '<path d="M9 24a15 15 0 1 1 5 11" fill="none" stroke="#fff" stroke-width="4.500"/><path d="M5 34l2-13 11 7z" fill="#ffd964"/><path d="M24 15l2.500 6 6.500.5-5 4.200 1.600 6.300L24 28.500l-5.600 3.500 1.600-6.300-5-4.200 6.500-.5z" fill="#ffd964" stroke="none"/>',

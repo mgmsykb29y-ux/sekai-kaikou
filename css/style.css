@@ -751,3 +751,25 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .tscr .whale.tem{width:min(70vw,290px)}
 
 #lptip .rwnow{font-size:12px;margin:3px 0;opacity:.85}#lptip .rwnow.ok{color:#ffe27a;font-weight:700}
+
+/* 会話の立ち絵 */
+.spk{position:relative;height:124px;margin:4px 0 30px;pointer-events:none}
+.spk .spkpic{position:absolute;bottom:0;width:112px;height:112px;filter:drop-shadow(0 4px 8px #0008);animation:spkin .45s cubic-bezier(.2,1.4,.4,1) both}
+.spk.l .spkpic{left:6px}.spk.r .spkpic{right:6px;transform:scaleX(-1);animation-name:spkinr}
+.spk .spkpic *{max-width:100%;max-height:100%}
+.spk .spkname{position:absolute;top:8px;padding:2px 12px;border-radius:12px;background:linear-gradient(90deg,var(--a,#7d4fc4),#0000);color:#fff;font:700 13px var(--m);text-shadow:0 1px 3px #000}
+.spk.l .spkname{left:124px}.spk.r .spkname{right:124px;background:linear-gradient(270deg,var(--a,#7d4fc4),#0000)}
+.spk.joy .spkpic{animation:spkin .45s cubic-bezier(.2,1.4,.4,1) both,spkjoy .5s .45s ease-out 2}
+.spk.r.joy .spkpic{animation:spkinr .45s cubic-bezier(.2,1.4,.4,1) both,spkjoyr .5s .45s ease-out 2}
+.spk.dim .spkpic{filter:drop-shadow(0 4px 8px #0008) brightness(.78) saturate(.8)}
+.spk.ask .spkpic{animation:spkin .45s cubic-bezier(.2,1.4,.4,1) both,spkask 1.2s .45s ease-in-out 2}
+.nowline{animation:nowline .5s ease-out both}.nowline.joy{animation:nowline .5s ease-out both,spkshake .35s .1s linear 1}
+.nowline.dim{opacity:.85}
+@keyframes spkin{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes spkinr{from{opacity:0;transform:scaleX(-1) translateX(-40px)}to{opacity:1;transform:scaleX(-1)}}
+@keyframes spkjoy{50%{transform:translateY(-14px)}}
+@keyframes spkjoyr{50%{transform:scaleX(-1) translateY(-14px)}}
+@keyframes spkask{30%{transform:rotate(-5deg)}70%{transform:rotate(5deg)}}
+@keyframes spkshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+@keyframes nowline{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.spk .spkpic,.nowline{animation:none!important}}

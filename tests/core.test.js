@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 215);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 70, 37]);
+assert.strictEqual(D.CHARS.length, 224);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 70, 46]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -543,6 +543,13 @@ console.log('ok17');
   const t = K.newState(now); t.shiori = 1e9; let got = 0; for (let i = 0; i < 12; i++) { const o = K.pull(t, bs[0], 10); got += o.filter(x => bs[0].picks.includes(x.id)).length; }
   assert.ok(got >= 2, '60回で必ず限定が出る'); assert.ok(t.lim[bs[0].key] >= 0);
   assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(t)), now).lim[bs[0].key], t.lim[bs[0].key]);
-  g.chars = save; assert.ok(K.banners(now, s).every(b => !b.lim));
+  g.chars = save; assert.ok(K.banners(now, s)[0].lim); assert.ok(D.BOOST.tsumugi > 1);
   console.log('ok-launch');
+}
+// ---- 読者ランク ----
+{
+  const s = K.newState(Date.now()); assert.strictEqual(K.rkLv(s), 1); const up = K.rkAdd(s, 1e5); assert.ok(up && up.to > 1 && up.shiori > 0);
+  assert.ok(K.rkLv(s) <= D.READER_MAX); assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), Date.now()).rk.xp, s.rk.xp);
+  const b = K.newBattle(s, 1, Math.random); b.over = 1; const before = s.rk.xp; const g = K.finish(s, b); assert.ok(s.rk.xp > before && g.rkGain > 0);
+  console.log('ok-rank');
 }

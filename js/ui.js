@@ -45,7 +45,7 @@ function drawTop() {
   const rank = D.HERO_RANKS[K.heroRank(S)];
   const t = K.title(S);
   $('#top').innerHTML = `<div class="face${t ? ' title' + Math.min(4, S.rev) : ''}">${A.hero(S.hero.g, 0)}</div>
-    <div class="who">${esc(S.hero.name)}<small>${t || K.towerTitle(S.tower) ? `<b class="ttl">${[t, K.towerTitle(S.tower)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
+    <div class="who">${esc(S.hero.name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) ? `<b class="ttl">${[t, K.towerTitle(S.tower)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
 const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)), summon: S.shiori >= 1000 });
@@ -660,7 +660,12 @@ function story(title, lines, done, bg) {
   let i = 0;
   telling = true; syncBgm();
   const show = () => {
-    const o = overlay(`<div class="card"><h2>${title}</h2><div style="font:16px/2 var(--m)">${lines.slice(0, i + 1).map(l => `<p>${l}</p>`).join('')}</div></div><button class="btn pri">${i < lines.length - 1 ? 'つづき' : '進む'}</button>`, bg);
+    // 会話の演出：話している仲間の姿が、左右から入って話す。「！」で弾み、「……」で沈み、「？」で首をかしげる
+    const cur = lines[i], mm = /^([^「（\s]{1,10})「/.exec(cur), spc = mm && D.CHARS.find(x => x.name === mm[1]);
+    const mood = /！」?$/.test(cur) ? 'joy' : /[…。]」?$/.test(cur) && /……/.test(cur) ? 'dim' : /？」?$/.test(cur) ? 'ask' : '';
+    const stage = spc ? `<div class="spk ${i % 2 ? 'r' : 'l'} ${mood}" style="--a:${attrColor(spc.id)}"><div class="spkpic">${A.char(spc.id, S.chars[spc.id] ? S.chars[spc.id].stage : 0, S.chars[spc.id] ? S.chars[spc.id].br : 0)}</div><div class="spkname">${spc.name}</div></div>` : '';
+    const o = overlay(`<div class="card">${stage}<h2>${title}</h2><div style="font:16px/2 var(--m)">${lines.slice(0, i + 1).map((l, k) => `<p${k === i ? ' class="nowline ' + mood + '"' : ''}>${l}</p>`).join('')}</div></div><button class="btn pri">${i < lines.length - 1 ? 'つづき' : '進む'}</button>`, bg);
+    if (spc && mood === 'joy') { try { SFX.tap && SFX.tap(); } catch (e) {} }
     $('button', o).onclick = () => { if (++i < lines.length) show(); else { telling = false; closeOverlay(); syncBgm(); done && done(); } };
   };
   show();
@@ -982,6 +987,7 @@ function result() {
   clearInterval(timer); $('#pops').innerHTML = '';
   const before = K.power(S), rankBefore = K.heroRank(S);
   const got = K.finish(S, b); save(); drawTop();
+  if (got && got.rk) setTimeout(() => { popTop(innerWidth / 2, innerHeight * .25, `読者ランク ${got.rk.to}！　${SHIORI(got.rk.shiori)}`, 'crit'); SFX.reveal(2); drawTop(); }, 700);
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
   const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ss:') ? K.ssRecommend(b) : String(b.material).startsWith('ds:') ? K.dsRecommend(b) : String(b.material).startsWith('ev:') ? K.evRecommend(b) : String(b.material).startsWith('fs:') ? K.fsRecommend(b) : String(b.material).startsWith('xt:') ? K.xtRecommend(b) : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
   const toTrial = () => { closeOverlay(); stopBattle(); trialSel = b.trial.id; render(); };
@@ -1334,7 +1340,7 @@ function achCard() {
 // ---- メニュー（アイコンの一覧）と、その先の頁 ----
 let msub = null;
 const $$ = s => $(s) || {};
-const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', interlude: '幕間', launch: '配信記念', intro: 'はじめの七日', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
+const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', interlude: '幕間', launch: '配信記念', reader: '読者ランク', intro: 'はじめの七日', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
 const soonInfo = (n, d) => overlay(`<div class="card center"><h2>${n}</h2><div class="sub">これから追加します</div><p>${d}</p></div><button class="btn pri" id="c">閉じる</button>`),
   lockInfo = t => popTop(innerWidth / 2, innerHeight * .38, t);
 const toBattle = sel => () => { go('battle'); trialSel = sel; render(); $('#view').scrollTop = 0; };
@@ -1375,6 +1381,7 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
     { k: 'interlude', n: '幕間', b: K.interUnread(S) > 0, go: () => sub('interlude') },
   ] },
   { h: 'きろく', sub: '版・設定・データ', t: 'rec', list: [
+    { k: 'reader', n: '読者ランク', go: () => sub('reader') },
     { k: 'rev', n: '改訂版', go: () => sub('rev') },
     { k: 'set', n: '設定', go: () => sub('set') },
     { k: 'data', n: 'データ', go: () => sub('data') },
@@ -1413,6 +1420,9 @@ function more() {
     bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
+    reader: (() => { const r = K.rkInto(S), nx = K.rkReward(r.lv + 1); return `<div class="card center" data-g="reader"><h2>読者ランク</h2><div class="big">Lv${r.lv}　${K.rkTitle(r.lv)}</div>
+      ${r.need ? `<div class="meter"><i style="width:${r.xp / r.need * 100}%"></i></div><div class="sub">次のランクまで あと${f(r.need - r.xp)}（戦いに勝つと貯まります。初めて倒す相手は3倍）</div><div class="sub">次の報酬：${SHIORI(nx.shiori)}${nx.paper ? '　' + PAPER(nx.paper) : ''}</div>` : '<div class="sub">最高ランクです</div>'}</div>
+      <div class="card"><h2>ランクの報酬</h2>${[5, 10, 20, 30, 50, 100].map(l => { const x = K.rkReward(l); return `<div class="shoprow"><div class="grow"><b>Lv${l}</b>　${K.rkTitle(l)}</div><div>${SHIORI(x.shiori)}${x.paper ? ' ' + PAPER(x.paper) : ''}</div></div>`; }).join('')}<div class="sub">ほかのランクでも、上がるたびにしおりが届きます。</div></div>`; })(),
     launch: `<div class="card center" data-g="launch"><h2>配信記念</h2><div class="sub">配信を記念して、${D.LAUNCH.days}日のあいだ、毎日ごほうびが届きます。受け取りは1日1回。召喚の頁では、毎日1回、無料の10連（★3が6%）も引けます。</div><div class="big">いま ${K.launchDay(Date.now()) + 1}日目／${D.LAUNCH.days}日</div></div>
       <div class="card">${D.LAUNCH_LOGIN.map((v, i) => { const cur = i === K.launchDay(Date.now()), got = K.launchGot(S, i); return `<div class="shoprow"><div class="grow"><b>${i + 1}日目</b>${i === 6 || i === 13 ? '　<small>（特別）</small>' : ''}</div><div>${SHIORI(v)}</div>${got ? '<div class="sub">受取済み</div>' : cur ? `<button class="btn green small" data-lc="${i}">受け取る</button>` : '<div class="sub">' + (i < K.launchDay(Date.now()) ? '受取期限切れ' : 'まだ') + '</div>'}</div>`; }).join('')}</div>
       ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="lfree">今日の無料10連を引く</button>' : '<div class="sub center">今日の無料10連は引きました</div>'}`,
@@ -1517,5 +1527,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   const fill = () => sw.ready.then(r => r.active && r.active.postMessage('art')).catch(() => {});
   setTimeout(fill, 2500); sw.addEventListener('controllerchange', () => setTimeout(fill, 2500));
 }
-window.__game = { get S() { return S; }, render, go };
+window.__game = { get S() { return S; }, render, go, story };
 })();
