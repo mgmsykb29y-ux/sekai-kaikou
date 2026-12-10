@@ -12,6 +12,9 @@ const stars = r => '<span class="star">' + '★'.repeat(r) + '</span>';
 const chip = a => `<span class="chip" style="background:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const ic = n => A.ic(n);
+// 召喚の本：銀（通常）・金（属性や曜日）・虹（ピックアップや限定）
+const bookOf = b => b.pick || b.typo || b.sun ? 'rainbow' : b.attr || b.day ? 'gold' : 'silver';
+const bookImg = (k, cls = 'bkimg') => `<img class="${cls}" src="img/ui/bk_${k}.webp" alt="">`;
 const SUMI = v => ic('sumi') + f(v);
 const INK = v => ic('ink') + f(v), PAPER = v => ic('paper') + f(v), SHIORI = v => ic('shiori') + f(v);
 // 描き下ろしの印（種族・役割・性質・施設）。画像のないものは空にして文字だけにする
@@ -77,7 +80,7 @@ function pop(parent, x, y, html, cls = '') {
 const lazy = html => html.replace(/<img /g, '<img loading="lazy" ');
 function noticePop() { const t = K.today(S, Date.now());
     const o = overlay(`<div class="card"><h2>${t.date}（${t.name}）の予定</h2>
-      <div class="sub">今日開いている召喚</div>${t.banners.map(b => `<div class="shoprow"><div class="grow"><b>${b.name}${b.day ? `（${b.day}）` : ''}</b></div></div>`).join('')}
+      <div class="sub">今日開いている召喚</div>${t.banners.map(b => `<div class="shoprow">${bookImg(bookOf(b), 'shbk')}<div class="grow"><b>${b.name}${b.day ? `（${b.day}）` : ''}</b></div></div>`).join('')}
       <div class="sub" style="margin-top:8px">受け取れるもの</div><div class="shoprow"><div class="grow">${t.ready ? '頼まれごとが受け取れます（拠点へ）' : '頼まれごとは受け取り済み／進行中'}</div></div>
       <div class="shoprow"><div class="grow">ログイン：連続${S.login.streak}日／通算${S.login.total}日${K.freeReady(S, Date.now()) ? '　無料召喚が引けます' : '　無料召喚は引いた'}</div></div>
       <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
@@ -1128,11 +1131,11 @@ function summon() {
   const figs = b.pick ? [b.pick] : b.typo ? D.TYPO.filter(id => D.charById(id).rarity === 3).slice(0, 3).concat(['hoshihami']) : b.sun ? (D.SUN_ONLY.length ? D.SUN_ONLY.slice(0, 4) : ['hiruru']) : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
   const color = b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.sun ? '#f0b83a' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
   $('#view').innerHTML = `<div class="summon">${A.scene('summon')}<div class="pad">
-    <div class="banners">${list.map((x, i) => `<button class="btn small ${i === banner ? 'on' : ''}" data-b="${i}">${x.name}${x.day ? `<small>（${x.day}）</small>` : ''}</button>`).join('')}</div>
+    <div class="banners">${list.map((x, i) => `<button class="btn small bnb ${i === banner ? 'on' : ''}" data-b="${i}">${bookImg(bookOf(x), 'bnbk')}${x.name}${x.day ? `<small>（${x.day}）</small>` : ''}</button>`).join('')}</div>
     <div class="hero-banner" style="--a:${color}"><div class="label stroke">${b.name}</div>
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 0, 0)}</div>`).join('')}</div>
       <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
-    <div class="center">あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div>
+    <div class="center pitybook">${bookImg(S.pity / K.PITY >= .9 ? 'rainbow' : S.pity / K.PITY >= .5 ? 'gold' : 'silver', 'pbk')}<div>あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div></div>
     ${K.redoOpen(S) ? '<button class="btn wide" id="redo" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}
     ${K.freeReady(S, Date.now()) ? '<button class="btn pri wide" id="pfree" style="margin-top:8px">今日の無料召喚（1日1回）</button>' : ''}
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>

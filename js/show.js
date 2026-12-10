@@ -16,7 +16,8 @@ const mid = (node, dy = 0) => { const r = node.getBoundingClientRect(); return {
 const TIER = { 1: { c: '#7fb8ff', th: { c: ['#4f8fe8', '#bfe0ff', '#ffffff'], bit: 'star', g: 40 } }, 2: { c: '#ffc928', th: FX.THEME.kin }, 3: { c: '#ff6bd6', th: { c: ['#ff4fa8', '#5fd8ff', '#ffe65a'], bit: 'star', g: 40 } } };
 const stars = n => `<div class="stars">${Array.from({ length: n }, (_, i) => `<span style="animation-delay:${.55 + i * .22}s">★</span>`).join('')}</div>`;
 const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
-const BOOK = `<svg viewBox="0 0 200 220"><path d="M30 22 Q30 10 44 10 H168 Q176 10 176 20 V186 Q176 194 168 194 H44 Q30 194 30 208 Z" fill="#3a2766" stroke="#f2c75a" stroke-width="6"/><path d="M30 208 Q30 196 44 196 H176 V212 H44 Q30 212 30 208 Z" fill="#fff3d6" stroke="#8a5f17" stroke-width="4"/><circle cx="103" cy="100" r="46" fill="none" stroke="#f2c75a" stroke-width="4"/><circle cx="103" cy="100" r="34" fill="none" stroke="#f2c75a" stroke-width="2" stroke-dasharray="6 5"/><path class="gem" d="M103 70 L112 91 L134 100 L112 109 L103 130 L94 109 L72 100 L94 91 Z"/><path d="M48 12 V194" stroke="#f2c75a" stroke-width="3"/><path class="mark" d="M132 194 h18 v24 l-9 -8 -9 8 Z"/></svg>`;
+const BK = n => `<img src="img/ui/bk_${['', 'silver', 'gold', 'rainbow'][n]}.webp" alt="">`;
+const BOOK_OLD = `<svg viewBox="0 0 200 220"><path d="M30 22 Q30 10 44 10 H168 Q176 10 176 20 V186 Q176 194 168 194 H44 Q30 194 30 208 Z" fill="#3a2766" stroke="#f2c75a" stroke-width="6"/><path d="M30 208 Q30 196 44 196 H176 V212 H44 Q30 212 30 208 Z" fill="#fff3d6" stroke="#8a5f17" stroke-width="4"/><circle cx="103" cy="100" r="46" fill="none" stroke="#f2c75a" stroke-width="4"/><circle cx="103" cy="100" r="34" fill="none" stroke="#f2c75a" stroke-width="2" stroke-dasharray="6 5"/><path class="gem" d="M103 70 L112 91 L134 100 L112 109 L103 130 L94 109 L72 100 L94 91 Z"/><path d="M48 12 V194" stroke="#f2c75a" stroke-width="3"/><path class="mark" d="M132 194 h18 v24 l-9 -8 -9 8 Z"/></svg>`;
 
 const CIRCLE = `<svg viewBox="-100 -100 200 200" fill="none" stroke="#ffe9a0"><circle r="96" stroke-width="2.5"/><circle r="86" stroke-width="1" stroke-dasharray="2 5"/><circle r="64" stroke-width="2"/><circle r="30" stroke-width="1.5"/><path d="M0 -86 L74 43 L-74 43 Z M0 86 L-74 -43 L74 -43 Z" stroke-width="1.6"/><g stroke-width="1.2">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M0 -96 L5 -80 L0 -64 L-5 -80 Z"/>`).join('')}</g></svg>`;
 
@@ -29,7 +30,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   const shown = new Set();
   const results = () => {
     stopAll();
-    stage(`<div class="title">召喚の結果</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
+    stage(`<div class="title">召喚の結果</div><div class="resbook">${BK(Math.max(1, ...out.map(x => x.rarity)))}</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
       return `<div class="cell r${x.rarity} reveal" style="--a:${D.ATTRS[c.attr].color};animation-delay:${i * .04}s"><div class="pic">${A.char(x.id, 0, 0)}</div>${orb(c.attr)}<span class="st"><span class="star">${'★'.repeat(x.rarity)}</span></span><span class="nm">${c.name}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : `<span class="in">${x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span>`}</div>`; }).join('')}</div>
       <button class="btn pri wide" id="gok">OK</button><button class="btn wide" id="gagain" ${againOk ? '' : 'disabled'}>もう一度</button>`, 'sum result');
     $('#gok').onclick = () => { SHOW.close(); done(); };
@@ -158,7 +159,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   const book = () => {
     stopAll();
     stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${TIER[plan.colors[0]].c}"></div>
-      <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BOOK}</div>
+      <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BK(plan.colors[0])}</div>
       <div class="up-text" id="ut"></div><div class="tapnext big2">本をタップ！</div><button class="btn small skipbtn">スキップ</button>`, 'sum book');
     const bk = $('#bk');
     const sparkle = () => { const p = mid(bk), t = TIER[plan.colors[step]]; FX.gather(p.x, p.y, t.th, 6 + plan.colors[step] * 5, { r: 150, life: 900 }); later(sparkle, 800); };
@@ -175,7 +176,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
         FX.gather(p.x, p.y, t.th, 40, { r: 220, life: 380 });
         SFX.gather(n);
         later(() => {
-          bk.className = `bookwrap hit c${n}`; bk.style.setProperty('--c', t.c);
+          bk.className = `bookwrap hit c${n}`; bk.style.setProperty('--c', t.c); bk.innerHTML = BK(n);
           const sb = $('#sb'); sb.style.setProperty('--c', t.c); sb.classList.toggle('rainbow', n === 3);
           $('#ut').innerHTML = '<b>昇格！</b>';
           SFX.upgrade(n);
