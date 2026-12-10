@@ -69,8 +69,8 @@ function secretCheck() {
   SHOW.cards(list.map(b => ({ kind: 'unlock', kicker: 'ひみつの組み合わせを発見', title: b.name, sub: `${b.need.map(n => D.charById(n).name).join('＋')}<br>攻撃 +${Math.round(b.atk * 100)}%　体力 +${Math.round(b.hp * 100)}%`, bg: 'yohaku' })));
 }
 function render() { K.dqSync(S, Date.now()); drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop, quest: questView })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
-function overlay(html, bg = 'title') { const o = $('#overlay'); o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
-const closeOverlay = () => { $('#overlay').hidden = true; $('#overlay').innerHTML = ''; };
+function overlay(html, bg = 'title') { const o = $('#overlay'); o.onclick = null; o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
+const closeOverlay = () => { $('#overlay').onclick = null; $('#overlay').hidden = true; $('#overlay').innerHTML = ''; };
 function pop(parent, x, y, html, cls = '') {
   if (parent.querySelectorAll('.pop').length > 28) parent.querySelector('.pop').remove();
   const d = document.createElement('div'); d.className = 'pop ' + cls; d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px';
