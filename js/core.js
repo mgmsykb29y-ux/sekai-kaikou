@@ -470,6 +470,7 @@ function make(s, n, rnd, info, scale) {
   if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
   if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
   if (T.has('holy')) all(u => { u.atk *= 1.1; });
+  if (T.has('page')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.92; });
   if (vow && vow.id === 'few') units.splice(3);
   if (vow && vow.id === 'brittle') units.forEach(u => { u.hp *= 0.6; u.max = u.hp; });
   if (rw.includes('rush')) units.forEach(u => { u.gauge = Math.max(u.gauge, 30); });
@@ -574,6 +575,7 @@ function hit(b, a, d, mult, ev, ult) {
   if (a.side === 0) {
     const tr = a.tr;
     if (tr === 'swarm' && alive(b.enemies).length >= 3) v *= 1.3;
+    if (tr === 'first' && d.hp >= d.max * 0.999) v *= 1.35;
     if (tr === 'last' && a.hp < a.max / 2) v *= 1.4;
     if (tr === 'brave') v *= 1 + 0.25 * b.units.filter(x => x.hp <= 0).length;
     if (tr === 'lone') { const n = alive(b.enemies).length; v *= n <= 1 ? 1.5 : n === 2 ? 1.2 : 1; }

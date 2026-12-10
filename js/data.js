@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.49.1';
+D.VERSION = '0.50.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -194,7 +194,7 @@ const C = [
 ['kasane','カサネ',1,'shi','mamono','sup','rally',['小さな傘の子','二本傘の跳ね子','千傘の主'],['ばさっ','傘の声援','千傘の大輪'],'jelly'],
 ['inari','イナリ',2,'kin','kami','atk','burst',['稲穂の見習い巫女','鈴鳴らす狐の巫女','稲荷の使い'],['こん','鈴の一閃','九穂の大祓い'],'human'],
 ['tsunomaru','ツノマル',1,'beni','mazoku','atk','burst',['角磨きの子','槍振る悪童','角王の若君'],['がおー','三叉の突進','角王の大突き'],'human'],
-['inta','イン太',1,'shi','mazoku','def','guard',['判を引きずる小鬼','判の盾の番鬼','大判の番人'],['ぺたん','判の盾','大判の結界'],'box'],
+['inta','ナベ太',1,'shi','mazoku','def','guard',['鍋のふたを引く子','鍋ぶたの盾の給食係','魔界の大給食長'],['ぐつぐつ','鍋ぶたの盾','大鍋の湯気'],'human'],
 ['beruze','ベルゼ',2,'shi','mazoku','sup','rally',['指揮棒の小悪魔','燕尾服の指揮者','魔界の大指揮者'],['タクト','魔界の指揮','譜面の大合奏'],'human'],
 ['hanemaru','ハネマル',1,'kin','kami','heal','heal',['光輪のひよこ天使','傷を撫でる小天使','癒しの智天使'],['ぱたぱた','羽の手当て','三重光輪の癒し'],'beast'],
 ['tenbin','テンビン',1,'sou','kami','def','guard',['石を量る子','天秤の盾の神','公正の守護神'],['かたん','天秤の盾','公正の大天秤'],'human'],
@@ -217,6 +217,17 @@ const C = [
 ['mofu','モフ',1,'shi','mamono','heal','heal',['毛布にくるまる子','毛布広げる包み手','夢の大毛布'],['すやぁ','毛布の包み','星空の大毛布'],'jelly'],
 ['yumekai','ユメカイ',1,'beni','jutsu','heal','heal',['瓶並べる行商の子','夢を詰める売り子','夢の大商人'],['こと','夢の配達','夢瓶の大雨'],'human'],
 ['utsutsu','ウツツ',3,'shi','kami','heal','heal',['砂まく見習いの精','眠りを授ける女神','夢の大女神'],['さらっ','眠りの砂','夜空の大子守'],'human'],
+['koori','コオリ',1,'sou','mamono','def','guard',['氷塊を抱える子セイウチ','氷の壁を築く牙持ち','氷庫の守り手'],['ふーっ','氷壁の積み上げ','氷庫の大結界'],'beast'],
+['zeppan','ゼッパン',1,'shi','mamono','atk','burst',['活字をつつく小ドードー','活字を飛ばす突進鳥','最後の一羽の大ドードー'],['こつん','活字の連弾','絶版の大羽ばたき'],'beast'],
+['dacho','ダチョ',1,'kin','mamono','def','guard',['砂から顔を出す子','羽で仲間をかばう','砂漠の大駝鳥'],['ぴょこ','羽の盾','砂丘の大羽根'],'beast'],
+['botsu','ボツ',1,'beni','mamono','atk','burst',['小さな赤いホッチキスの子','紙束に噛みつく','大ホッチキスの怪物'],['ぱくっ','針の一噛み','大綴じの咆哮'],'box'],
+['nurie','ヌリエ',2,'shi','jutsu','def','guard',['缶を抱える子','ローラーで壁を塗る','黒塗りの守り手'],['ぺたり','黒の壁塗り','墨黒の大防壁'],'human'],
+['hakushi','ハクシ',3,'kin','kami','heal','heal',['白紙を抱える子','頁をめくる癒し手','最初の頁の主'],['ぺら','頁のいやし','白紙の大祝福'],'human'],
+['keisen','ケイセン',2,'sou','mamono','def','guard',['縞のふぞろいな子','縞で立ちふさがる','罫線の大シマウマ'],['とことこ','縞の壁','罫線の大城壁'],'beast'],
+['buriza','ブリザ',2,'sou','mazoku','atk','burst',['雪玉を投げる子','氷の鎌を振る','吹雪の魔姫'],['ぽいっ','氷鎌の一閃','吹雪の大輪'],'human'],
+['goyaku','ゴヤク',2,'kin','hito','sup','rally',['辞書を抱えた新人','誤訳を直す翻訳師','砂漠の大翻訳師'],['えーと','正しい訳','頁の大号令'],'human'],
+['shimei','シメイ',3,'beni','kishi','atk','burst',['黒い面の見習い','赤い名札の剣士','名を取り戻した騎士'],['すっ','名札の一閃','真名・赤斬'],'human'],
+['pensaki','ペンサキ',2,'beni','yusha','atk','burst',['ペン先を磨く子','ペンを剣に構える','筆の剣士'],['きゅっ','インクの突き','黒翼の一筆'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
@@ -314,6 +325,19 @@ Object.assign(D.STYLE, {
   mofu: ['bubble','star','moon'],
   yumekai: ['potion','potion','star'],
   utsutsu: ['star','moon','moon'],
+});
+Object.assign(D.STYLE, {
+  koori: ['charge','smash','shield'],
+  zeppan: ['ball','drum','paper'],
+  dacho: ['charge','shield','shield'],
+  botsu: ['claw','spike','cannon'],
+  nurie: ['ink','ink','shield'],
+  hakushi: ['paper','light','light'],
+  keisen: ['charge','shield','shield'],
+  buriza: ['ball','scythe','beam'],
+  goyaku: ['paper','card','paper'],
+  shimei: ['slash','tag','slash'],
+  pensaki: ['slash','ink','ink'],
 });
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -1036,6 +1060,7 @@ D.SEASONS = [
 ];
 D.IMAGES = D.IMAGES.concat(['ss_haru', 'ss_natsu', 'ss_aki', 'ss_fuyu'], ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['rejimaru', 'hakka', 'touma', 'kodama', 'kasane', 'inari', 'tsunomaru', 'inta', 'beruze', 'hanemaru', 'tenbin', 'mikaera', 'hoshimi', 'zureko', 'jigen', 'wasure', 'uragae', 'shirogane', 'kobito', 'michishirube', 'rasuti', 'nejimaki', 'boira', 'daina', 'fuda', 'hotate', 'iroha', 'mofu', 'yumekai', 'utsutsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
+D.IMAGES = D.IMAGES.concat(['koori', 'zeppan', 'dacho', 'botsu', 'nurie', 'hakushi', 'keisen', 'buriza', 'goyaku', 'shimei', 'pensaki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
@@ -1198,6 +1223,17 @@ D.EVO_NAMES = {
   hanami: ['ハナ冷巫女', 'マンカイ花神'], tsukushi: ['ツク袋守', 'ハルツゲ大筆'], fuurin: ['フウ杖巫', 'リョウフウ神'], kingi: ['キン舞手', 'ヒレ姫君'],
   tsukimi: ['ツキ薄術', 'マンゲツ術師'], kurio: ['クリ棘守', 'ミノリ大盾'], yukiha: ['ユキ番人', 'ハクヨウ守'], kotatsu: ['コタ布癒', 'オオコタツ主'],
   pota: ['ポタ瓶癒', 'イズミの主'],
+  koori: ['コオリ氷牙', 'ヒョウコ守'],
+  zeppan: ['ゼッ活突鳥', 'ゼッパン大鳥'],
+  dacho: ['ダチョ羽守', 'サバク大駝鳥'],
+  botsu: ['ボツ噛綴', 'オオ綴怪物'],
+  nurie: ['ヌリ壁匠', 'クロヌリ守'],
+  hakushi: ['ハク頁癒', 'サイショ頁主'],
+  keisen: ['ケイ縞馬', 'ケイセン大縞'],
+  buriza: ['ブリ鎌子', 'フブキ魔姫'],
+  goyaku: ['ゴヤ直訳', 'サバク大翻訳師'],
+  shimei: ['シメ面剣', 'ナ取戻騎士'],
+  pensaki: ['ペン剣少女', 'ペン剣士'],
   rejimaru: ['レジ会計役', 'レジ大将'],
   hakka: ['ハッカ薬師', 'ハッカ調剤長'],
   touma: ['トーマ班長', 'ツウガク勇者'],
@@ -1205,7 +1241,7 @@ D.EVO_NAMES = {
   kasane: ['カサネ二本', 'センガサ主'],
   inari: ['イナ鈴巫', 'イナリ使'],
   tsunomaru: ['ツノ悪童', 'ツノ王子'],
-  inta: ['イン判番', 'オオハン番人'],
+  inta: ['ナベ盾番', 'ダイキュウ食長'],
   beruze: ['ベル指揮', 'ベルゼ大指揮'],
   hanemaru: ['ハネ撫手', 'ハネ智天使'],
   tenbin: ['テン盾神', 'コウセイ神'],
@@ -1252,7 +1288,7 @@ D.DQ_ALL = 300; // 今日の3つをすべて受け取ったときの追加
 D.ACH = [
   ['ev1', '週替わりイベントに初勝利', 'ev', 1, 200], ['ss1', '季節イベントに初勝利', 'ss', 1, 300], ['ss10', '季節イベントに10回勝つ', 'ss', 10, 800], ['ev10', '週替わりイベントに10回勝つ', 'ev', 10, 600], ['ev40', '週替わりイベントに40回勝つ', 'ev', 40, 2000],
   ['own10', '仲間を10体そろえる', 'own', 10, 300], ['own30', '仲間を30体そろえる', 'own', 30, 500], ['own60', '仲間を60体そろえる', 'own', 60, 800],
-  ['own100', '仲間を100体そろえる', 'own', 100, 1500], ['own151', '図鑑をすべて埋める（蒐集家）', 'own', 151, 10000],
+  ['own100', '仲間を100体そろえる', 'own', 100, 1500], ['own151', '図鑑をすべて埋める（蒐集家）', 'own', D.CHARS.length, 10000],
   ['s3a', '★3の仲間を5体そろえる', 'star3', 5, 500], ['s3b', '★3の仲間を15体そろえる', 'star3', 15, 1000], ['s3c', '★3の仲間を27体そろえる', 'star3', 27, 3000],
   ['fin1', '最後の姿まで進化させる（1体）', 'final', 1, 300], ['fin10', '最後の姿まで進化させる（10体）', 'final', 10, 800], ['fin40', '最後の姿まで進化させる（40体）', 'final', 40, 2000],
   ['st10', 'ステージを10まで読み進める', 'reach', 10, 200], ['st50', 'ステージを50まで読み進める', 'reach', 50, 500], ['st100', 'ステージを100まで読み進める', 'reach', 100, 800], ['st150', '全150ステージを読み終える', 'reach', 150, 2000],
@@ -1265,6 +1301,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.50.0', '12/10', ['新しい仲間11体が加わり、仲間が200体に（コオリ・ゼッパン・ダチョ・ボツ・ヌリエ・ハクシ・ケイセン・ブリザ・ゴヤク・シメイ・ペンサキ）', 'イン太は給食係の小鬼「ナベ太」に生まれ変わった（持ち物は引き継ぐ）', '特性「一の太刀」「白紙の加護」を追加。図鑑のコンプリート実績は全員ぶんに']],
   ['0.49.1', '12/10', ['図鑑・物語・実績など、メニュー先の頁を縦にスクロールすると横に揺れる不具合を修正（見出しが左右2pxはみ出していた）。全画面で横スクロールを止めた']],
   ['0.49.0', '12/10', ['新しい仲間30体が加わった（召喚・図鑑・人物帳に登場）。★3はミカエラ・ラスティ・ウツツ', 'レジ丸、ハッカ、トーマ、コダマ、カサネ、イナリ、ツノマル、イン太、ベルゼ、ハネマル、テンビン、ホシミ、ズレコ、ジゲン、ワスレ、ウラガエ、シロガネ、コビト、ミチシルベ、ネジマキ、ボイラ、ダイナ、フダ、ホタテ、イロハ、モフ、ユメカイ']],
   ['0.48.1', '12/10', ['図鑑・人物帳で、姿の切り替えを押すと画面が閉じてしまう不具合を修正']],
@@ -1294,7 +1331,7 @@ D.NOTES = [
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
 D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
 // 分岐の絵を持たない★3（追加仲間は最終進化がひとつだけ）
-D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu'];
+D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi'];
 D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
@@ -1309,6 +1346,7 @@ D.CTRAITS = {
   big: ['大物釣り', 'ボスへの傷+50%'], jest: ['道化', '味方全体が敵の攻撃を15%かわす'], frost: ['凍結', '攻撃した敵の動きが少し止まる'],
   mirage: ['蜃気楼', '自分は敵の攻撃を25%かわす'], deduce: ['推理', 'クリティカル率+25%、有利な相手への傷+20%'], conduct: ['指揮', '味方全体の必殺のたまりが20%速くなる'],
   holy: ['瑞獣', '味方全体の攻撃が+10%'],
+  first: ['一の太刀', '体力が満タンの敵への傷+35%'], page: ['白紙の加護', '味方全体の受ける傷-8%'],
   swarm: ['小物ぎらい', '敵が3体以上いると攻撃+30%'], boss: ['大物ぎらい', 'ボスへの傷+35%'], last: ['背水', '体力が半分を切ると攻撃+40%'], chain: ['連撃', '攻撃が20%で2回になる'],
   keen: ['鋭い目', 'クリティカル率+15%'], weak: ['弱点つき', '有利な属性への傷+25%'], hunt: ['とどめ狙い', 'いちばん弱った敵を狙う'],
   pierce: ['貫く', '「覆われる」敵にも通常攻撃が通る'], cut: ['傷口', '攻撃した敵は「治る」性質を失う'], nothorn: ['とげ知らず', '「痛い」敵の反撃を受けない'],
@@ -1316,7 +1354,7 @@ D.CTRAITS = {
   drain: ['吸い取り', '与えた傷の5%を回復する'], healup: ['手当て上手', '回復量+30%'], opener: ['先手', '開幕の必殺ゲージ+40%'], rich: ['拾い上手', '勝利のインクと紙+10%'], tune: ['気配り', '味方全体の必殺のたまりが10%速くなる'],
 };
 (() => {
-  const own = { mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { shimei: 'first', hakushi: 'page', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
     atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn'],
     def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn'],
