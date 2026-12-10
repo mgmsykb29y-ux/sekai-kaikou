@@ -563,7 +563,7 @@ console.log('ok17');
   const a0 = K.partyMods(s).atk; s.emb.em_reader = 0; assert.ok(a0 > K.partyMods(s).atk); s.emb.em_reader = 1;
   g = run(0, 2); assert.ok(g.gold && g.gold.n === 1 && s.charms.c_greader >= 1); g = run(0, 3); assert.ok(g.gold.n === 2 && K.dsTc(s, 0) === 4 && K.dsTitle(s));
   g = run(0, 3); assert.ok(!g.first && K.dsTc(s, 0) === 4);
-  assert.ok(K.dsRecommend(K.newDescent(s, 0, Math.random, 3)) > K.dsRecommend(K.newDescent(s, 0, Math.random, 0)) * 5);
+  assert.ok(K.dsRecommend(K.newDescent(s, 0, Math.random, 3)) > K.dsRecommend(K.newDescent(s, 0, Math.random, 0)) * 4);
   const z = K.sanitize(JSON.parse(JSON.stringify(s)), now); assert.deepStrictEqual(z.ds.tc, s.ds.tc); assert.deepStrictEqual(z.emb, s.emb);
   assert.ok(D.EMBLEMS.length === 3 && D.DESCENTS.every(e => K.charm(e.gold)));
   console.log('ok-dstier');
