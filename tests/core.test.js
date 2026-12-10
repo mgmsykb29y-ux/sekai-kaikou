@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 224);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 70, 46]);
+assert.strictEqual(D.CHARS.length, 227);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 70, 49]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);

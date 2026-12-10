@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.60.0';
+D.VERSION = '0.61.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -257,6 +257,9 @@ const C = [
 ['orugo','オルゴ',3,'sou','kijin','sup','haste',['オルゴールの子', '音符舞う少女', '聖夜の大音箱'],['ちりん', '雪の音色', '大音箱・聖夜の調べ'],'human'],
 ['bonbo','ボンボ',3,'shi','hito','atk','burst',['湯煎の見習い', 'チョコ弾の菓子師', '甘味の大菓子匠'],['とろり', 'チョコの弾', '大噴水・甘味の洪水'],'human'],
 ['houtai','ホウタイ',3,'kin','mazoku','atk','curse',['目覚めの包帯の子', '包帯の鞭使い', '砂の大王'],['ぐるぐる', '包帯の鞭', '大王の棺'],'human'],
+['yomite','ヨミテ',3,'shi','jutsu','atk','multi',['頁をのぞく小さな読者', '頁を舞わせる読み手', '頁の彼方の大読者'],['ぱらり', '頁の舞い', '大読者・頁の彼方'],'human'],
+['tsuzuri','ツヅリ',3,'kin','kijin','def','guard',['綴じ紐の小さな守り手', '綴じ槍の盾持ち', '綴じ目の大守護'],['ぎゅっ', '綴じの盾', '大綴じ・不落の書架'],'human'],
+['tsukima','ツキマ',3,'sou','kami','heal','heal',['欠け月を抱く子', '余白の月の導き手', '余白の大月の巫女'],['ぽつん', '月の導き', '大月・余白の祈り'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 必殺の型の振り分け：★3は元の型のまま。★1・★2は元の型ごとに順に新しい型へ回す（3人に1人が変わる）
@@ -403,6 +406,9 @@ Object.assign(D.STYLE, {
   orugo: ['bell', 'sound', 'snow'],
   bonbo: ['heart', 'potion', 'heart'],
   houtai: ['ribbon', 'whip', 'dark'],
+  yomite: ['paper', 'paper', 'eye'],
+  tsuzuri: ['shield', 'spear', 'shield'],
+  tsukima: ['moon', 'orb', 'moon'],
 });
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -1143,7 +1149,7 @@ D.IMAGES = D.IMAGES.concat(['ss_haru', 'ss_natsu', 'ss_aki', 'ss_fuyu', 'ss_haru
 D.IMAGES = D.IMAGES.concat(['rejimaru', 'hakka', 'touma', 'kodama', 'kasane', 'inari', 'tsunomaru', 'inta', 'beruze', 'hanemaru', 'tenbin', 'mikaera', 'hoshimi', 'zureko', 'jigen', 'wasure', 'uragae', 'shirogane', 'kobito', 'michishirube', 'rasuti', 'nejimaki', 'boira', 'daina', 'fuda', 'hotate', 'iroha', 'mofu', 'yumekai', 'utsutsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['koori', 'zeppan', 'dacho', 'botsu', 'nurie', 'hakushi', 'keisen', 'buriza', 'goyaku', 'shimei', 'pensaki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
-D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
+D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai', 'yomite', 'tsuzuri', 'tsukima'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
@@ -1464,6 +1470,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.61.0', '12/10', ['降臨の化身3体（ヨミテ・ツズリ・ツキマ）が仲間に。各降臨の「絶」を初めて倒すと加わる（★3・召喚には出ない）', '降臨の「絶」を少しやさしく調整']],
   ['0.60.0', '12/10', ['降臨に難度が4段階（通常・激・極・絶）。絶は極の頁と並ぶ最高難度', '激・極・絶の初撃破で、全員に効く「刻印」と「称号」、極からは「金のしおり飾り」。降臨の化身（限定の仲間）は絵が届き次第追加', '朱入れを追加（ツムギ・スイセイ）', '祭り・年版ボス・降臨の絶を初めて倒すと、撃破の一幕（話している仲間の立ち絵つき）が入る']],
   ['0.59.0', '12/10', ['限定召喚の仲間9体を追加（周年：ツムギ・ソラカケ・ミナモ／新春：スイセイ・カレイ・グルリ／聖夜：オルゴ／恋文：ボンボ／仮装：ホウタイ）。周年と新春の3体は、とくに強い', '「読者ランク」：戦いに勝つと経験が貯まり、上がるたびにしおり（初めて倒す相手は経験3倍）', '会話の演出：話している仲間の姿が左右から入り、「！」で弾み、「……」で沈み、「？」で首をかしげる']],
   ['0.58.0', '12/10', ['「配信記念」：配信から14日のあいだ、毎日ごほうびと、1日1回の無料10連（★3が6%）', '限定召喚の仕組み：周年超祭（最も当たりやすい）・超・新春祭・聖夜・恋文・仮装。期間だけ開き、決まった回数まわすと限定の仲間が必ず出る（限定の仲間は順次追加）', '祭りが強くなった：まず通常の敵3組、そのあとに壮大な新しいボス。初勝利で仲間（ウタゲ・クルミ・ハツユメ・コイブミ・カブリ）が加わり、持っていれば限界突破', '祭りの敵と仲間の絵を新しくした（仲間は210体から215体に）', '極の頁をさらに強く（いちばん難しい枠）']],
@@ -1506,11 +1513,11 @@ D.NOTES = [
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
 D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
 // 分岐の絵を持たない★3（追加仲間は最終進化がひとつだけ）
-D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai'];
+D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai', 'yomite', 'tsuzuri', 'tsukima'];
 D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu', 'tonari', 'hina', 'himari', 'akane'];
 // 限定の仲間の強さ（周年・新春は特に強い）
-D.BOOST = { tsumugi: 1.3, sorakake: 1.3, minamo: 1.3, suisei: 1.28, karei: 1.28, guruli: 1.28, orugo: 1.12, bonbo: 1.12, houtai: 1.12 };
-D.FEST_ONLY = ['utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'];
+D.BOOST = { tsumugi: 1.3, sorakake: 1.3, minamo: 1.3, suisei: 1.28, karei: 1.28, guruli: 1.28, orugo: 1.12, bonbo: 1.12, houtai: 1.12, yomite: 1.25, tsuzuri: 1.25, tsukima: 1.25 };
+D.FEST_ONLY = ['yomite', 'tsuzuri', 'tsukima', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
 // 魔物の分岐Bの名前
@@ -1541,7 +1548,7 @@ Object.assign(D.CTRAITS, {
   grit: ['不屈', '倒れる傷を一度だけ耐え、体力2割で立つ'],
 });
 (() => {
-  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', namakura: 'critx', tsumugi: 'echo', sorakake: 'rush', minamo: 'dew', suisei: 'charger', karei: 'daze', guruli: 'thorny', orugo: 'tide', bonbo: 'splash', houtai: 'grit', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { hiruru: 'vigor', uta: 'cheer', ryuji: 'spurt', shimei: 'first', hakushi: 'page', namakura: 'critx', tsumugi: 'echo', sorakake: 'rush', minamo: 'dew', suisei: 'charger', karei: 'daze', guruli: 'thorny', orugo: 'tide', bonbo: 'splash', houtai: 'grit', yomite: 'keen', tsuzuri: 'taunt', tsukima: 'lucky', mikaera: 'swarm', rasuti: 'hunt', utsutsu: 'drain', hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
     atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn', 'spurt', 'rush', 'vigor', 'glutton', 'echo', 'might', 'splash', 'lucky', 'daze', 'critx', 'tide', 'solo', 'swift', 'charger'],
     def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn', 'taunt', 'tough', 'thorny', 'grit', 'dew', 'taunt', 'tough', 'grit'],

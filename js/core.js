@@ -867,7 +867,7 @@ K.DS_DAILY = 3;
 K.dsOpen = (s, i) => K.reach(s) >= K.DS[i].unlock;
 K.dsLeft = (s, now) => s.ds.day === K.day(now) ? Math.max(0, K.DS_DAILY - s.ds.n) : K.DS_DAILY;
 K.dsReady = (s, now) => D.DESCENTS.some((e, i) => K.dsOpen(s, i) && !s.ds.f[i]);
-K.DT = [{ name: '通常', hp: 1, atk: 1, rec: 1, sh: 1, ink: 1, cp: 0 }, { name: '激', hp: 1.7, atk: 1.2, rec: 2, sh: 2, ink: 1.8, cp: 1 }, { name: '極', hp: 2.6, atk: 1.4, rec: 3.2, sh: 4, ink: 3, cp: 2 }, { name: '絶', hp: 5, atk: 1.75, rec: 5.5, sh: 8, ink: 5, cp: 3 }];
+K.DT = [{ name: '通常', hp: 1, atk: 1, rec: 1, sh: 1, ink: 1, cp: 0 }, { name: '激', hp: 1.7, atk: 1.2, rec: 2, sh: 2, ink: 1.8, cp: 1 }, { name: '極', hp: 2.6, atk: 1.4, rec: 3.2, sh: 4, ink: 3, cp: 2 }, { name: '絶', hp: 4.5, atk: 1.68, rec: 5, sh: 7, ink: 4.5, cp: 3 }];
 K.dsIdx = m => (+String(m).slice(3)) % 10; K.dsTier = m => Math.floor(+String(m).slice(3) / 10);
 K.dsTc = (s, i) => (s.ds.tc && s.ds.tc[i]) || 0;
 K.dsTierOpen = (s, i, t) => K.dsOpen(s, i) && K.dsTc(s, i) >= t;
