@@ -494,6 +494,28 @@ console.log('ok17');
   D.SEASONS.forEach(x => { assert.ok(D.IMAGES.includes(x.year.img)); const I = D.SSINTER[x.id]; assert.strictEqual(I.length, 4); assert(!/提灯|ランタン|ランプ/.test(I.join(''))); assert.ok(D.SS_TITLES[x.id]); });
   console.log('ok-ssyear');
 }
+{ // 祭りの暦・極の頁・はじめの七日
+  const s = K.newState(Date.UTC(2026, 11, 1)), now = new Date(2026, 11, 22).getTime(); s.cleared = 60;
+  assert.ok(K.fesNow(now) && K.fesNow(now).sea.id === 'xmas'); assert.ok(!K.fesNow(new Date(2026, 5, 3).getTime()));
+  assert.ok(K.fesNext(new Date(2026, 5, 3).getTime()).days > 0);
+  const b = K.newFest(s, 2, now), b1 = K.newFest(s, 1, now); assert.ok(b.enemies[0].max > b1.enemies[0].max * 2); assert.strictEqual(b.special, D.SIGS.fs_xmas);
+  b.over = 1; b.t = 30; let g = K.finish(s, b, now); assert.ok(g.first && g.shiori === 1500); b.over = 1; g = K.finish(s, b, now); assert.ok(!g.first && g.shiori === 0 && g.paid);
+  assert.strictEqual(K.achHave(s, 'fes'), 1); assert.strictEqual(K.achHave(s, 'fesbig'), 1);
+  D.FESTS.forEach(f => { assert.ok(D.IMAGES.includes(f.boss.img)); assert.ok(D.SIGS['fs_' + f.id] && require('../js/sig.js').names.includes(D.SIGS['fs_' + f.id].fx)); assert.ok(!/提灯|ランタン|ランプ/.test(f.intro.join(''))); });
+  assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), now).fsd.xmas, 3);
+  // 極
+  assert.ok(!K.xtOpen(s, 0)); s.ds.f[0] = 1; assert.ok(K.xtOpen(s, 0)); s.cleared = 150;
+  const x = K.newExtreme(s, 0), x2 = K.newDescent(s, 0); assert.ok(x.units.length <= 3 && x.enemies[0].max > x2.enemies[0].max * 3);
+  assert.ok(K.newExtreme(s, 1).noheal && K.newExtreme(s, 2).limit === 60);
+  x.over = 1; x.t = 41.2; const gx = K.finish(s, x); assert.ok(gx.first && gx.t === 42 && gx.shiori === K.XT[0].shiori); assert.strictEqual(K.achHave(s, 'xt'), 1);
+  // はじめの七日
+  const n = K.newState(new Date(2026, 11, 10).getTime()), t0 = new Date(2026, 11, 10, 12).getTime();
+  assert.strictEqual(K.introDay(n, t0), 1); assert.strictEqual(K.introDay(n, t0 + 86400000 * 3), 4); assert.strictEqual(K.introDay(n, t0 + 86400000 * 30), 7); assert.strictEqual(K.introDay(K.newState(0), t0), 7);
+  n.cleared = 5; n.pulls = 3; D.CHARS.slice(0, 5).forEach(c => { n.chars[c.id] = {}; }); assert.ok(K.introList(n, t0).filter(m => m.open && m.done).length >= 3);
+  const sh = n.shiori; assert.strictEqual(K.introClaim(n, 'i1a', t0), 200); assert.strictEqual(K.introClaim(n, 'i1a', t0), 0); assert.strictEqual(K.introClaim(n, 'i7a', t0), 0, '開いていない日は受け取れない');
+  D.INTRO.forEach(m => { n.intro[m[1]] = 1; }); assert.ok(K.introBonusOpen(n)); assert.ok(K.introBonus(n) && !K.introBonus(n) && K.introDone(n));
+  console.log('ok-fest');
+}
 { // 季節イベント
   const w = new Date(2026, 11, 10, 12).getTime(), sp = new Date(2026, 5, 1, 12).getTime(), jan = new Date(2027, 0, 5, 12).getTime();
   assert.strictEqual(K.seasonNow(w).sea.id, 'fuyu'); assert.strictEqual(K.seasonNow(jan).sea.id, 'fuyu'); assert.strictEqual(K.seasonNow(jan).key, K.seasonNow(w).key); assert.strictEqual(K.seasonNow(sp), null);

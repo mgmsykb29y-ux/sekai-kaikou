@@ -49,6 +49,9 @@ const MI = {
   helper: '<circle cx="17" cy="14" r="7" fill="#ffc9d6"/><path d="M4 40q0-14 13-14t13 14z" fill="#8fe0a8"/><path d="M36 14v14M29 21h14" fill="none" stroke="#ffd964" stroke-width="5"/>',
   season: '<g fill="#ffc9d6">' + R(0, '<ellipse cx="24" cy="12" rx="6.500" ry="9"/>') + R(72, '<ellipse cx="24" cy="12" rx="6.500" ry="9"/>') + R(144, '<ellipse cx="24" cy="12" rx="6.500" ry="9"/>') + R(216, '<ellipse cx="24" cy="12" rx="6.500" ry="9"/>') + R(288, '<ellipse cx="24" cy="12" rx="6.500" ry="9"/>') + '</g><circle cx="24" cy="24" r="4.500" fill="#ffd964"/>',
   interlude: '<path d="M4 6h40v7H4z" fill="#a52a3a"/><path d="M6 13q10 9 4 29H6zM42 13q-10 9-4 29h4z" fill="#e8485a"/><path d="M19 42l5-16 5 16z" fill="#ffd964"/>',
+  fest: '<path d="M24 4l5 10 11 1.500-8 7.500 2 11-10-5.500L14 34l2-11-8-7.500L19 14z" fill="#ffd964"/><circle cx="24" cy="43" r="2.500" fill="#e8485a" stroke="none"/>',
+  extreme: '<path d="M24 4q-12 12-12 22a12 12 0 0 0 24 0q0-10-12-22z" fill="#ff6a3a"/><path d="M24 18q-6 7-6 12a6 6 0 0 0 12 0q0-5-6-12z" fill="#ffd964"/>',
+  intro: '<path d="M24 42V22" fill="none" stroke-width="3"/><path d="M24 24q-14 0-16-14 14 0 16 14z" fill="#62cd8d"/><path d="M24 28q12 0 14-12-12 0-14 12z" fill="#8fe0a8"/>',
   reset: '<path d="M9 24a15 15 0 1 1 5 11" fill="none" stroke="#fff" stroke-width="4.500"/><path d="M5 34l2-13 11 7z" fill="#ffd964"/><path d="M24 15l2.500 6 6.500.5-5 4.200 1.600 6.300L24 28.500l-5.600 3.500 1.600-6.300-5-4.200 6.500-.5z" fill="#ffd964" stroke="none"/>',
 };
 A.UI = { summon: 1, battle: 1, mats: 1, trials: 1, swarm: 1, hidden: 1, tower: 1, team: 1, charm: 1, shop: 1, quest: 1, expl: 1, zukan: 1, person: 1, bond: 1, story: 1, ach: 1, sched: 1, bell: 1, menu: 1, rev: 1, set: 1, data: 1, event: 1, descent: 1, season: 1, interlude: 1, helper: 1, reset: 1, home: 1 }; // 画像がある札（img/ui/ui_{id}.webp）
