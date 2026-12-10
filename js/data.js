@@ -1200,18 +1200,18 @@ D.IMAGES = D.IMAGES.concat(Object.keys(D.SHU).map(id => id + '_3'));
 D.ANNIV_DAY = [12, 10];
 const annivEdge = k => { const d = new Date(2024, D.ANNIV_DAY[0] - 1, D.ANNIV_DAY[1] + k); return [d.getMonth() + 1, d.getDate()]; };
 D.FESTS = [
-  { id: 'anniv', name: '周年祭', label: '周年', start: annivEdge(-5), end: annivEdge(5), boss: { name: '祝いの大満月', attr: 'kin', race: 'kami', img: 'fs_anniv', bg: 'tajigen', sig: 'fs_anniv', traits: ['hard', 'regen'] },
-    intro: ['書庫の天井に、金色の満月が浮かんだ。', '月の瞳が、読者を見つけて、ゆっくりと瞬いた。', 'これまでの頁を祝う、にぎやかな夜の始まりである。'], text: '一年の歩みを祝って昇った、金色の大満月。' },
-  { id: 'xmas', name: '聖夜の道化祭', label: 'クリスマス', start: [12, 20], end: [12, 26], boss: { name: '聖夜の道化', attr: 'sui', race: 'mazoku', img: 'fs_xmas', bg: 'hyoko', sig: 'fs_xmas', traits: ['fast', 'rage'] },
-    intro: ['雪の降る書庫に、鈴の音が転がってきた。', '緑の道化が、からくり仕掛けの腕で、大きな袋を担いでいる。', '袋の中身は、贈り物か、それとも誤植か。'], text: '鈴を鳴らして踊る、緑の道化。袋は空っぽである。' },
-  { id: 'shogatsu', name: '初夢の大門祭', label: '正月', start: [1, 1], end: [1, 7], boss: { name: '初夢の大門', attr: 'beni', race: 'kijin', img: 'fs_shogatsu', bg: 'asa', sig: 'fs_shogatsu', traits: ['hard', 'thorn'] },
-    intro: ['新しい年の朝、白紙の大門が書庫の奥にそびえていた。', '門の前に、紅白の帯が風にたなびいている。', 'くぐれば、よい夢が見られるという。ただし、門番に勝てれば。'], text: '紅白の帯をまとった、新年の大門。' },
-  { id: 'valen', name: '甘い墨流し祭', label: 'バレンタイン', start: [2, 10], end: [2, 16], boss: { name: '溶けた甘墨の大波', attr: 'shi', race: 'mamono', img: 'fs_valen', bg: 'sakuin', sig: 'fs_valen', traits: ['regen', 'veil'] },
-    intro: ['書庫の床から、甘い匂いのする墨が湧きだした。', 'どろりと溶けた手が、贈り物を探して、のたうっている。', '受け取るのか、受け取られるのか、それが問題である。'], text: '甘い香りの墨が、手の形をして溢れた大波。' },
-  { id: 'halloween', name: '仮装の頁祭', label: 'ハロウィン', start: [10, 24], end: [10, 31], boss: { name: '仮装の大頁蛾', attr: 'beni', race: 'mamono', img: 'fs_halloween', bg: 'makai', sig: 'fs_halloween', traits: ['fast', 'regen'] },
-    intro: ['十月の終わり、頁たちが、おのおの仮装を始めた。', '橙色の翅を広げた大蛾が、書庫の天井を覆っている。', 'お菓子をくれなければ、頁を食べてしまうぞ。'], text: '橙の翅に仮装した、頁喰いの大蛾。' },
+  { id: 'anniv', name: '周年祭', label: '周年', start: annivEdge(-5), end: annivEdge(5), boss: { name: '祝いの大ケーキ塔', attr: 'kin', race: 'kami', img: 'fs_anniv', bg: 'tajigen', sig: 'fs_anniv', traits: ['hard', 'regen'] },
+    intro: ['書庫の中央に、本を積んだ三段の大ケーキがそびえた。', '金の蝋燭の火が、読者を見つけて、ゆっくりと瞬いた。', 'これまでの頁を祝う、にぎやかな宴の始まりである。'], text: '一年の歩みを祝って現れた、本を積んだ金の大ケーキ。' },
+  { id: 'xmas', name: '聖夜の胡桃割り祭', label: 'クリスマス', start: [12, 20], end: [12, 26], boss: { name: '聖夜の胡桃割り大将', attr: 'sui', race: 'mazoku', img: 'fs_xmas', bg: 'hyoko', sig: 'fs_xmas', traits: ['fast', 'rage'] },
+    intro: ['雪の降る書庫に、鈴の音が転がってきた。', '緑の軍服の大きな人形が、からくり仕掛けの顎を鳴らしている。', '割るのは胡桃か、それとも読者の頁か。'], text: '顎を鳴らして行進する、聖夜の胡桃割り人形の大将。' },
+  { id: 'shogatsu', name: '初夢の大凧祭', label: '正月', start: [1, 1], end: [1, 7], boss: { name: '初夢の大凧', attr: 'beni', race: 'kijin', img: 'fs_shogatsu', bg: 'asa', sig: 'fs_shogatsu', traits: ['hard', 'thorn'] },
+    intro: ['新しい年の朝、書庫の空に、大きな凧が揚がっていた。', '長い尾に、福の札と巻物が風にたなびいている。', '糸を握れば、よい夢が見られるという。ただし、凧に勝てれば。'], text: '福の札を長い尾に結んだ、新年の大凧。' },
+  { id: 'valen', name: '甘い恋文祭', label: 'バレンタイン', start: [2, 10], end: [2, 16], boss: { name: '恋文の大白鳥', attr: 'shi', race: 'mamono', img: 'fs_valen', bg: 'sakuin', sig: 'fs_valen', traits: ['regen', 'veil'] },
+    intro: ['書庫の水面に、甘い匂いのする白鳥が浮かんでいた。', '翼は、折りたたんだ恋文の束でできている。', '受け取るのか、受け取られるのか、それが問題である。'], text: '翼が恋文でできた、甘墨の大白鳥。' },
+  { id: 'halloween', name: '仮装のお化け祭', label: 'ハロウィン', start: [10, 24], end: [10, 31], boss: { name: '仮装の大お化け', attr: 'beni', race: 'mamono', img: 'fs_halloween', bg: 'makai', sig: 'fs_halloween', traits: ['fast', 'regen'] },
+    intro: ['十月の終わり、頁たちが、おのおの仮装を始めた。', '白いシーツの大きなお化けが、帽子や飾りを山ほどかぶっている。', 'お菓子をくれなければ、頁を食べてしまうぞ。'], text: '帽子と飾りを山ほどかぶった、シーツの大お化け。' },
 ];
-D.SIGS.fs_anniv = { name: '祝砲の大満月', fx: 'moon', bgm: 'ura3', title: '祭りの限定ボス' };
+D.SIGS.fs_anniv = { name: '祝砲の紙吹雪', fx: 'moon', bgm: 'ura3', title: '祭りの限定ボス' };
 D.SIGS.fs_xmas = { name: '雪鈴の大行進', fx: 'yuki', bgm: 'ura3', title: '祭りの限定ボス' };
 D.SIGS.fs_shogatsu = { name: '福引きの大乱舞', fx: 'inaho', bgm: 'ura3', title: '祭りの限定ボス' };
 D.SIGS.fs_valen = { name: '甘い大吹雪', fx: 'sakura', bgm: 'ura3', title: '祭りの限定ボス' };
@@ -1408,7 +1408,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
-  ['0.57.0', '12/10', ['周年祭の期間を「公開日の前後5日」に変更（日付は1か所で決まる）', '極の頁は、自動プレイで測って、いちばん難しい枠として据え置き（今のところ、ほぼ勝てない強さ）', '祭りの限定ボスの強さを自動プレイで確認']],
+  ['0.57.0', '12/10', ['周年祭の期間を「公開日の前後5日」に変更（日付は1か所で決まる）', '極の頁は、自動プレイで測って、いちばん難しい枠として据え置き（今のところ、ほぼ勝てない強さ）', '祭りの限定ボスの強さを自動プレイで確認', '祭りのボス5体の名前と物語を、専用絵に合わせて変更（ケーキ塔・胡桃割り・大凧・大白鳥・お化け）']],
   ['0.56.0', '12/10', ['メニューに「はじめの七日」（始めて七日間の導入目標。全部受け取るとごほうび）', '「祭り」：周年・クリスマス・正月・バレンタイン・ハロウィンの期間だけ現れる限定ボス（祭・大祭の2段階）', '「極の頁」：降臨のボスを、3人だけ・回復なし・60秒以内の縛りで、さらに強くして再挑戦（初制覇で大きな報酬、最短時間を記録）', '実績が6つ増えた']],
   ['0.55.0', '12/10', ['仲間が10体増えた（210体）。ドスコイ・ニンニン・ツルハ（★1）、ラクゴ・ビーカ（★2）、ナマクラ（★3）。季節限定の仲間が各季節に1体ずつ増え（トナリ・ヒナ・ヒマリ・アカネ）、季節の栞で交換できる', '朱入れが4体増えた（ミカエラ・ラスティ・ウツツ・シメイ）', '季節のしおり飾り4種（雪華・桜花・金魚玉・紅葉）。年版ボスの初勝利でもらえる']],
   ['0.54.0', '12/10', ['季節イベントに「年版」のボスが登場。序・破・急をすべて倒すと現れる二年目の姿で、色が変わり、新しい大技を使い、約3倍強い。最短の戦闘時間が「年の記録」に残る', '季節の幕間（四季ごとに三話）と、季節の称号（冬を越えた者など）、四季の実績を追加']],
