@@ -502,6 +502,7 @@ function make(s, n, rnd, info, scale) {
   if (rw.includes('rush')) units.forEach(u => { u.gauge = Math.max(u.gauge, 30); });
   const lab = K.shopLv(s, 'lab'), hr = K.heroRank(s), heroUse = hr >= 7 ? 2 : hr >= 6 ? 1 : 0;
   const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, lab, noheal: !!(vow && vow.id === 'noheal') || undefined, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, curse: 0, haste: 0, rnd, special: K.special(info), scale };
+  b.noLink = K.reach(s) < K.LINK_OPEN || undefined; b.noDoodle = K.reach(s) < K.DOODLE_OPEN || undefined;
   spawn(b);
   return b;
 }
@@ -775,9 +776,20 @@ K.nextGoal = (s, now = Date.now()) => {
   if (K.towerOpen(s)) return g('果てなき書庫に挑もう（最高 ' + (s.tower || 0) + '階）', 'tower');
   return g('図鑑を埋めよう（' + ids.length + '/' + D.CHARS.length + '）', 'zukan');
 };
+// 出撃前の一言：いまの編成で、戦闘中に何が起きやすいかを1行で
+K.partyHint = s => {
+  const m = s.party.filter(Boolean).map(id => D.charById(id)); if (!m.length) return '';
+  if (K.reach(s) < K.LINK_OPEN) return '紅→翠→蒼→紅の順に強い。敵に強い属性を前に出そう';
+  const cnt = (k, v) => m.filter(c => c[k] === v).length, A = Object.keys(D.ATTRS), R = Object.keys(D.RACES);
+  const ba = A.map(a => [cnt('attr', a), D.ATTRS[a].name]).sort((x, y) => y[0] - x[0])[0], br = R.map(r => [cnt('race', r), D.RACES[r].name]).sort((x, y) => y[0] - x[0])[0];
+  const best = Math.max(ba[0], br[0]);
+  if (best >= 3) return best === ba[0] ? `同じ${ba[1]}属性が${ba[0]}体。連筆がつながって、大団円まで狙える` : `同じ種族「${br[1]}」が${br[0]}体。連筆がつながって、大団円まで狙える`;
+  if (best === 2) return '同じ属性か種族をあと1体そろえると、連筆が伸びます';
+  return '縁（同属性・同種族）の仲間が少なく、連筆が出にくい編成です';
+};
 // ---- 合いの手（連筆）：必殺のあと、縁のある仲間が順に筆をつないで追撃する ----
 // 縁＝同じ属性か、同じ種族（両方なら強い縁）。つながるほど威力が増し、3人以上つながると最後に全体へ「大団円」
-K.LINK_MAX = 4;
+K.LINK_MAX = 4; K.LINK_OPEN = 12; K.DOODLE_OPEN = 25; // 序盤は戦いを見やすく、段階的に解放する
 K.linkW = (a, c) => (a.attr === c.attr ? 1 : 0) + (a.race === c.race ? 1 : 0);
 function link(b, u, ev, p) {
   if (b.noLink || !alive(b.enemies).length) return;
@@ -816,7 +828,7 @@ K.doodleKind = pts => {
 };
 K.inkOf = b => b.ink === undefined ? 2 : b.ink;
 K.doodle = (b, kind) => {
-  if (b.over || !K.DOODLES[kind] || K.inkOf(b) < 1) return null;
+  if (b.over || b.noDoodle || !K.DOODLES[kind] || K.inkOf(b) < 1) return null;
   const team = alive(b.units), foes = alive(b.enemies); if (!team.length || !foes.length) return null;
   b.ink = K.inkOf(b) - 1; b.doodles = (b.doodles || 0) + 1;
   const ev = [{ type: 'doodle', kind }], src = team.slice().sort((x, y) => y.atk - x.atk)[0];

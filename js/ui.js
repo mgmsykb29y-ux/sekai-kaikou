@@ -211,7 +211,7 @@ function home() {
 function powerLine(rec) {
   if (!rec) return '';
   const mine = K.power(S), d = K.danger(mine, rec);
-  return `<div class="power"><div>推奨戦力<b>${f(rec)}</b></div><div>あなた<b class="p-${d}">${f(mine)}</b></div><span class="tag p-${d}">${{ easy: '余裕', ok: '適正', hard: '危険' }[d]}</span></div>`;
+  return `<div class="power"><div>推奨戦力<b>${f(rec)}</b></div><div>あなた<b class="p-${d}">${f(mine)}</b></div><span class="tag p-${d}">${{ easy: '余裕', ok: '適正', hard: '危険' }[d]}</span></div><div class="hintline">見どころ：${esc(K.partyHint(S))}</div>`;
 }
 
 // 探索所：控えを送り出して、時間がたったら受け取る
@@ -742,7 +742,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   document.body.classList.add('fighting');
   $('#view').innerHTML = `<div class="battle ${S.rev && !hid && !trial && !mat && !tower && !swarm ? 'revfoe' : ''}"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
     <div class="hud"><span><span id="winfo"></span><span id="limit"></span></span>
-      <span class="row"><span class="inkbar" id="ink"></span>${me.heroMax ? `<button class="btn red small herobtn" id="hero">書き換え${me.heroUse}</button>` : ''}<button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
+      <span class="row">${me.noDoodle ? '' : '<span class="inkbar" id="ink"></span>'}${me.heroMax ? `<button class="btn red small herobtn" id="hero">書き換え${me.heroUse}</button>` : ''}<button class="btn blue small" id="spd">×${S.speed}</button><button class="btn pri small" id="skip">スキップ</button><button class="btn small" id="quit">撤退</button></span></div>
     <div id="combo"></div><div class="hint">タップで後押し・下の札を長押しで必殺をためる</div></div>
     <div class="party">${allies.map(u => `<div class="pc r${D.charById(u.id).rarity}${u.boost ? ' boost' : ''}" data-pc="${u.slot}" style="--a:${attrColor(u.id)}"><div class="pic">${A.char(u.id, u.stage, u.br)}</div>${S.chars[u.id] && S.chars[u.id].lb > 0 ? `<span class="lbmark">+${S.chars[u.id].lb}</span>` : ''}<span class="nm">${D.charById(u.id).name}</span><div class="bar"><i style="width:100%"></i></div><div class="bar g"><i style="width:0"></i></div></div>`).join('')}</div></div>`;
   const field = $('#field');
@@ -830,10 +830,10 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   let skAt = 0;
   const skillBanner = (u, name) => {
     const now = performance.now(); if (now - skAt < 700 || !field.isConnected) return; skAt = now;
-    const v = els.get(u), th = D.ATTRS[u.attr].color, d = document.createElement('div'); d.className = 'skban' + (u.shu ? ' shu' : ''); d.style.setProperty('--a', th);
+    const v = els.get(u), th = D.ATTRS[u.attr].color, d = document.createElement('div'); d.className = 'skban' + (u.shu ? ' shu' : '') + (S.lite ? ' mini' : ''); d.style.setProperty('--a', th);
     d.innerHTML = `<div class="art">${A.char(u.id, u.stage, u.br)}</div><div class="txt"><small>友情スキル</small><b>${name}</b></div>`;
     field.appendChild(d); setTimeout(() => d.remove(), FX.dur(1300)); SFX.skill();
-    if (v && v.d.isConnected) { const p = center(v.d); FX.ring(p.x, p.y, th, 70, { width: 6, life: 420 }); FX.spark(p.x, p.y, FX.THEME[u.attr], 8, { speed: 170, size: 7, life: 600, bit: 'star' }); }
+    if (!S.lite && v && v.d.isConnected) { const p = center(v.d); FX.ring(p.x, p.y, th, 70, { width: 6, life: 420 }); FX.spark(p.x, p.y, FX.THEME[u.attr], 8, { speed: 170, size: 7, life: 600, bit: 'star' }); }
   };
   const cutin = (u, name, tier, full) => {
     const d = document.createElement('div'); d.className = `cutin t${tier} ${full ? 'full' : 'mini'}`; d.style.setProperty('--a', D.ATTRS[u.attr].color);
@@ -1330,6 +1330,7 @@ function detail(id) {
       ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', D.ULT_SHORT[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
+    <div class="card worktip" data-g="work"><h2>戦闘での働き</h2><div class="wk"><b>必殺</b><span>ゲージがたまると「${K.ultName(S, id)}」</span></div><div class="wk"><b>特性</b><span>「${D.CTRAITS[D.CTRAIT[id]][0]}」：常に効く</span></div>${(k => k ? `<div class="wk"><b>友情</b><span>「${k.name}」：${k.label}</span></div>` : '')(K.skillOf(id))}<div class="wk"><b>連筆</b><span>${K.reach(S) < K.LINK_OPEN ? 'ステージ' + K.LINK_OPEN + 'で開く' : `必殺のあと、同じ${D.ATTRS[c.attr].name}属性か「${D.RACES[c.race].name}」の仲間が追撃${(n => n ? '（出撃中の縁：' + n + '体）' : '')(S.party.filter(x => x && x !== id && (D.charById(x).attr === c.attr || D.charById(x).race === c.race)).length)}`}</span></div></div>
     <div class="card" data-g="trait"><h2>特性「${D.CTRAITS[D.CTRAIT[id]][0]}」</h2><div>${D.CTRAITS[D.CTRAIT[id]][1]}</div></div>
     ${(k => k ? `<div class="card skcard" data-g="skill"><h2>友情スキル</h2><div class="big">「${k.name}」</div><div>${k.label}：${k.desc}</div><div class="sub">強さ ×${K.skillPow(o.stage, o.shu).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '　進化すると強くなる' : ''}</div></div>` : '')(K.skillOf(id))}
     <div class="card" data-g="ult"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>

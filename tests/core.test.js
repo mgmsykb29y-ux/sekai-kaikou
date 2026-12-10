@@ -593,9 +593,10 @@ console.log('ok17');
   assert.strictEqual(K.doodleKind(line(0, 0, 200, 10)), 'line'); assert.strictEqual(K.doodleKind(line(0, 0, 10, 200)), 'tate'); assert.strictEqual(K.doodleKind(line(0, 0, 30, 30)), null);
   const circ = Array.from({ length: 33 }, (_, i) => [100 + 60 * Math.cos(i / 32 * 6.4), 100 + 60 * Math.sin(i / 32 * 6.4)]); assert.strictEqual(K.doodleKind(circ), 'en');
   // 墨：使うと減り、足りなければ出ない。時間でたまる
-  const b2 = K.plainBattle(s, 10, () => 0.5); b2.ink = 2; b2.enemies.forEach(e => { e.hp = e.max = 1e12; });
+  const b2 = K.plainBattle(s, 10, () => 0.5); b2.noDoodle = undefined; assert.ok(K.plainBattle(Object.assign({}, s, { cleared: 3, rev: 0 }), 10, () => 0.5).noDoodle, '序盤は落書きが閉じている'); b2.ink = 2; b2.enemies.forEach(e => { e.hp = e.max = 1e12; });
   const e1 = K.doodle(b2, 'line'); assert.ok(e1 && e1.some(e => e.type === 'hit' && e.doodle)); assert.ok(K.doodle(b2, 'tate')); assert.strictEqual(K.doodle(b2, 'en'), null);
   K.step(b2, K.INK_TIME); assert.ok(K.inkOf(b2) >= 1 - 1e-9 && K.doodle(b2, 'en'));
+  assert.ok(D.NOTES.every(n => n.length === 3 && typeof n[1] === 'string' && Array.isArray(n[2])), '更新情報は [版, 日付, 一覧] の形');
   console.log('ok-link');
 }
 

@@ -821,3 +821,6 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .goalbar small{display:block;font-size:10.5px;color:#ffd34d;font-weight:700}
 .pgs{display:grid;gap:8px}.pgbtn{display:flex;align-items:center;gap:10px;text-align:left}
 .pgbtn .pgic{width:44px;height:44px;object-fit:contain;flex:none}.pgbtn small{display:block;font-size:11px;opacity:.85}.pgbtn.lockd{opacity:.55}
+.skban.mini{top:70px;padding:2px 12px 2px 8px}.skban.mini .art{display:none}.skban.mini b{font-size:12.5px}
+.hintline{margin-top:6px;font-size:12px;color:#ffe9a8;text-align:center;line-height:1.35}
+.worktip .wk{display:flex;gap:8px;padding:3px 0;font-size:12.5px;line-height:1.35}.worktip .wk b{flex:none;width:2.6em;color:#ffd34d}.worktip .wk span{flex:1;min-width:0}
