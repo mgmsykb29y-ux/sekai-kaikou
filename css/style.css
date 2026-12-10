@@ -773,3 +773,20 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 @keyframes spkshake{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
 @keyframes nowline{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.spk .spkpic,.nowline{animation:none!important}}
+
+/* 戦闘後の読者ランクのメーター */
+.rkm{padding:10px 14px}
+.rkm-h{font-size:15px;display:flex;justify-content:center;align-items:baseline;gap:8px}
+.rkm-t{opacity:.85}
+.rkm-lv{font:900 26px var(--m);color:#ffe27a;text-shadow:0 0 10px #ffb02e}
+.rkm-lv.pop{animation:rkpop .7s cubic-bezier(.2,1.6,.4,1)}
+.rkm-g{color:#8fe6a0;font-weight:700}
+.rkm-bar{position:relative;height:16px;border-radius:9px;background:#0007;border:2px solid #f1c75a88;margin:8px 0 4px;overflow:hidden}
+.rkm-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb02e,#ffe27a,#fff6c0);box-shadow:0 0 12px #ffd34d;border-radius:8px}
+.rkm-bar u{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,#fff8 50%,transparent 60%);background-size:220% 100%;animation:rksheen 1.6s linear infinite}
+.rkm.lvup{animation:rkflash .9s ease-out}
+.rkm.grand{border:2px solid #ffd34d;box-shadow:0 0 28px #ffb02ecc,inset 0 0 22px #ffe27a55}
+.rkm.grand .rkm-t{color:#ffe27a;font-weight:900;font-size:18px;text-shadow:0 0 12px #ff9d2e}
+@keyframes rkpop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+@keyframes rksheen{from{background-position:120% 0}to{background-position:-120% 0}}
+@keyframes rkflash{0%{filter:brightness(2.4)}100%{filter:none}}

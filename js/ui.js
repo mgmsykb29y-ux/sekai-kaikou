@@ -69,7 +69,41 @@ function secretCheck() {
   SHOW.cards(list.map(b => ({ kind: 'unlock', kicker: 'ひみつの組み合わせを発見', title: b.name, sub: `${b.need.map(n => D.charById(n).name).join('＋')}<br>攻撃 +${Math.round(b.atk * 100)}%　体力 +${Math.round(b.hp * 100)}%`, bg: 'yohaku' })));
 }
 function render() { K.dqSync(S, Date.now()); drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop, quest: questView })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
-function overlay(html, bg = 'title') { const o = $('#overlay'); o.onclick = null; o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
+function overlay(html, bg = 'title') { const o = $('#overlay'); o.onclick = null; o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; if (pendingRk) { const r = pendingRk; pendingRk = null; rkMeter(o, r); } return o; }
+// 戦闘後の「読者ランク」メーター。overlay() が結果の画面を作るとき、ボタンの手前に差し込んで伸ばす
+let pendingRk = null;
+function rkMeter(o, r) {
+  const btn = o.querySelector('.box button'); if (!btn) return;
+  const card = document.createElement('div'); card.className = 'card center rkm loot-in';
+  let cur = { lv: r.before.lv, xp: r.before.xp, need: r.before.need }, left = r.gain;
+  const pct = c => c.need ? Math.min(100, Math.round(c.xp / c.need * 100)) : 100;
+  card.innerHTML = `<div class="rkm-h"><span class="rkm-t">読者ランク</span> <b class="rkm-lv">Lv${cur.lv}</b> <span class="rkm-g">+${r.gain}</span></div><div class="rkm-bar"><i style="width:${pct(cur)}%"></i><u></u></div><div class="rkm-s sub"></div>`;
+  btn.parentNode.insertBefore(card, btn);
+  const bar = card.querySelector('i'), lvEl = card.querySelector('.rkm-lv'), sEl = card.querySelector('.rkm-s'), tEl = card.querySelector('.rkm-t');
+  const note = () => { sEl.textContent = cur.need ? `${K.rkTitle(cur.lv)}　次のランクまで あと ${cur.need - cur.xp}` : `${K.rkTitle(cur.lv)}　最高ランク`; };
+  note();
+  let hops = 0;
+  const hop = () => {
+    if (!card.isConnected || left <= 0 || !cur.need) return;
+    const fill = Math.min(left, cur.need - cur.xp); left -= fill; cur.xp += fill; bar.style.transition = `width ${hops > 3 ? 220 : 650}ms cubic-bezier(.2,.8,.2,1)`; bar.style.width = pct(cur) + '%';
+    setTimeout(() => {
+      if (!card.isConnected) return;
+      if (cur.xp >= cur.need) {
+        const oldT = K.rkTitle(cur.lv); cur.lv++; cur.xp = 0; cur.need = cur.lv >= D.READER_MAX ? 0 : K.rkNeed(cur.lv);
+        const big = cur.lv % 10 === 0, titleUp = K.rkTitle(cur.lv) !== oldT, rect = card.getBoundingClientRect(), x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+        lvEl.textContent = 'Lv' + cur.lv; lvEl.classList.remove('pop'); void lvEl.offsetWidth; lvEl.classList.add('pop'); card.classList.add('lvup');
+        FX.ring(x, y, '#ffe27a', 160, { width: 10, life: 700 }); FX.spark(x, y, FX.THEME.kin, 30, { speed: 280, size: 9, bit: 'star', grav: 0 });
+        SFX.reveal(big || titleUp ? 3 : 2);
+        if (big || titleUp) { SFX.epic(); FX.rays(x, y, '#ffd34d', { n: 22, r: 560, life: 2400, rainbow: true }); FX.confetti(130); tEl.textContent = titleUp ? `称号「${K.rkTitle(cur.lv)}」` : 'RANK UP!'; card.classList.add('grand'); }
+        else tEl.textContent = 'RANK UP!';
+        bar.style.transition = 'none'; bar.style.width = '0%'; note();
+        sEl.insertAdjacentHTML('beforeend', `<br>${SHIORI(K.rkReward(cur.lv).shiori)}${K.rkReward(cur.lv).paper ? '　' + PAPER(K.rkReward(cur.lv).paper) : ''}`);
+      } else note();
+      hops++; if (left > 0) setTimeout(hop, cur.xp === 0 ? 520 : 100);
+    }, hops > 3 ? 240 : 700);
+  };
+  setTimeout(hop, 650);
+}
 const closeOverlay = () => { $('#overlay').onclick = null; $('#overlay').hidden = true; $('#overlay').innerHTML = ''; };
 function pop(parent, x, y, html, cls = '') {
   if (parent.querySelectorAll('.pop').length > 28) parent.querySelector('.pop').remove();
@@ -263,7 +297,6 @@ function battleView() {
   if (trialSel === 'descent') return descentPage();
   if (trialSel === 'season') return seasonPage();
   if (trialSel === 'fest') return festPage();
-  if (trialSel === 'extreme') return extremePage();
   if (trialSel) return trialSel === 'list' ? trialList() : trialSel === 'mat' ? matPage() : trialPage(K.charm(trialSel));
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1), info = K.infoFor(S, n); rwTraits = info.traits;
   if (!K.diffOpen(S, n, diffSel)) diffSel = 0; const diff = diffSel;
@@ -393,23 +426,11 @@ function festPage() {
     if (!S.seen['fs_' + f.id]) { S.seen['fs_' + f.id] = 1; save(); story(f.name + '「' + e.name + '」', f.intro, go1, e.bg); } else go1();
   });
 }
-// ---- 極の頁 ----
-function extremePage() {
-  const n = K.reach(S);
-  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
-    <div class="card center" data-g="extreme"><h2>極の頁</h2><div class="sub">降臨のボスを倒すと開く、条件つきの再挑戦です。ボスはさらに強く、報酬は初制覇のとき。最短の時間が記録に残ります。</div></div>
-    ${D.XTREME.map((X, i) => { const e = D.DESCENTS[i], ok = K.xtOpen(S, i), T = K.XT[i], done = S.xt && S.xt.f[i], best = S.xt && S.xt.best[i];
-      return ok ? `<div class="card"><h2>${X.name}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div><div class="sub">条件：${X.text}</div></div>${powerLine(K.recommend(Math.max(K.DS[i].unlock, n)) * K.DS[i].rec * T.rec)}
-        <div class="sub">初制覇：${SHIORI(T.shiori)}${S.rev ? '　' + SUMI(T.sumi) : ''}${done ? '<br>最短 ' + best + '秒' : ''}</div><button class="btn red wide" data-xt="${i}">${done ? 'もう一度挑む' : '出撃'}</button>${done ? '<div class="sub center">制覇済み</div>' : ''}</div>`
-        : `<div class="card"><h2>${X.name}</h2><div class="center"><div class="big">？？？</div><div class="sub">降臨「${e.name}」を倒すと開きます</div></div></div>`; }).join('')}</div>`;
-  $('#tback').onclick = () => go('more');
-  $('#view').querySelectorAll('[data-xt]').forEach(b => b.onclick = () => { startBattle(K.reach(S), null, null, 'xt:' + b.dataset.xt); drawTop(); });
-}
 // ---- 降臨クエスト ----
 function descentPage() {
   const now = Date.now(), left = K.dsLeft(S, now), n = K.reach(S);
   $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
-    <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
+    <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したボスには、条件つきの「極の頁」も開きます。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
     ${D.EMBLEMS.some(em => S.emb && S.emb[em.id]) ? `<div class="card"><h2>刻印</h2>${D.EMBLEMS.filter(em => S.emb && S.emb[em.id]).map(em => `<div class="shoprow"><div class="grow"><b>${em.name}</b>　Lv${S.emb[em.id]}<div class="sub">${em.text}（常に効く）</div></div></div>`).join('')}</div>` : ''}
     ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), em = D.EMBLEMS[i];
       return ok ? `<div class="card"><h2>${e.no}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div>
@@ -417,9 +438,12 @@ function descentPage() {
         ${K.DT.map((DT, t) => { const open = K.dsTierOpen(S, i, t), done = K.dsTc(S, i) > t, rw = t === 0 ? `初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}` : `初撃破：${SHIORI(T.shiori * DT.sh)}　${c.name}×${T.copies + DT.cp}<br>${em.name}Lv${t}／称号「${D.DS_TITLES[i][t - 1]}」${t >= 2 ? '／' + K.charm(e.gold).name + '×' + (t - 1) : ''}${t === 3 && D.CHARS.some(x => x.id === e.avatar) ? '／仲間「' + D.charById(e.avatar).name + '」' : ''}`;
           return `<div class="shoprow ${t === 3 ? 'zetsu' : ''}"><div class="grow"><b>${DT.name}</b>${done ? '　✓' : ''}<div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * DT.rec)}</b></div><div class="sub">${done && t ? '初撃破の報酬は受け取り済み' : rw}</div></div>
           <button class="btn ${t >= 2 ? 'red' : 'green'} small" data-ds="${i}" data-t="${t}" ${open ? '' : 'disabled'}>${open ? (done ? '再挑戦' : '出撃') : '？'}</button></div>`; }).join('')}
+        ${(() => { const X = D.XTREME[i], XT = K.XT[i], xo = K.xtOpen(S, i), xd = S.xt && S.xt.f[i], xb = S.xt && S.xt.best[i];
+          return xo ? `<div class="shoprow zetsu" data-g="extreme"><div class="grow"><b>極の頁「${X.name}」</b>${xd ? '　✓' : ''}<div class="sub">条件：${X.text}</div><div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * XT.rec)}</b></div><div class="sub">初制覇：${SHIORI(XT.shiori)}${S.rev ? '　' + SUMI(XT.sumi) : ''}${xd ? '<br>最短 ' + xb + '秒' : ''}</div></div><button class="btn red small" data-xt="${i}">${xd ? '再挑戦' : '出撃'}</button></div>` : ''; })()}
         ${S.ds.f[i] ? '<div class="sub center">撃破済み' + (left ? '' : '（今日の再戦報酬は使い切りました）') + '</div>' : ''}</div>`
         : `<div class="card"><h2>${e.no}</h2><div class="center"><div class="big">？？？</div><div class="sub">${T.unlock}ステージまで読むと現れます（いま ${n}）</div></div></div>`; }).join('')}</div>`;
   $('#tback').onclick = () => go('more');
+  $('#view').querySelectorAll('[data-xt]').forEach(b => b.onclick = () => { startBattle(K.reach(S), null, null, 'xt:' + b.dataset.xt); drawTop(); });
   $('#view').querySelectorAll('[data-ds]').forEach(b => b.onclick = () => {
     const e = D.DESCENTS[+b.dataset.ds], go1 = () => { startBattle(K.reach(S), null, null, 'ds:' + (+b.dataset.ds + 10 * (+b.dataset.t || 0))); drawTop(); };
     if (!S.seen['ds_' + e.id]) { S.seen['ds_' + e.id] = 1; save(); story(e.no + '「' + e.name + '」', e.intro, go1, e.bg); } else go1();
@@ -990,13 +1014,13 @@ function result() {
   if (b.over === 1) { if (b._ou === 1) return; if (!b._ou) { const ou = K.outroFor(S, b, Date.now()); b._ou = ou ? 1 : 2; if (ou) { clearInterval(timer); story(ou.title, ou.lines, () => { b._ou = 2; result(); }, ou.bg); return; } } }
   resultShown = b;
   clearInterval(timer); $('#pops').innerHTML = '';
-  const before = K.power(S), rankBefore = K.heroRank(S);
+  const before = K.power(S), rankBefore = K.heroRank(S), rkBefore = K.rkInto(S);
   const got = K.finish(S, b); save(); drawTop();
-  if (got && got.rk) setTimeout(() => { popTop(innerWidth / 2, innerHeight * .25, `読者ランク ${got.rk.to}！　${SHIORI(got.rk.shiori)}`, 'crit'); SFX.reveal(2); drawTop(); }, 700);
+  pendingRk = got && got.rkGain ? { before: rkBefore, gain: got.rkGain } : null; setTimeout(() => { pendingRk = null; }, 0);
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
   const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ss:') ? K.ssRecommend(b) : String(b.material).startsWith('ds:') ? K.dsRecommend(b) : String(b.material).startsWith('ev:') ? K.evRecommend(b) : String(b.material).startsWith('fs:') ? K.fsRecommend(b) : String(b.material).startsWith('xt:') ? K.xtRecommend(b) : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
   const toTrial = () => { closeOverlay(); stopBattle(); trialSel = b.trial.id; render(); };
-  const toMat = () => { closeOverlay(); stopBattle(); trialSel = String(b.material).startsWith('ss:') ? 'season' : String(b.material).startsWith('ds:') ? 'descent' : String(b.material).startsWith('ev:') ? 'event' : String(b.material).startsWith('fs:') ? 'fest' : String(b.material).startsWith('xt:') ? 'extreme' : 'mat'; render(); };
+  const toMat = () => { closeOverlay(); stopBattle(); trialSel = String(b.material).startsWith('ss:') ? 'season' : String(b.material).startsWith('ds:') ? 'descent' : String(b.material).startsWith('ev:') ? 'event' : String(b.material).startsWith('fs:') ? 'fest' : String(b.material).startsWith('xt:') ? 'descent' : 'mat'; render(); };
   const toSwarm = () => { closeOverlay(); stopBattle(); trialSel = 'swarm'; render(); };
   const toTower = () => { closeOverlay(); stopBattle(); trialSel = 'tower'; render(); };
   if (!got) {
@@ -1381,7 +1405,6 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
     { k: 'descent', n: '降臨', b: K.dsReady(S, now), st: K.reach(S) >= K.DS[0].unlock, lk: K.DS[0].unlock + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'descent'; render(); $('#view').scrollTop = 0; } },
     { k: 'season', n: '季節', b: K.ssReady(S, now), go: () => { go('battle'); trialSel = 'season'; render(); $('#view').scrollTop = 0; } },
     { k: 'fest', n: '祭り', b: K.fsReady(S, now), go: () => { go('battle'); trialSel = 'fest'; render(); $('#view').scrollTop = 0; } },
-    { k: 'extreme', n: '極の頁', b: false, st: K.xtOpen(S, 0), lk: '降臨を1つ倒すと開く', go: () => { go('battle'); trialSel = 'extreme'; render(); $('#view').scrollTop = 0; } },
     ...(K.launchDay(now) >= 0 ? [{ k: 'launch', n: '配信記念', b: K.launchReady(S, now), go: () => sub('launch') }] : []),
     ...(K.introDone(S) ? [] : [{ k: 'intro', n: 'はじめの七日', b: K.introReady(S, now), go: () => sub('intro') }]),
     { k: 'interlude', n: '幕間', b: K.interUnread(S) > 0, go: () => sub('interlude') },
@@ -1533,5 +1556,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   const fill = () => sw.ready.then(r => r.active && r.active.postMessage('art')).catch(() => {});
   setTimeout(fill, 2500); sw.addEventListener('controllerchange', () => setTimeout(fill, 2500));
 }
-window.__game = { get S() { return S; }, render, go, story };
+window.__game = { get S() { return S; }, render, go, story, startBattle };
 })();
