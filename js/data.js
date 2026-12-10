@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.47.0';
+D.VERSION = '0.48.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -179,6 +179,14 @@ const C = [
 ['enikki','エニッキ',2,'sou','jutsu','sup','rally',['クレヨンの子', '絵を描く少年', '絵の具渦の大画家'],['ぬりぬり', '絵の実体化', '大画の祝福'],'human'],
 ['ami','アミ',2,'sui','jutsu','sup','rally',['蝶追う網の子','標本箱の採集少女','蝶舞う大標本家'],['そーっ','蝶の網','光蝶の標本'],'human'],
 ['yakitate','ヤキタテ',2,'sui','mamono','heal','heal',['丸パンの子','バゲットのパン騎士','焼きたての大丸パン'],['ほかほか','バゲットの一閃','焼きたての恵み'],'jelly'],
+['hanami','ハナミ',3,'sui','kami','heal','heal',['花びら集めの巫女見習い','花冷えの巫女','満開の花神'],['ひらり','花冷えの祈り','万朶の恵み'],'human'],
+['tsukushi','ツクシ',2,'beni','mamono','sup','rally',['土から顔を出す子','胞子の袋の世話係','春告げの大筆'],['ぽん','胞子の祝福','春告げの一筆'],'jelly'],
+['fuurin','フウリン',3,'sou','kami','sup','rally',['風鈴を揺らす子','風鈴の杖の少女','涼風の神'],['ちりん','風鈴の輪唱','涼風の天蓋'],'human'],
+['kingi','キンギ',2,'kin','mamono','atk','burst',['水の玉の子','尾びれの舞い手','金魚の姫君'],['ぽちゃん','水玉の投擲','尾びれの大波'],'human'],
+['tsukimi','ツキミ',3,'shi','jutsu','sup','rally',['団子を捧げる子','ススキの杖の術師','満月の大術師'],['もぐもぐ','月見の祈り','満月の祝福'],'human'],
+['kurio','クリオ',2,'beni','mamono','def','guard',['栗を抱える子栗鼠','栗のいがの守り手','実りの大盾'],['もぐ','いがの守り','秋の大盾'],'beast'],
+['yukiha','ユキハ',3,'sou','hito','def','guard',['雪の庭の子','書庫の番人','白頁の書庫守'],['しん','雪の栞','白頁の結界'],'human'],
+['kotatsu','コタツ',2,'beni','mamono','heal','heal',['みかんを抱える子猫','こたつ布団の癒し手','大こたつの主'],['ぬくぬく','布団のぬくもり','こたつの恵み'],'cat'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 攻撃の型（js/fx.js の FX.STYLES）。[進化1, 進化2, 最終, 最終の分岐B]。キャラを足すときは必ず書く
@@ -242,6 +250,8 @@ D.STYLE = {
   enikki: ['ribbon', 'orb', 'petal'],
   ami: ['petal', 'feather', 'feather'],
   yakitate: ['potion', 'spear', 'petal'],
+  hanami: ['petal', 'petal', 'petal'], tsukushi: ['orb', 'petal', 'feather'], fuurin: ['bell', 'bell', 'light'], kingi: ['potion', 'orb', 'orb'],
+  tsukimi: ['orb', 'light', 'light'], kurio: ['smash', 'smash', 'smash'], yukiha: ['light', 'orb', 'light'], kotatsu: ['potion', 'petal', 'light'],
 };
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -916,6 +926,10 @@ D.SIGS = {
   ds_reader: { name: '視線の頁めくり', fx: 'reader', bgm: 'ura3', title: '降臨' },
   ds_king: { name: '綴じ糸の大締め', fx: 'king', bgm: 'ura3', title: '降臨' },
   ds_moon: { name: '余白の月蝕', fx: 'moon', bgm: 'ura3', title: '降臨' },
+  ss_haru: { name: '花冷えの吹雪', fx: 'sakura', bgm: 'ura3', title: '季節の限定ボス' },
+  ss_natsu: { name: '墨流しの涼風', fx: 'tanzaku', bgm: 'ura3', title: '季節の限定ボス' },
+  ss_aki: { name: '稲穂の大薙ぎ', fx: 'inaho', bgm: 'ura3', title: '季節の限定ボス' },
+  ss_fuyu: { name: '白頁の雪崩', fx: 'yuki', bgm: 'ura3', title: '季節の限定ボス' },
   bull: { name: '活字雪崩', fx: 'blocks', bgm: 'ura3', title: '裏の頁の主' },
   namazu: { name: '白黒の大地鳴り', fx: 'quake', bgm: 'ura3', title: '裏の頁の主' },
 };
@@ -943,6 +957,22 @@ D.DESCENTS = [
   { id: 'moon', name: '余白の月', no: '三の降臨', attr: 'sou', race: 'kami', img: 'ds_moon', bg: 'yohaku', sig: 'ds_moon', traits: ['regen', 'rage'], charm: 'c_kami',
     intro: ['余白の空に、ひび割れた月が昇った。', '割れ目の奥で、金の瞳が静かに開く。', '月が満ちるとき、書かれたものは白に還る。'], text: '割れ目に瞳を宿した、余白の月。' },
 ];
+// 季節イベント（年4回。期間の間だけ限定ボスと限定の仲間2体）。start/end は [月, 日]
+D.SEASONS = [
+  { id: 'fuyu', name: '白頁の冬', label: '冬', start: [12, 1], end: [1, 10], chars: ['yukiha', 'kotatsu'],
+    boss: { name: '白頁の雪守', attr: 'sou', race: 'kami', img: 'ss_fuyu', bg: 'hyoko', sig: 'ss_fuyu', traits: ['hard', 'rage'] },
+    intro: ['雪が降りはじめた書庫の奥で、頁を重ねた白い巨人が立ち上がった。', '顔はなく、雪の結晶の形をした穴だけが、こちらを見ている。', '足元の雪が渦を巻き、本たちが静かに閉じていく。'], text: '頁を重ねて作られた、顔のない白い巨人。' },
+  { id: 'haru', name: '花冷えの春', label: '春', start: [3, 15], end: [4, 10], chars: ['hanami', 'tsukushi'],
+    boss: { name: '花冷えの主', attr: 'sui', race: 'kami', img: 'ss_haru', bg: 'asa', sig: 'ss_haru', traits: ['regen', 'veil'] },
+    intro: ['満開の桜の根元に、顔のない白い人影が立っている。', '枝が腕のように伸び、花びらが吹雪になって降りはじめた。', '花は美しいほど、何かを隠している。'], text: '満開の桜の巨木に取り込まれた、白い人影。' },
+  { id: 'natsu', name: '墨流しの夏', label: '夏', start: [7, 1], end: [8, 10], chars: ['fuurin', 'kingi'],
+    boss: { name: '墨流しの大海月', attr: 'sou', race: 'mamono', img: 'ss_natsu', bg: 'shinkai', sig: 'ss_natsu', traits: ['fast', 'regen'] },
+    intro: ['涼しい風が吹いたかと思うと、頁の海に墨の海月が浮かんだ。', '傘には金魚の影、触手には風鈴の紐が揺れている。', '涼しさは、すべてを流して消す音だった。'], text: '墨でできた巨大な海月。傘に金魚が泳ぐ。' },
+  { id: 'aki', name: '実りの秋', label: '秋', start: [9, 15], end: [10, 31], chars: ['tsukimi', 'kurio'],
+    boss: { name: '実りの案山子', attr: 'kin', race: 'mamono', img: 'ss_aki', bg: 'sabaku', sig: 'ss_aki', traits: ['hard', 'thorn'] },
+    intro: ['月の出た野に、紙でできた案山子が一本立っている。', '稲穂の腕を広げ、月のような一つ目でこちらを見下ろす。', '実りは刈り取られるためにある、と案山子は言った。'], text: '紙でできた巨大な案山子。稲穂の腕を持つ。' },
+];
+D.IMAGES = D.IMAGES.concat(['ss_haru', 'ss_natsu', 'ss_aki', 'ss_fuyu'], ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
@@ -1102,6 +1132,8 @@ D.EVO_NAMES = {
   mushirin: ['ムシ蜜守', 'オウゴン林檎樹'],
   saboro: ['サボ花盾', 'ダイリン守'],
   yakitate: ['ヤキ騎士', 'ホカホカ大パン'],
+  hanami: ['ハナ冷巫女', 'マンカイ花神'], tsukushi: ['ツク袋守', 'ハルツゲ大筆'], fuurin: ['フウ杖巫', 'リョウフウ神'], kingi: ['キン舞手', 'ヒレ姫君'],
+  tsukimi: ['ツキ薄術', 'マンゲツ術師'], kurio: ['クリ棘守', 'ミノリ大盾'], yukiha: ['ユキ番人', 'ハクヨウ守'], kotatsu: ['コタ布癒', 'オオコタツ主'],
   pota: ['ポタ瓶癒', 'イズミの主'],
 };
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
@@ -1125,7 +1157,7 @@ D.DQ_WEEK = [
 D.DQ_ALL = 300; // 今日の3つをすべて受け取ったときの追加
 // 実績：[id, 名前, 種類, 目標, 栞の報酬]。種類は core.js の K.achHave が数える
 D.ACH = [
-  ['ev1', '週替わりイベントに初勝利', 'ev', 1, 200], ['ev10', '週替わりイベントに10回勝つ', 'ev', 10, 600], ['ev40', '週替わりイベントに40回勝つ', 'ev', 40, 2000],
+  ['ev1', '週替わりイベントに初勝利', 'ev', 1, 200], ['ss1', '季節イベントに初勝利', 'ss', 1, 300], ['ss10', '季節イベントに10回勝つ', 'ss', 10, 800], ['ev10', '週替わりイベントに10回勝つ', 'ev', 10, 600], ['ev40', '週替わりイベントに40回勝つ', 'ev', 40, 2000],
   ['own10', '仲間を10体そろえる', 'own', 10, 300], ['own30', '仲間を30体そろえる', 'own', 30, 500], ['own60', '仲間を60体そろえる', 'own', 60, 800],
   ['own100', '仲間を100体そろえる', 'own', 100, 1500], ['own151', '図鑑をすべて埋める（蒐集家）', 'own', 151, 10000],
   ['s3a', '★3の仲間を5体そろえる', 'star3', 5, 500], ['s3b', '★3の仲間を15体そろえる', 'star3', 15, 1000], ['s3c', '★3の仲間を27体そろえる', 'star3', 27, 3000],
@@ -1140,6 +1172,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.48.0', '12/10', ['季節イベントを追加：春夏秋冬の限定ボス4体と、季節限定の仲間8体（各季節の栞で交換）', '冬は12/1〜1/10開催。春3/15・夏7/1・秋9/15から']],
   ['0.47.0', '12/10', ['起動のたびにタイトル画面を表示。タップでホームへ。右下に版の番号、左下に最新のおしらせ']],
   ['0.46.0', '12/10', ['鍵・砂時計・宝箱・羽根ペンのアイコン、属性の紋章を、ロック表示・待ち時間・受取ボタン・改稿・曜日の頁に使用', 'タイトルの紋章（開いた本と羽根ペン）を、はじめの画面・改訂版・完の画面に追加']],
   ['0.45.0', '12/10', ['召喚の本を描き下ろしに。召喚の演出の本が、銀→金→虹と昇格する', '召喚の種類ごとに本（通常=銀、属性・曜日=金、ピックアップ・限定=虹）を表示', '結果の画面に最高レアの本、★3確定までの表示に、近づくほど光る本を追加']],
@@ -1164,6 +1197,7 @@ D.NOTES = [
 ];
 // 召喚の通常の枠には出ない仲間：頼まれごとの報酬だけ／日曜の特別な召喚だけ
 D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
+D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
 // 魔物の分岐Bの名前
@@ -1184,7 +1218,7 @@ D.CTRAITS = {
   drain: ['吸い取り', '与えた傷の5%を回復する'], healup: ['手当て上手', '回復量+30%'], opener: ['先手', '開幕の必殺ゲージ+40%'], rich: ['拾い上手', '勝利のインクと紙+10%'], tune: ['気配り', '味方全体の必殺のたまりが10%速くなる'],
 };
 (() => {
-  const own = { leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
+  const own = { hanami: 'healup', fuurin: 'rich', tsukimi: 'nothorn', yukiha: 'last', leo: 'brave', mikazuki: 'calm', sazanami: 'weak', mizore: 'guard', nuiba: 'chain', fudehime: 'pierce', tojime: 'revive', berna: 'tune', daiku: 'boss', mio: 'rain', moko: 'cloud', fuku: 'fortune', zero: 'boot', noir: 'lone', kotoha: 'name', rose: 'dance', tetsu: 'depart', nagi: 'big', piera: 'jest', hyoga: 'frost', lyle: 'mirage', riko: 'deduce', kanade: 'conduct', hajime: 'holy' };
   const pool = {
     atk: ['swarm', 'boss', 'last', 'chain', 'keen', 'weak', 'hunt', 'pierce', 'cut', 'nothorn'],
     def: ['guard', 'calm', 'revive', 'drain', 'guard', 'nothorn'],

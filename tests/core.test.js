@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 151);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [81, 43, 27]);
+assert.strictEqual(D.CHARS.length, 159);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [81, 47, 31]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -59,7 +59,7 @@ assert.strictEqual(K.MAX_STAGE, 150);
 const GR = require('../js/lore2.js'); D.CHARS.forEach(c => assert(GR.G[c.id] && GR.G[c.id].length === 4 && GR.G[c.id].every(Boolean), c.id + ' の進化後の人物帳'));
 Object.keys(D.BRANCH).forEach(id => assert(GR.B[id] && GR.B[id].length === 2, id + ' の分岐の人物帳'));
 const LORE = require('../js/lore.js'); D.CHARS.forEach(c => assert(LORE[c.id] && LORE[c.id].length === 7 && LORE[c.id].every(Boolean), c.id + ' の人物帳'));
-D.CHARS.filter(c => c.rarity === 3).forEach(c => assert(D.BRANCH[c.id] && D.IMAGES.includes(c.id + '_2b'), c.name + ' の分岐'));
+D.CHARS.filter(c => c.rarity === 3 && !D.SEASON_ONLY.includes(c.id)).forEach(c => assert(D.BRANCH[c.id] && D.IMAGES.includes(c.id + '_2b'), c.name + ' の分岐'));
 D.CHARS.forEach(c => [0, 1, 2].forEach(i => assert(D.IMAGES.includes(c.id + '_' + i), c.id + i)));
 D.CHAPTERS.forEach(c => assert(D.BGS.includes(c.id), c.id + ' の背景'));
 D.BONDS.forEach(b => b.need.forEach(i => assert(D.charById(i), b.name)));
@@ -439,4 +439,15 @@ console.log('ok17');
   assert.strictEqual(s.ds.n, K.DS_DAILY); assert.strictEqual(K.dsLeft(s, t), 0); assert.strictEqual(K.dsLeft(s, t + 86400000), K.DS_DAILY);
   assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), t).ds.f, [1, 0, 0]);
   console.log('ok24');
+}
+{ // 季節イベント
+  const w = new Date(2026, 11, 10, 12).getTime(), sp = new Date(2026, 5, 1, 12).getTime(), jan = new Date(2027, 0, 5, 12).getTime();
+  assert.strictEqual(K.seasonNow(w).sea.id, 'fuyu'); assert.strictEqual(K.seasonNow(jan).sea.id, 'fuyu'); assert.strictEqual(K.seasonNow(jan).key, K.seasonNow(w).key); assert.strictEqual(K.seasonNow(sp), null);
+  assert.strictEqual(K.seasonNext(sp).sea.id, 'natsu'); assert.ok(K.seasonLeft(w) > 20 * 86400000);
+  const s = K.newState(0); s.cleared = 30; const b = K.newSeason(s, 1, w, () => 0.5); assert.strictEqual(b.material, 'ss:1'); b.over = 1;
+  const g = K.finish(s, b, w); assert.ok(g.first && g.pt === 30 && s.ss.pt === 30);
+  assert.strictEqual(K.ssBuy(s, w, 'c2'), false); s.ss.pt = 400; assert.ok(K.ssBuy(s, w, 'c2') && s.chars.kotatsu && s.ss.pt === 300); assert.ok(K.ssBuy(s, w, 'c3') && s.chars.yukiha); assert.strictEqual(K.ssBuy(s, w, 'c3'), false);
+  assert.ok(!K.gachaPool(D.charById('yukiha')));
+  assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), w).ss.k, K.seasonNow(w).key);
+  console.log('ok25');
 }

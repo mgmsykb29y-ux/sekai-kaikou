@@ -189,6 +189,36 @@ const FXS = {
     each(36, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: 'star', size: rand(9, 16), life: 560, delay: FX.dur(300 + i * 22), from: rect.height * .9, spin: 2 }));
     burst(targets, t, hit, true);
   },
+  // 花冷えの吹雪：桜の花びらが渦を巻いて吹きつける
+  sakura({ from, targets, rect, hit }) {
+    const t = th(['#ff8fb8', '#ffe0ec', '#ffffff'], 'petal', 340); omen(from, t);
+    each(80, i => FX.shot(rect.right, rect.top + rand(0, rect.height), rect.left + rand(0, rect.width * .6), rect.top + rand(0, rect.height), t, { bit: 'petal', size: rand(10, 20), life: 700, delay: FX.dur(250 + i * 12), arc: rand(-120, 120), spin: 8 }));
+    each(4, i => FX.ring(from.x, from.y, i % 2 ? '#ffe0ec' : '#ff8fb8', 100 + i * 70, { width: 6, delay: FX.dur(250 + i * 110), life: 700, squash: .6 }));
+    burst(targets, t, hit, false);
+  },
+  // 墨流しの涼風：短冊と水の筋が流れ、風鈴のような輪が広がる
+  tanzaku({ from, targets, rect, hit }) {
+    const t = th(['#3a5fc0', '#bfe0ff', '#ffffff'], 'paper', 220); omen(from, t);
+    each(8, i => FX.line(rect.right, rect.top + rect.height * (.1 + i * .1), rect.left, rect.top + rect.height * (.2 + i * .09), th(['#1a2a6a', '#8ab8ff', '#ffffff']), { width: 8, delay: FX.dur(250 + i * 50), life: 560 }));
+    each(30, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: 'paper', size: rand(12, 22), life: 560, delay: FX.dur(300 + i * 20), from: rect.height * .8, spin: 3 }));
+    each(5, i => FX.ring(from.x, from.y, i % 2 ? '#ffffff' : '#5a8ae0', 80 + i * 65, { width: 5, delay: FX.dur(300 + i * 100), life: 800, squash: .5 }));
+    burst(targets, t, hit, true);
+  },
+  // 稲穂の大薙ぎ：金の稲穂が横に薙ぎ、落ち葉が舞う
+  inaho({ from, targets, rect, hit }) {
+    const t = th(['#e0a020', '#ff7a30', '#fff0b0'], 'petal', 40); omen(from, t);
+    targets.forEach((q, i) => each(4, k => FX.slash(q.x + 90, q.y - 30 + k * 18, th(['#ffcc40', '#ffffff', '#ffffff']), Math.PI, 220, { width: 10, delay: hit - FX.dur(150) + FX.dur(i * 30 + k * 25), life: 420 })));
+    each(50, i => FX.shot(rect.right - 10, rect.top + rand(0, rect.height), rect.left + rand(0, rect.width * .5), rect.top + rand(0, rect.height), t, { bit: 'petal', size: rand(10, 20), life: 680, delay: FX.dur(260 + i * 14), arc: rand(-100, 100), spin: 9 }));
+    burst(targets, t, hit, true);
+  },
+  // 白頁の雪崩：頁と雪が上から崩れ落ちる
+  yuki({ from, targets, rect, hit }) {
+    const t = th(['#9ad0ff', '#ffffff', '#e8f4ff'], 'star', 360); omen(from, t);
+    each(60, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: i % 3 ? 'star' : 'paper', size: rand(10, 24), life: 520, delay: FX.dur(260 + i * 16), from: rect.height * .95, spin: 3 }));
+    each(6, i => FX.pillar(rect.left + rect.width * (.08 + i * .16), rect.bottom - 20, th(['#6a9ae0', '#e8f4ff', '#ffffff']), { w: 44, h: rect.height * .5, delay: hit - FX.dur(100) + FX.dur(i * 40) }));
+    FX.glow(rect.left + rect.width * .5, rect.top + rect.height * .5, '#e8f4ff', 380, { delay: hit - FX.dur(100), life: 700 });
+    burst(targets, t, hit, true);
+  },
 };
 SIG.names = Object.keys(FXS);
 SIG.play = (name, o) => {

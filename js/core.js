@@ -22,7 +22,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0 }, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -226,7 +226,7 @@ K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 
 K.PULL_COST = 100; K.PITY = 60;
 // 召喚の枠。属性の召喚は曜日ごとに開く（月紫・火紅・水蒼・木翠・金金、土は全部、日は特別な召喚）。改訂版（第2版〜）だけ「誤植の版」も加わる
 K.SUN_R3 = 0.045;
-K.gachaPool = c => !D.QUEST_ONLY.includes(c.id) && !D.SUN_ONLY.includes(c.id);
+K.gachaPool = c => !D.QUEST_ONLY.includes(c.id) && !D.SUN_ONLY.includes(c.id) && !D.SEASON_ONLY.includes(c.id);
 K.banners = (now, s) => {
   const day = new Date(now).getDay();
   const stars = D.CHARS.filter(c => c.rarity === 3 && K.gachaPool(c));
@@ -764,6 +764,32 @@ K.newEvent = (s, tier, now = Date.now(), rnd = Math.random) => {
   const f = K.evFactor(n); b.enemies.forEach(x => { x.hp *= T.hp * f; x.max *= T.hp * f; x.atk *= T.atk * Math.sqrt(f); });
   return b;
 };
+// ---- 季節イベント（年4回、期間のあいだだけ。限定ボスに挑み「季節の栞」を貯めて、限定の仲間と交換） ----
+K.seasonAt = (now, sea) => { const d = new Date(now), md = (d.getMonth() + 1) * 100 + d.getDate(), a = sea.start[0] * 100 + sea.start[1], b = sea.end[0] * 100 + sea.end[1];
+  const on = a <= b ? md >= a && md <= b : md >= a || md <= b;
+  return on ? { sea, key: sea.id + (a > b && md <= b ? d.getFullYear() - 1 : d.getFullYear()) } : null; };
+K.seasonNow = now => { for (const sea of D.SEASONS) { const r = K.seasonAt(now, sea); if (r) return r; } return null; };
+K.seasonNext = now => { const d = new Date(now); d.setHours(0, 0, 0, 0); for (let i = 1; i <= 400; i++) { const t = d.getTime() + i * 86400000; const r = K.seasonNow(t); if (r) return { sea: r.sea, days: i, at: t }; } return null; };
+K.seasonLeft = now => { const r = K.seasonNow(now); if (!r) return 0; for (let i = 0; i < 90; i++) { if (!K.seasonAt(now + (i + 1) * 86400000, r.sea)) { const d = new Date(now); d.setHours(24, 0, 0, 0); return d.getTime() + i * 86400000 - now; } } return 0; };
+K.SS_PT = [30, 60, 120]; K.SS_REPEAT = 10; K.SS_DAILY = 5;
+K.ssState = (s, now) => { const r = K.seasonNow(now); if (r && s.ss.k !== r.key) s.ss = { k: r.key, t: [0, 0, 0], pt: 0, day: '', n: 0, sh: s.ss.sh && 0 }; return s.ss; };
+K.ssOpen = (s, now) => !!K.seasonNow(now) && K.reach(s) >= K.EV_OPEN;
+K.ssReady = (s, now) => K.ssOpen(s, now) && K.ssState(s, now).t.some(x => !x);
+K.ssShop = sea => [{ id: 'c3', cost: 300, chr: sea.chars[0] }, { id: 'c2', cost: 100, chr: sea.chars[1] }, { id: 'sh', cost: 20, shiori: 500, max: 10 }];
+K.ssBuy = (s, now, id) => { const r = K.seasonNow(now); if (!r) return false; const st = K.ssState(s, now), it = K.ssShop(r.sea).find(x => x.id === id);
+  if (!it || st.pt < it.cost) return false;
+  if (it.chr) { if (s.chars[it.chr]) return false; s.chars[it.chr] = c0(); s.fresh[it.chr] = 1; }
+  else { if ((st.sh || 0) >= it.max) return false; st.sh = (st.sh || 0) + 1; s.shiori += it.shiori; }
+  st.pt -= it.cost; return true; };
+K.ssRecommend = b => K.recommend(b.n) * K.EV_TIERS[+b.material.slice(3) - 1].rec * 1.15;
+K.newSeason = (s, tier, now = Date.now(), rnd = Math.random) => {
+  const r = K.seasonNow(now) || { sea: D.SEASONS[0] }, e = r.sea.boss, T = K.EV_TIERS[tier - 1], n0 = Math.max(K.EV_OPEN, K.reach(s)), n = n0 % 5 === 0 ? n0 - 1 : n0, b = K.plainBattle(s, n, rnd);
+  b.info = { n, boss: true, traits: e.traits, label: e.name, no: 0, ch: { id: e.bg, name: e.name, enemies: [], boss: [e.name, e.attr, e.race, 'human', e.img] } };
+  b.material = 'ss:' + tier; b.ssId = r.sea.id; b.waves = 1; b.wave = 0; b.special = D.SIGS[e.sig];
+  spawn(b);
+  const f = K.evFactor(n) * 1.15; b.enemies.forEach(x => { x.hp *= T.hp * f; x.max *= T.hp * f; x.atk *= T.atk * Math.sqrt(f); });
+  return b;
+};
 // ---- 降臨クエスト（常設の高難度ボス。初撃破は大きな報酬、再戦は1日3回まで報酬あり） ----
 K.DS = [
   { unlock: 40, hp: 3, atk: 1.3, rec: 2.8, shiori: 3000, copies: 3, ink: 12 },
@@ -810,7 +836,7 @@ K.dqReady = (s, now) => { if (!K.shopOpen(s)) return false; const l = K.dqList(s
 // ---- 実績 ----
 K.achHave = (s, kind) => ({ own: Object.keys(s.chars).length, star3: Object.keys(s.chars).filter(id => D.charById(id).rarity === 3).length,
   final: Object.values(s.chars).filter(o => o.stage === 2).length, reach: K.reach(s), rev: s.rev, pulls: s.pulls, wins: s.wins || 0,
-  hidden: Object.keys(s.beaten).length, tower: s.tower, login: s.login.total, ev: s.stat.ev || 0 })[kind] || 0;
+  hidden: Object.keys(s.beaten).length, tower: s.tower, login: s.login.total, ev: s.stat.ev || 0, ss: s.stat.ss || 0 })[kind] || 0;
 K.achList = s => D.ACH.map(a => { const have = K.achHave(s, a[2]); return { id: a[0], name: a[1], goal: a[3], have: Math.min(have, a[3]), shiori: a[4], done: have >= a[3], got: !!s.ach[a[0]] }; });
 K.achClaim = (s, id) => { const a = K.achList(s).find(x => x.id === id); if (!a || !a.done || a.got) return 0; s.ach[id] = 1; s.shiori += a.shiori; return a.shiori; };
 K.achReady = s => K.achList(s).some(a => a.done && !a.got);
@@ -824,6 +850,15 @@ K.repeatLeft = (s, now) => s.rep.day === K.day(now) ? Math.max(0, K.REPEAT_DAILY
 const loot0 = b => 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
 K.finish = (s, b, now = Date.now()) => {
   if (b.over !== 1) return null;
+  if (b.material && b.material.startsWith('ss:')) {
+    const tier = +b.material.slice(3), T = K.EV_TIERS[tier - 1], st = K.ssState(s, now), first = !st.t[tier - 1], r = K.reward(b.n);
+    if (st.day !== K.day(now)) { st.day = K.day(now); st.n = 0; }
+    const rep = !first && st.n < K.SS_DAILY, got = { ink: Math.floor(r.ink * T.ink * (first ? 1 : 0.5) * loot0(b)), paper: Math.floor(r.paper * T.ink * (first ? 1 : 0.5) * loot0(b)), shiori: first ? T.shiori : 0, first, tier, material: b.material, ss: b.ssId, pt: first ? K.SS_PT[tier - 1] : rep ? K.SS_REPEAT : 0 };
+    if (rep) st.n++;
+    st.t[tier - 1] = 1; st.pt += got.pt; s.stat.ss = (s.stat.ss || 0) + 1; s.wins = (s.wins || 0) + 1;
+    s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
+    return got;
+  }
   if (b.material && b.material.startsWith('ds:')) {
     const i = +b.material.slice(3), T = K.DS[i], e = D.DESCENTS[i], first = !s.ds.f[i], r = K.reward(b.n);
     if (s.ds.day !== K.day(now)) s.ds = Object.assign(s.ds, { day: K.day(now), n: 0 });
@@ -930,7 +965,8 @@ K.sanitize = (raw, now) => {
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower)); s.hard = Math.min(s.cleared, Math.floor(s.hard)); s.vhard = Math.min(s.hard, Math.floor(s.vhard));
   const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.free = String(s.free || ''); const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) }; s.ach = Object.fromEntries(Object.keys(s.ach && typeof s.ach === 'object' ? s.ach : {}).filter(k => D.ACH.some(a => a[0] === k)).map(k => [k, 1]));
   const dq = Object.assign({ d: '', w: '', b: {}, wb: {}, got: {} }, s.dq || {}); s.dq = { d: String(dq.d || ''), w: String(dq.w || ''), b: dq.b && typeof dq.b === 'object' ? dq.b : {}, wb: dq.wb && typeof dq.wb === 'object' ? dq.wb : {}, got: dq.got && typeof dq.got === 'object' ? dq.got : {} };
-  s.stat = { wd: Math.floor(K.num(s.stat && s.stat.wd)), ev: Math.floor(K.num(s.stat && s.stat.ev)), ds: Math.floor(K.num(s.stat && s.stat.ds)) };
+  s.stat = { wd: Math.floor(K.num(s.stat && s.stat.wd)), ev: Math.floor(K.num(s.stat && s.stat.ev)), ds: Math.floor(K.num(s.stat && s.stat.ds)), ss: Math.floor(K.num(s.stat && s.stat.ss)) };
+  const ss0 = raw.ss || {}; s.ss = { k: String(ss0.k || ''), t: [0, 1, 2].map(i => ss0.t && ss0.t[i] ? 1 : 0), pt: Math.min(99999, Math.floor(K.num(ss0.pt))), day: String(ss0.day || ''), n: Math.min(99, Math.floor(K.num(ss0.n))), sh: Math.min(99, Math.floor(K.num(ss0.sh))) };
   const rd = raw.redo || {}; s.redo = { snap: typeof rd.snap === 'string' && rd.snap.length < 60000 ? rd.snap : null, after: Math.floor(K.num(rd.after, -1)) };
   const hp0 = raw.helper || {}; s.helper = { day: String(hp0.day || ''), id: D.charById(hp0.id) ? hp0.id : '' };
   const ds0 = raw.ds || {}; s.ds = { f: [0, 1, 2].map(i => ds0.f && ds0.f[i] ? 1 : 0), day: String(ds0.day || ''), n: Math.min(99, Math.floor(K.num(ds0.n))) };
