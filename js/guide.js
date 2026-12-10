@@ -5,11 +5,13 @@ const GUIDE = {};
 // sel を光らせて説明する。tap: そこを押すと次へ（無ければ「次へ」ボタン）。pause: 戦闘を止める
 const MAIN = [
   { sel: '#top .res', text: '上の数字は、左上から「戦力」「インク」「紙」「しおり」。<br>インクはレベル上げ、紙は進化と必殺技、しおりは仲間を呼ぶのに使います。' },
-  { sel: '#tabs [data-t=summon]', tap: true, text: 'まずは仲間を増やしましょう。<br><b>「召喚」</b>を押してください。' },
+  { sel: '#menuBtn', tap: true, text: 'ほとんどの機能は、この<b>「メニュー」</b>から行けます。押してください。' },
+  { sel: '[data-m=summon]', tap: true, text: 'まずは仲間を増やしましょう。<br><b>「召喚」</b>を押してください。' },
   { sel: '.hero-banner', text: '呼べる仲間は★1〜★3。<br>★が多いほど強く、★3の確定まであと何回かも表示されます。' },
   { sel: '#p10', tap: true, spend: true, text: 'しおりが1000あります。<br><b>「10回」</b>を押してみましょう。' },
   { sel: '#show #gok', tap: true, optional: true, top: true, text: '新しい仲間が来ました。同じ仲間が重なると強くなります。<br><b>「OK」</b>を押してください。' },
-  { sel: '#tabs [data-t=team]', tap: true, text: '次は<b>「仲間」</b>を押して、出撃する5体を決めます。' },
+  { sel: '#nvMenu', tap: true, text: '<b>「メニューへ」</b>で、メニューに戻れます。' },
+  { sel: '[data-m=team]', tap: true, text: '次は<b>「仲間」</b>を押して、出撃する5体を決めます。' },
   { sel: '#view .slots', text: '左の2枠が前衛で、敵にねらわれやすい場所。<br>右の3枠は後衛です。' },
   { sel: '#auto-p', tap: true, text: '<b>「おまかせ編成」</b>を押すと、よい組み合わせが入ります。' },
   { sel: '#train', tap: true, spend: true, text: '<b>「まとめて育成」</b>で、インクを使って全員のレベルを上げます。' },
@@ -18,7 +20,8 @@ const MAIN = [
   { sel: '[data-g=ult]', text: '<b>必殺技</b>は戦闘でゲージがたまると自動で出ます。<br>紙で強くできます。' },
   { sel: '[data-g=evo]', text: 'レベルが上限になったら<b>進化</b>できます。<br>姿も攻撃も、ぐっと派手に強くなります。' },
   { sel: '#back', tap: true, text: '<b>「一覧」</b>で戻りましょう。' },
-  { sel: '#tabs [data-t=battle]', tap: true, text: '準備ができました。<b>「戦闘」</b>を押してください。' },
+  { sel: '#nvMenu', tap: true, text: '準備ができました。もう一度<b>「メニューへ」</b>。' },
+  { sel: '[data-m=battle]', tap: true, text: '<b>「戦闘」</b>を押してください。' },
   { sel: '[data-g=foe] .power', text: '<b>推奨戦力</b>は、勝ち目がある戦力の目安です。<br>「危険」なら育成や召喚をしてから挑みましょう。' },
   { sel: '[data-g=foe]', text: '出撃の前に、敵の性質と属性が分かります。<br>属性は 紅→翠→蒼→紅 の順に強く、金と紫はお互いに強いです。' },
   { sel: '[data-rw=fast]', tap: true, text: 'あなたの力が<b>改稿</b>。<br>「速い→遅い」を押すと、敵の攻撃が遅くなります。' },
@@ -28,10 +31,10 @@ const MAIN = [
   { sel: '#spd', pause: true, text: 'ここで速さを×1〜×3に変えられます。' },
   { sel: '#skip', pause: true, text: '<b>スキップ</b>はすぐに結果を出し、<b>撤退</b>は途中でやめます。<br>では戦いを見守りましょう。' },
   { sel: '[data-g=back]', tap: true, optional: true, long: true, text: '手に入れたインクや紙で、また強くできます。<br><b>「もどる」</b>を押してください。' },
-  { sel: '#tabs [data-t=home]', tap: true, text: '<b>「ホーム」</b>に戻りましょう。' },
+  { sel: '#nvHome', tap: true, text: '<b>「ホームへ」</b>で、町に戻りましょう。' },
   { sel: '#claim', text: '遊んでいない間も仲間が集めてくれます（最大8時間分）。<br>戻ってきたら「まとめて受取」。町をタップしてもインクが増えます。' },
-  { sel: '#toBattle', text: '町の建物からも各画面へ行けます。冒険の続きは「出撃する」から。' },
-  { sel: '#tabs [data-t=more]', text: '「メニュー」では、召喚・図鑑・予定・設定など、すべての機能に入れます。<br>では、よい旅を！' },
+  { sel: '#toBattle', text: '冒険の続きは、ここの「出撃する」から。左下の「おしらせ」では、今日の予定や更新情報が見られます。' },
+  { sel: '#menuBtn', text: '召喚・仲間・図鑑・頼まれごと・設定など、ほかの機能はすべて「メニュー」から。<br>では、よい旅を！' },
 ];
 // 初めてその場面になったときに1回だけ出す
 const TIPS = [
@@ -39,8 +42,9 @@ const TIPS = [
   { id: 'redo', sel: '#redo', when: () => true, text: '最初の召喚が気に入らなければ、最初の戦いに出る前なら<b>何度でもやり直せます</b>。' },
   { id: 'event', sel: '[data-g=event]', when: () => true, text: '<b>週替わりイベント</b>：毎週月曜に、限定のボスが入れ替わります。序・破・急の3段階で、今週の初勝利ごとにしおりと属性のしおり飾りがもらえます。' },
   { id: 'menu', sel: '#menuBtn', when: s => s.cleared >= 1, text: 'ホームの右下の<b>「メニュー」</b>から、召喚・図鑑・予定・設定などすべてに入れます。灰色の項目は、これから追加されます。' },
-  { id: 'shop', sel: '#shop', when: s => K.shopOpen(s), text: '古書店<b>「余白堂」</b>が開きました。紙で改装すると仲間がずっと強くなり、「頼まれごと」でしおりがもらえます。' },
-  { id: 'shopin', sel: '[data-g=shop]', when: () => true, text: '改装は紙で行います。読み進めると上限が上がります。下の<b>頼まれごと</b>は、達成するとしおりを受け取れます。' },
+  { id: 'shop', sel: '[data-m=shop]', when: s => K.shopOpen(s), text: '古書店<b>「余白堂」</b>が開きました。紙で改装すると仲間がずっと強くなり、「頼まれごと」でしおりがもらえます。' },
+  { id: 'shopin', sel: '[data-g=shop]', when: () => true, text: '改装は紙で行います。読み進めると上限が上がります。' },
+  { id: 'questin', sel: '[data-g=dq]', when: () => true, text: '<b>頼まれごと</b>は、達成するとしおりを受け取れます。日替わりは毎日、週替わりは月曜に新しくなります。' },
   { id: 'power', sel: '[data-g=foe] .power', when: s => s.cleared >= 3, text: '敵の強さが上がりました。<b>推奨戦力</b>を目安に、負けたら周回・巡回の受取・召喚で強くなりましょう。' },
   { id: 'aff', sel: '[data-g=foe]', when: s => s.cleared >= 2, text: '敵の属性に強い仲間を入れると、与えるダメージが1.5倍。戦闘中は「弱点！」と出ます。' },
   { id: 'trait', sel: '[data-g=rw]', when: s => s.cleared >= 3, text: '「敵の情報」の性質と同じ改稿を選ぶと、効果がとても大きくなります。' },
@@ -72,7 +76,7 @@ const TIPS = [
   { id: 'expl', sel: '[data-g=expl]', when: () => true, text: '<b>探索所</b>：編成にいない仲間を送り出すと、4時間後にインク・紙・しおり飾りを持ち帰ります。' },
   { id: 'swarm', sel: '#swarm:not([disabled])', when: () => true, text: '<b>群れの頁</b>：小さな敵が30体、波で押し寄せます。必殺でまとめて倒す爽快な戦いです。最短記録も残ります。' },
   { id: 'diff', sel: '[data-g=diff] [data-diff="1"]:not([disabled])', when: () => true, text: '読み終えたステージは、<b>HARD</b>で再挑戦できます。敵がずっと強くなる代わりに、ごほうびが増えます。さらに<b>VERY HARD</b>も。' },
-  { id: 'rank', sel: '#ability', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
+  { id: 'rank', sel: '[data-m=ability]', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];
 GUIDE.MAIN = MAIN; GUIDE.TIPS = TIPS;
 let steps = null, at = 0, replay = false, onEnd = null, timer = 0, layer = null, shownStep = null, lostAt = 0, target = null, host;

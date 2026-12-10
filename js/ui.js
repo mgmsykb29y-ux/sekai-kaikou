@@ -38,26 +38,27 @@ function drawTop() {
     <div class="who">${esc(S.hero.name)}<small>${t || K.towerTitle(S.tower) ? `<b class="ttl">${[t, K.towerTitle(S.tower)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
-const TABS = [['home', 'ホーム', 'home'], ['battle', '戦闘', 'battle'], ['team', '仲間', 'team'], ['summon', '召喚', 'summon'], ['more', 'メニュー', 'menu']];
 const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)), summon: S.shiori >= 1000 });
+// ホーム以外では、上の帯の下に「ホーム」「メニュー」だけを出す（ホームとメニューの画面では出さない）
 function drawTabs() {
-  const dot = alerts();
-  $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''} ${dot[k] && tab !== k ? 'dot' : ''}">${A.UI[i] ? `<img class="tic" src="img/ui/ui_${i}.webp" alt="">` : ic(i)}${n}</button>`).join('');
+  const nav = $('#nav'), show = tab !== 'home' && tab !== 'more';
+  nav.hidden = !show; if (!show) return;
+  nav.innerHTML = `<button id="nvMenu"><img class="tic" src="img/ui/ui_menu.webp" alt="">メニューへ</button><button id="nvHome"><img class="tic" src="img/ui/ui_home.webp" alt="">ホームへ</button>`;
 }
 function go(t) { if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; msub = null; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
-$('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); });
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.id === 'nvHome' ? 'home' : 'more'); });
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.tap(); });
 function setBg() {
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1);
   document.body.dataset.rev = Math.min(3, S.rev);
-  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', battle: 'bg-' + (trialSel === 'tower' ? K.towerInfo(S.tower + 1).ch.id : trialSel && K.charm(trialSel) ? K.charm(trialSel).bg : K.stageInfo(n).ch.id) }[tab] || '';
+  $('#view').className = { team: 'bg-inn', more: 'bg-library', shop: 'bg-yohaku', quest: 'bg-yohaku', battle: 'bg-' + (trialSel === 'tower' ? K.towerInfo(S.tower + 1).ch.id : trialSel && K.charm(trialSel) ? K.charm(trialSel).bg : K.stageInfo(n).ch.id) }[tab] || '';
 }
 function secretCheck() {
   const list = K.newSecrets(S); if (!list.length || GUIDE.active() || !$('#overlay').hidden) return;
   list.forEach(b => { S.secrets[b.name] = 1; }); save();
   SHOW.cards(list.map(b => ({ kind: 'unlock', kicker: 'ひみつの組み合わせを発見', title: b.name, sub: `${b.need.map(n => D.charById(n).name).join('＋')}<br>攻撃 +${Math.round(b.atk * 100)}%　体力 +${Math.round(b.hp * 100)}%`, bg: 'yohaku' })));
 }
-function render() { K.dqSync(S, Date.now()); drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
+function render() { K.dqSync(S, Date.now()); drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop, quest: questView })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
 function overlay(html, bg = 'title') { const o = $('#overlay'); o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; return o; }
 const closeOverlay = () => { $('#overlay').hidden = true; $('#overlay').innerHTML = ''; };
 function pop(parent, x, y, html, cls = '') {
@@ -79,6 +80,12 @@ function noticePop() { const t = K.today(S, Date.now());
       <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
       <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
     </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
+function abilityPop() {
+  const next = D.HERO_RANKS[K.heroRank(S) + 1], rank = D.HERO_RANKS[K.heroRank(S)];
+  const o = overlay(`<div class="card"><h2>${esc(S.hero.name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
+    ${next ? `<p>次の段階「${next.name}」まで あと${next.at - K.reach(S)}ステージ<br><span class="sub">${next.note}</span></p>` : ''}</div><button class="btn pri" id="c">閉じる</button>`);
+  $('#c', o).onclick = closeOverlay;
+}
 // ---- ホーム（町） ----
 // 町の絵 img/bg/town.webp（1024×1536）の上の位置。建物は [左, 上, 幅, 高さ]
 const MAP = { w: 1024, h: 1536, need: 1330 };
@@ -109,18 +116,11 @@ function home() {
   $('#view').innerHTML = `<div class="town">
   <div id="plaza"><img class="blur" src="img/bg/town.webp" alt="">
     <div id="map"><img src="img/bg/town.webp" alt="町" draggable="false">
-      ${bld('tower', '召喚の塔', 'data-go="summon"', dot.summon)}
-      ${bld('inn', '仲間の宿', 'data-go="team"', dot.team)}
-      ${bld('gate', '出撃の門', 'data-go="battle"')}
-      ${bld('library', '改稿の書庫', 'data-go="more"')}
-      ${bld('forge', '育成の工房', 'id="train"')}
       ${actor(0, 220, 'data-hero' + (S.rev ? ' data-title="' + Math.min(4, S.rev) + '"' : ''), A.hero(S.hero.g, K.heroRank(S)))}
       ${ids.map((id, i) => actor(i + 1, 180, `data-c="${id}"`, A.char(id, S.chars[id].stage, S.chars[id].br))).join('')}
     </div>
-    <button class="badge" id="ability">能力<b>${rank.name}</b></button>
     <div class="hub hubL"><button class="hubb ${nn ? 'new' : ''}" id="sched">${A.mi('bell', 'know')}<span>おしらせ</span>${nn ? `<b class="mb">${nn}</b>` : ''}</button></div>
-    <div class="hub hubR"><button class="hubb ${K.questReady(S) ? 'new' : ''}" id="shop">${A.mi('shop', 'grow')}<span>${K.shopOpen(S) ? '余白堂' : '？？？'}</span>${K.questReady(S) ? '<b class="mb">!</b>' : ''}</button>
-      <button class="hubb big" id="menuBtn">${A.mi('menu', 'play')}<span>メニュー</span></button></div>
+    <div class="hub hubR">      <button class="hubb big" id="menuBtn">${A.mi('menu', 'play')}<span>メニュー</span></button></div>
     <div class="tip">町をタップでインク集め</div>
   </div>
   <div class="dock">
@@ -144,15 +144,10 @@ function home() {
   const say = (html, cls) => { const v = $('#plaza'); pop(v, v.clientWidth / 2, v.clientHeight * .5, html, cls); };
   $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); questNews(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
   const aw = $('#autow'); if (aw) aw.onclick = () => { const n = K.autoWear(S); save(); render(); SFX.levelUp(); pop($('#view'), $('#view').clientWidth / 2, 200, `${n}体に飾りを付けた！`, 'crit'); };
-  $('#train').onclick = () => { boostAll(); document.querySelectorAll('#map .actor').forEach(x => sparkle(x, FX.THEME.sui)); };
   $('#toBattle').onclick = () => go('battle');
-  $('#shop').onclick = () => { if (K.shopOpen(S)) return go('shop'); say(`ステージ${D.SHOP_OPEN}を読み終えると開きます`); };
   if (K.loginReady(S, Date.now()) && !loginShown) { loginShown = true; setTimeout(loginPopup, 350); }
   $('#sched').onclick = noticePop;
   $('#menuBtn').onclick = () => go('more');
-  $('#ability').onclick = () => { const o = overlay(`<div class="card"><h2>${esc(S.hero.name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
-    ${next ? `<p>次の段階「${next.name}」まで あと${next.at - K.reach(S)}ステージ<br><span class="sub">${next.note}</span></p>` : ''}</div><button class="btn pri" id="c">閉じる</button>`);
-    $('#c', o).onclick = closeOverlay; };
 }
 
 // 推奨戦力と自分の戦力
@@ -192,7 +187,7 @@ function dqCard() {
     <div class="card"><h2>今週の頼まれごと</h2><div class="sub">月曜に新しくなります</div>${l.week.map(row).join('')}</div>`;
 }
 function shop() {
-  const open = K.shopOpen(S), cap = K.shopCap(S), list = K.quests(S);
+  const open = K.shopOpen(S), cap = K.shopCap(S);
   const pct1 = x => Math.round(x * 100);
   $('#view').innerHTML = `<div class="pad">
     <div class="card center"><h2>古書店「余白堂」</h2><div class="sub">消されかけた物語が集まる店。紙で改装すると、仲間がずっと強くなる</div></div>
@@ -201,11 +196,7 @@ function shop() {
       return `<div class="shoprow" data-row="${x.id}"><div class="grow"><b>${x.name}</b> Lv${lv}<div class="sub">${x.text ? `${x.note}<br>${lv ? x.text(lv) : '未建設'}${lv < cap ? ` → ${x.text(lv + 1)}` : ''}` : `${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}`}</div></div>
         ${lv >= K.SHOP_MAX ? '<span class="sub">最大</span>' : `<button class="btn green small" data-up="${x.id}" ${open && lv < cap && S.paper >= cost ? '' : 'disabled'}>${lv >= cap ? '読み進めて解放' : PAPER(cost)}</button>`}</div>`; }).join('')}</div>
     ${K.shopLv(S, 'expl') ? explCard() : ''}
-    ${dqCard()}
-    <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}${q.chr ? `　<b style="color:#ffe27a">報酬：仲間「${D.charById(q.chr).name}」</b>` : ''}</div>`}</div>
-      ${q.end ? '' : `<button class="btn pri small" data-q="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`).join('')}</div>
-    ${K.questReady(S) ? '<button class="btn pri wide" id="qall">頼まれごとをまとめて受け取る</button>' : ''}
-    <button class="btn wide" id="back-home">町にもどる</button></div>`;
+  </div>`;
   const burst = (el, th, text) => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     FX.rate = 1; FX.lite = !!S.lite; FX.glow(x, y, th.c[0], 90); FX.ring(x, y, th.c[1], 110, { width: 10 }); FX.spark(x, y, th, 36, { speed: 360, size: 10, life: 900 }); popTop(x, y - 40, text, 'crit'); };
   $('#view').querySelectorAll('[data-up]').forEach(b => b.onclick = () => {
@@ -214,17 +205,31 @@ function shop() {
     const row = $(`[data-row="${id}"]`); row.classList.add('flashrow');
     burst(row, FX.THEME.sui, K.power(S) > before ? `戦力 ${f(before)}→${f(K.power(S))}` : `${x.name} Lv${K.shopLv(S, id)}！`);
   });
-  $('#view').querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
-    const id = b.dataset.q, got = K.claimQuest(S, id); if (!got) return; save(); render(); questNews(); SFX.claim(); SFX.reveal(2);
-    burst($(`[data-row="${id}"]`), FX.THEME.kin, `${SHIORI(got)}`);
-  });
   $('#view').querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { const id = b.dataset.ex, i = explPick.indexOf(id); if (i >= 0) explPick.splice(i, 1); else if (explPick.length < K.explSlots(S)) explPick.push(id); render(); });
   const eg = $('#exgo'); if (eg) eg.onclick = () => { if (K.explStart(S, explPick, Date.now())) { explPick = []; save(); render(); SFX.march(); popTop(innerWidth / 2, innerHeight * .4, '探索に出発！', 'crit'); } };
   const ex = $('#exget'); if (ex) ex.onclick = () => { const got = K.explClaim(S, Date.now()); if (!got) return; save(); render(); SFX.claim(); SFX.reveal(3); FX.confetti(60);
     popTop(innerWidth / 2, innerHeight * .35, `${INK(got.ink)} ${PAPER(got.paper)} ${SHIORI(got.shiori)}${got.charm ? '　しおり飾り！' : ''}`, 'crit'); };
+}
+
+
+// ---- 頼まれごと（余白堂から独立） ----
+function questView() {
+  const list = K.quests(S);
+  $('#view').innerHTML = `<div class="pad">
+    <div class="card center"><h2>頼まれごと</h2><div class="sub">達成するとしおりがもらえます。日替わり・週替わり・ずっと続くものがあります</div></div>
+    ${dqCard()}
+    <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}${q.chr ? `　<b style="color:#ffe27a">報酬：仲間「${D.charById(q.chr).name}」</b>` : ''}</div>`}</div>
+      ${q.end ? '' : `<button class="btn pri small" data-q="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`).join('')}</div>
+    ${K.questReady(S) ? '<button class="btn pri wide" id="qall">頼まれごとをまとめて受け取る</button>' : ''}
+    </div>`;
+  const burst = (el, th, text) => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    FX.rate = 1; FX.lite = !!S.lite; FX.glow(x, y, th.c[0], 90); FX.ring(x, y, th.c[1], 110, { width: 10 }); FX.spark(x, y, th, 36, { speed: 360, size: 10, life: 900 }); popTop(x, y - 40, text, 'crit'); };
+  $('#view').querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+    const id = b.dataset.q, got = K.claimQuest(S, id); if (!got) return; save(); render(); questNews(); SFX.claim(); SFX.reveal(2);
+    burst($(`[data-row="${id}"]`), FX.THEME.kin, `${SHIORI(got)}`);
+  });
   $('#view').querySelectorAll('[data-dq]').forEach(b => b.onclick = () => { const g = K.dqClaim(S, b.dataset.dq, Date.now()); if (!g) return; save(); render(); SFX.claim(); popTop(innerWidth / 2, innerHeight * .4, SHIORI(g), 'crit'); });
   const qa = $('#qall'); if (qa) qa.onclick = () => { const got = K.claimAllQuests(S); save(); render(); questNews(); SFX.claim(); SFX.reveal(2); popTop(innerWidth / 2, innerHeight * .4, SHIORI(got), 'crit'); };
-  $('#back-home').onclick = () => go('home');
 }
 
 // ---- 曲 ----
@@ -234,7 +239,7 @@ function syncBgm() {
   if (!S.hero || !S.hero.name) return BGM.play('title');
   if (battle) return BGM.play(battle.special && battle.wave === battle.waves ? battle.special.bgm : battle.info.boss && battle.wave === battle.waves ? 'boss' : battle.tower ? 'shoko' : battle.info.ch.id);
   if (tab === 'battle' && trialSel === 'tower') return BGM.play('shoko');
-  BGM.play(tab === 'battle' ? K.stageInfo(stageSel || Math.min(K.MAX_STAGE, S.cleared + 1)).ch.id : { home: 'home', team: 'team', summon: 'summon', more: 'library', shop: 'shop' }[tab]);
+  BGM.play(tab === 'battle' ? K.stageInfo(stageSel || Math.min(K.MAX_STAGE, S.cleared + 1)).ch.id : { home: 'home', team: 'team', summon: 'summon', more: 'library', shop: 'shop', quest: 'shop' }[tab]);
 }
 
 // ---- 戦闘の準備 ----
@@ -1167,20 +1172,17 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
   ] },
   { h: 'そだてる', sub: '仲間と拠点', t: 'grow', list: [
     { k: 'team', n: '仲間', b: al.team, go: () => go('team') },
-    { k: 'charm', n: 'しおり飾り', go: () => go('team') },
     { k: 'shop', n: '余白堂', st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => go('shop') },
-    { k: 'quest', n: '頼まれごと', b: K.questReady(S), st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => { go('shop'); const e = $('[data-g=dq]'); if (e) e.scrollIntoView(); } },
-    { k: 'expl', n: '探索所', st: K.shopLv(S, 'expl') > 0, lk: '余白堂で建てると開く', go: () => { go('shop'); const e = $('[data-g=expl]'); if (e) e.scrollIntoView(); } },
+    { k: 'quest', n: '頼まれごと', b: K.questReady(S), st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => go('quest') },
     { k: 'helper', n: '助っ人', b: !K.helperToday(S, now), go: () => helperPop() },
     { k: 'reset', n: '初回やり直し', st: K.redoOpen(S), lk: '最初の召喚のあと、最初の戦いの前だけ使えます', go: () => redoAsk() },
+    { k: 'ability', ic: 'person', n: '能力', go: () => abilityPop() },
   ] },
-  { h: 'しらべる', sub: '図鑑・記録・予定', t: 'know', list: [
+  { h: 'しらべる', sub: '図鑑・記録', t: 'know', list: [
     { k: 'zukan', n: '図鑑', go: () => sub('zukan') },
-    { k: 'person', n: '人物帳', go: () => sub('zukan') },
     { k: 'bond', n: '相性', go: () => sub('bond') },
     { k: 'story', n: '物語', go: () => sub('story') },
     { k: 'ach', n: '実績', b: K.achReady(S), go: () => sub('ach') },
-    { k: 'sched', n: '予定', b: K.loginReady(S, now), go: () => noticePop() },
   ] },
   { h: 'イベント', sub: '期間限定・季節の催し', t: 'event', list: [
     { k: 'event', n: '週替わり', b: K.evReady(S, now), st: K.evOpen(S), lk: K.EV_OPEN + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'event'; render(); $('#view').scrollTop = 0; } },
@@ -1199,7 +1201,7 @@ const newsCount = () => { const now = Date.now(); return (K.freeReady(S, now) ? 
 function menuView() {
   const groups = MENU(), nc = newsCount();
   const item = (g, it) => { const st = it.soon ? 'soon' : it.st === false ? 'lock' : 'on';
-    return `<button class="mit ${st}" data-m="${it.k}">${A.mi(it.k, g.t)}<span class="ml">${it.n}</span>${it.b && st === 'on' ? '<b class="mb">!</b>' : ''}${st === 'soon' ? '<i class="mtag">近日</i>' : st === 'lock' ? '<i class="mtag">鍵</i>' : ''}</button>`; };
+    return `<button class="mit ${st}" data-m="${it.k}">${A.mi(it.ic || it.k, g.t)}<span class="ml">${it.n}</span>${it.b && st === 'on' ? '<b class="mb">!</b>' : ''}${st === 'soon' ? '<i class="mtag">近日</i>' : st === 'lock' ? '<i class="mtag">鍵</i>' : ''}</button>`; };
   $('#view').innerHTML = `<div class="menu"><div class="mhead"><button class="mbtn" id="mhome">${ic('home')}もどる</button><h1>メニュー</h1><button class="mbtn" id="mnews">おしらせ${nc ? `<b class="mb">${nc}</b>` : ''}</button></div>
     ${groups.map(g => `<section class="msec t-${g.t}"><h2><span>${g.h}</span><small>${g.sub}</small></h2><div class="mgrid">${g.list.map(it => item(g, it)).join('')}</div></section>`).join('')}
     <div class="mver">版 ${D.VERSION}</div></div>`;
