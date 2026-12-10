@@ -13,6 +13,11 @@ const chip = a => `<span class="chip" style="background:${D.ATTRS[a].color}">${D
 const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const ic = n => A.ic(n);
 const INK = v => ic('ink') + f(v), PAPER = v => ic('paper') + f(v), SHIORI = v => ic('shiori') + f(v);
+// 描き下ろしの印（種族・役割・性質・施設）。画像のないものは空にして文字だけにする
+const TIC = { hard: 0, fast: 'tr_fast', big: 'tr_big', sharp: 'tr_sharp', regen: 0, pack: 'tr_pack', thorn: 'tr_thorn', veil: 'tr_veil', rage: 'tr_rage' };
+const pic = (k, cls = 'mk') => k ? `<img class="${cls}" src="img/ui/${k}.webp" alt="">` : '';
+const raceIc = r => pic('rc_' + r), roleIc = r => ({ atk: pic('ro_atk'), def: pic('ro_def'), heal: pic('ro_heal'), sup: pic('ro_sup') })[r] || '';
+const traitIc = t => pic(TIC[t]), traitTxt = t => traitIc(t) + D.TRAITS[t];
 const attrColor = id => D.ATTRS[D.charById(id).attr].color;
 // キャラの札。tag は <div> か <button>
 function card(id, stage, br, { tag = 'div', attrs = '', cls = '', extra = '', name } = {}) {
@@ -193,7 +198,7 @@ function shop() {
     <div class="card center"><h2>古書店「余白堂」</h2><div class="sub">消されかけた物語が集まる店。紙で改装すると、仲間がずっと強くなる</div></div>
     <div class="card" data-g="shop"><h2>改装（上限Lv${cap}）</h2>${D.SHOP.map(x => { const lv = K.shopLv(S, x.id), cost = K.shopCost(lv);
       if (!K.shopUnlocked(S, x)) return `<div class="shoprow"><div class="grow"><b>？？？</b><div class="sub">${x.open}ステージまで読むと開く</div></div></div>`;
-      return `<div class="shoprow" data-row="${x.id}"><div class="grow"><b>${x.name}</b> Lv${lv}<div class="sub">${x.text ? `${x.note}<br>${lv ? x.text(lv) : '未建設'}${lv < cap ? ` → ${x.text(lv + 1)}` : ''}` : `${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}`}</div></div>
+      return `<div class="shoprow" data-row="${x.id}"><div class="grow">${pic('sh_' + x.id, 'shic')}<b>${x.name}</b> Lv${lv}<div class="sub">${x.text ? `${x.note}<br>${lv ? x.text(lv) : '未建設'}${lv < cap ? ` → ${x.text(lv + 1)}` : ''}` : `${x.note} +${pct1(x.per * lv)}%${lv < cap ? ` → +${pct1(x.per * (lv + 1))}%` : ''}`}</div></div>
         ${lv >= K.SHOP_MAX ? '<span class="sub">最大</span>' : `<button class="btn green small" data-up="${x.id}" ${open && lv < cap && S.paper >= cost ? '' : 'disabled'}>${lv >= cap ? '読み進めて解放' : PAPER(cost)}</button>`}</div>`; }).join('')}</div>
     ${K.shopLv(S, 'expl') ? explCard() : ''}
   </div>`;
@@ -266,7 +271,7 @@ function battleView() {
         <button class="btn small" id="next" ${n > S.cleared || n >= K.MAX_STAGE ? 'disabled' : ''}>▶</button></div>
       <div class="foes">${preview.map(e => `<div class="${e === boss ? 'b' : ''}">${foe(e)}</div>`).join('')}</div></div>
     <div class="card" data-g="diff"><h2>難易度</h2><div class="rws">${D.DIFFS.map((x, i) => K.diffOpen(S, n, i) ? `<button class="btn small grow diff${i} ${i === diff ? 'on' : ''}" data-diff="${i}">${x.name}${i ? `<small>敵×${x.mult}・ごほうび×${x.reward}</small>` : ''}</button>` : `<button class="btn small grow" disabled>${x.name}<small>${i === 1 ? '読み終えると挑める' : 'HARDで読み終えると挑める'}</small></button>`).join('')}</div></div>
-    <div class="card" data-g="foe"><h2>敵の情報</h2>${powerLine(K.recommendFor(S, n, diff))}<div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${D.TRAITS[t]}</span> `).join('') : 'なし'}</div>
+    <div class="card" data-g="foe"><h2>敵の情報</h2>${powerLine(K.recommendFor(S, n, diff))}<div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${traitTxt(t)}</span> `).join('') : 'なし'}</div>
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
       <div class="sub">${n <= S.cleared ? `クリア済み（再勝利の${ic('shiori')}は今日あと${K.repeatLeft(S, Date.now())}回）` : '初クリアで' + ic('shiori') + 'と3倍の報酬' + (S.rev && K.sumiDrop(n) ? `。朱墨 ×${K.sumiDrop(n)}` : '')}</div></div>
     <div class="card" data-g="rw"><h2>改稿（${maxR}つまで）${maxR > 2 ? '' : ''}</h2><div class="rws">${D.REWRITES.filter(r => (r.unlock < K.MAX_STAGE || r.secret) && (S.rev || !r.rev)).map(r => K.rwOpen(S, r)
@@ -317,7 +322,7 @@ function eventPage() {
   const wk = ((K.evWeek(now) % D.EVENTS.length) + D.EVENTS.length) % D.EVENTS.length;
   $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
     <div class="card center" data-g="event"><h2>${e.week}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
-      <div>${orb(e.attr)} ${D.RACES[e.race].name}　性質：${e.traits.map(t => D.TRAITS[t]).join('・')}</div><div class="sub">${e.text}</div><div class="sub">入れ替わりまで あと${d}日${h}時間（月曜に新しくなります）</div></div>
+      <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div><div class="sub">入れ替わりまで あと${d}日${h}時間（月曜に新しくなります）</div></div>
     ${K.EV_TIERS.map((T, i) => `<div class="card" data-g="evt"><h2>${T.name}　${['やさしい', 'ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec)}
       <div class="sub">今週の初勝利：${SHIORI(T.shiori)}　${c.name}×${T.copies}${i === 2 && S.rev ? '　朱墨×4' : ''}</div>
       <button class="btn red wide" data-ev="${i + 1}">${st.t[i] ? 'もう一度挑む（報酬は少なめ）' : '出撃'}</button>${st.t[i] ? '<div class="sub center">今週は勝利済み</div>' : ''}</div>`).join('')}
@@ -335,7 +340,7 @@ function descentPage() {
     <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
     ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), done = S.ds.f[i];
       return ok ? `<div class="card"><h2>${e.no}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div>
-        <div>${orb(e.attr)} ${D.RACES[e.race].name}　性質：${e.traits.map(t => D.TRAITS[t]).join('・')}</div><div class="sub">${e.text}</div></div>${powerLine(K.recommend(Math.max(T.unlock, n)) * T.rec)}
+        <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div></div>${powerLine(K.recommend(Math.max(T.unlock, n)) * T.rec)}
         <div class="sub">初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}${S.rev ? '　朱墨×5' : ''}</div>
         <button class="btn red wide" data-ds="${i}">${done ? 'もう一度挑む' + (left ? '' : '（報酬なし）') : '出撃'}</button>${done ? '<div class="sub center">撃破済み</div>' : ''}</div>`
         : `<div class="card"><h2>${e.no}</h2><div class="center"><div class="big">？？？</div><div class="sub">${T.unlock}ステージまで読むと現れます（いま ${n}）</div></div></div>`; }).join('')}</div>`;
@@ -370,7 +375,7 @@ function sidePage() {
   });
 }
 // ---- 特別な頁（属性・種族）としおり飾り ----
-const charmIcon = (c, lv) => `<span class="charm ${c.kind}" style="--c:${c.kind === 'attr' ? D.ATTRS[c.key].color : '#7a5bb8'}"><b>${c.mark}</b>${lv ? `<i>${lv}</i>` : ''}</span>`;
+const charmIcon = (c, lv) => `<span class="charm cimg"><img src="img/ui/ch_${c.id.slice(2)}.webp" alt="${c.name}">${lv ? `<i>${lv}</i>` : ''}</span>`;
 const myLv = c => K.charmLv(S.charms[c.id] || 0);
 const copyLine = c => { const lv = myLv(c), n = S.charms[c.id] || 0; return lv >= K.CHARM_MAX ? 'Lv最大' : `${lv ? 'Lv' + lv : '未入手'}　次のLvまで あと${K.charmNeed(lv) - n}枚`; };
 function trialList() {
@@ -398,7 +403,7 @@ function trialPage(c) {
       <div class="foes">${[ch.enemies[0], ch.boss, ch.enemies[1]].map((e, i) => `<div class="${i === 1 ? 'b' : ''}">${A.enemy({ name: e[0], attr: e[1], shape: e[3], img: e[4] })}</div>`).join('')}</div></div>
     <div class="card"><h2>ごほうび</h2><div class="row">${charmIcon(c, myLv(c))}<div class="grow"><b>${c.name}</b> ×${K.trialCopies(tierSel)}${tierSel > (S.trial[c.id] || 0) ? '（初勝利は2倍）' : ''}<br>${K.charmText(c, myLv(c))}<div class="sub">${copyLine(c)}</div></div></div>${need ? `<div class="sub">${need}</div>` : ''}</div>
     <div class="card"><h2>戦力 ${f(pow)}</h2><div class="sub center">出撃のうち${match}体が強化中</div>${partyCards('div', () => ({ attrs: '', cls: '' }))}
-      <div class="sub">敵の性質：${traits.map(t => D.TRAITS[t]).join('・')}　合う仲間の所持：${own}体</div>
+      <div class="sub">敵の性質：${traits.map(traitTxt).join('・')}　合う仲間の所持：${own}体</div>
       <div class="rws">${D.REWRITES.filter(r => !r.rev && K.rwOpen(S, r)).map(r => `<button class="btn small grow ${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`).join('')}</div>
       <button class="btn blue wide" id="tauto" style="margin-top:7px">この頁向けにおまかせ編成</button></div>
     <button class="btn red giant wide" id="tstart"><span class="cta">出撃！</span></button>
@@ -445,7 +450,7 @@ function towerPage() {
     <div class="card center towercond" data-g="tower"><h2>この棚の条件</h2><div class="big">${cond.name}</div><div>${cond.text}</div><div class="sub">${left}階で条件が「${K.towerCond(left).name}」に替わる</div></div>
     <div class="card center"><h2>記録</h2><div>最高 <b class="big">${S.tower}</b> 階${title ? `　<b class="ttl">${title}</b>` : ''}</div>${next ? `<div class="sub">${next[0]}階で称号「${next[1]}」</div>` : ''}
       <div class="sub">負けても何も失いません。ほうびは初めて踏破した階だけ（10階ごとに${SHIORI(300)}）</div></div>
-    <div class="card"><h2>敵の情報</h2>${powerLine(rec)}<div>性質：${info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${D.TRAITS[t]}</span> `).join('')}</div>
+    <div class="card"><h2>敵の情報</h2>${powerLine(rec)}<div>性質：${info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${traitTxt(t)}</span> `).join('')}</div>
       <div class="rws">${D.REWRITES.filter(r => K.rwOpen(S, r) && (S.rev || !r.rev)).map(r => `<button class="btn small grow ${cond.id !== 'norw' && S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}" ${cond.id === 'norw' ? 'disabled' : ''}>${r.from}→${r.to}</button>`).join('')}</div></div>
     <div class="card"><h2>編成　戦力 ${f(K.power(S))}</h2>${partyCards('div', () => ({ attrs: '', cls: '' }))}
       <button class="btn blue wide" id="tauto" style="margin-top:7px">この条件向けにおまかせ編成</button></div>
@@ -493,7 +498,7 @@ A.isShu = id => !!(S.chars[id] && S.chars[id].shu);
 function pressInfo(el) {
   const id = el.dataset.lp, o = S.chars[id]; if (!o) return null;
   const c = D.charById(id), t = K.stats(S, id), w = K.worn(S, id), type = o.stage === 2 && o.br === 1 ? 'burst' : c.ult;
-  return `<b>${K.dispName(S, id)}</b> ${stars(c.rarity)} ${orb(c.attr)}<small>${K.formName(S, id)}・${D.RACES[c.race].name}・${D.ROLES[c.role].name}</small>
+  return `<b>${K.dispName(S, id)}</b> ${stars(c.rarity)} ${orb(c.attr)}<small>${K.formName(S, id)}・${raceIc(c.race)}${D.RACES[c.race].name}・${roleIc(c.role)}${D.ROLES[c.role].name}</small>
     <div class="sub">特性「${D.CTRAITS[D.CTRAIT[id]][0]}」${D.CTRAITS[D.CTRAIT[id]][1]}</div>
     <div>Lv${o.lv}　戦力 ${f(K.charPower(S, id))}</div><div>攻撃 ${f(t.atk)}　体力 ${f(t.hp)}</div>
     <div class="u">必殺「${K.ultName(S, id)}」Lv${o.ult}<small>${D.ULTS[type]}</small></div>
@@ -1066,7 +1071,7 @@ function detail(id) {
     <table class="stats" style="margin-bottom:12px">
       ${row('レベル', `${o.lv}/${cap}`, '戦力', f(K.charPower(S, id)))}
       ${row('攻撃', f(t.atk), '体力', f(t.hp))}
-      ${row('種族', D.RACES[c.race].name, '役割', D.ROLES[c.role].name)}
+      ${row('種族', raceIc(c.race) + D.RACES[c.race].name, '役割', roleIc(c.role) + D.ROLES[c.role].name)}
       ${row('得意属性', D.ATTRS[c.attr].strong.map(a => D.ATTRS[a].name).join(''), '得意種族', D.RACES[D.RACES[c.race].strong].name)}
       ${row('限界突破', `${o.lb}/5（+${Math.round(D.RARITY[c.rarity].lb * o.lb * 100)}%）`, '必殺Lv', o.ult)}
       ${row('覚醒', `${o.aw}/${K.awMax(S)}`, 'Lv上限', cap)}
