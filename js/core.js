@@ -759,6 +759,8 @@ K.nextGoal = (s, now = Date.now()) => {
   if (K.freeReady(s, now) && r < 30) return g('今日の無料召喚が引けます', 'summon');
   const ev = ids.find(id => K.canEvolve(s, id));
   if (ev) return g('「' + K.dispName(s, ev) + '」を進化できます', 'team');
+  const pw = K.power(s), rc = K.recommend(Math.min(K.MAX_STAGE, r + 1));
+  if (r < 30 && pw < rc) return g('戦力をあと' + Math.ceil(rc - pw) + '上げると、次のステージが適正になります', 'team');
   const ul = [[D.SHOP_OPEN, '余白堂'], [K.MAT_OPEN, '曜日の頁'], [K.EV_OPEN, '週替わり'], [K.TRIAL_OPEN.attr, '特別な頁'], [K.SWARM_OPEN, '群れの頁'], [K.DS[0].unlock, '降臨']].filter(x => x[0] > r).sort((a, b) => a[0] - b[0]);
   if (ul.length && ul[0][0] - r <= 6) return g('あと' + (ul[0][0] - r) + 'ステージ読むと「' + ul[0][1] + '」が開きます', 'battle');
   if (s.pity >= K.PITY - 20 && s.shiori >= K.PULL_COST) return g('★3の確定まであと' + (K.PITY - s.pity) + '回です', 'summon');
@@ -766,6 +768,8 @@ K.nextGoal = (s, now = Date.now()) => {
   if (K.fsReady(s, now)) return g('祭りが開かれています', 'fest');
   if (K.ssReady(s, now)) return g('季節の頁に挑めます', 'season');
   if (K.dsReady(s, now)) return g('降臨に挑めます', 'descent');
+  const near = K.achList(s).filter(x => !x.got && !x.done && x.have / x.goal >= 0.5).sort((x, y) => y.have / y.goal - x.have / x.goal)[0];
+  if (near && r >= 30) return g('実績「' + near.name + '」まで あと' + (near.goal - near.have), 'ach');
   const aw = ids.find(id => K.canAwaken(s, id));
   if (aw) return g('「' + K.dispName(s, aw) + '」を覚醒できます', 'team');
   const sh = ids.find(id => K.canShu(s, id));

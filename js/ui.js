@@ -70,7 +70,7 @@ function secretCheck() {
   SHOW.cards(list.map(b => ({ kind: 'unlock', kicker: 'ひみつの組み合わせを発見', title: b.name, sub: `${b.need.map(n => D.charById(n).name).join('＋')}<br>攻撃 +${Math.round(b.atk * 100)}%　体力 +${Math.round(b.hp * 100)}%`, bg: 'yohaku' })));
 }
 function render() { K.dqSync(S, Date.now()); drawTop(); drawTabs(); setBg(); ({ home, battle: battleView, team, summon, more, shop, quest: questView })[tab](); syncBgm(); setTimeout(() => { GUIDE.check(); secretCheck(); }, 250); }
-function overlay(html, bg = 'title') { const o = $('#overlay'); o.onclick = null; o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; if (pendingRk) { const r = pendingRk; pendingRk = null; rkMeter(o, r); } if (pendingGoal) { const g = pendingGoal; pendingGoal = null; const btn = o.querySelector('.box button'); if (btn) { const d = document.createElement('div'); d.className = 'goalbar'; d.innerHTML = `<small>次の目標</small>${esc(g.t)}`; btn.parentNode.insertBefore(d, btn); } } return o; }
+function overlay(html, bg = 'title') { const o = $('#overlay'); o.onclick = null; o.className = 'bg-' + bg; o.innerHTML = `<div class="box">${html}</div>`; o.hidden = false; o.scrollTop = 0; if (pendingRk) { const r = pendingRk; pendingRk = null; rkMeter(o, r); } if (pendingGoal) { const g = pendingGoal; pendingGoal = null; const btn = o.querySelector('.box button'); if (btn) { const d = document.createElement('div'); d.className = 'goalbar'; d.innerHTML = `<small>次の目標</small>${esc(g.t)}<button class="btn small pri" id="goalgo" style="display:block;margin:6px auto 0">次の目標へ</button>`; btn.parentNode.insertBefore(d, btn); d.querySelector('#goalgo').onclick = () => { closeOverlay(); stopBattle(); stageSel = null; GOTO(g.to); }; } } return o; }
 let pendingGoal = null;
 // 戦闘後の「読者ランク」メーター。overlay() が結果の画面を作るとき、ボタンの手前に差し込んで伸ばす
 let pendingRk = null;
@@ -1439,7 +1439,7 @@ function achCard() {
   const l = K.achList(S), done = l.filter(a => a.got).length, ready = l.filter(a => a.done && !a.got).length;
   return `<div class="card" data-g="ach"><h2>実績 ${done}/${l.length}${K.achTitle(S) ? `　<span style="color:#ffe27a">称号「${K.achTitle(S)}」</span>` : ''}</h2>
     ${ready ? '<button class="btn pri wide" id="achall">受け取れる実績をまとめて受け取る</button>' : ''}
-    <details ${ready ? 'open' : ''}><summary class="sub">一覧を見る</summary>${l.map(a => `<div class="shoprow"><div class="grow"><b>${a.name}</b>${a.got ? '<div class="sub">達成済み</div>' : `<div class="meter"><i style="width:${a.have / a.goal * 100}%"></i></div><div class="sub">${f(a.have)}/${f(a.goal)}</div>`}</div>${a.got ? '' : `<button class="btn pri small" data-ach="${a.id}" ${a.done ? '' : 'disabled'}>${SHIORI(a.shiori)}</button>`}</div>`).join('')}</details></div>`;
+    <details ${ready ? 'open' : ''}><summary class="sub">一覧を見る</summary>${l.map(a => `<div class="shoprow"><div class="grow"><b>${a.name}</b>${a.got ? '<div class="sub">達成済み</div>' : `<div class="meter"><i style="width:${a.have / a.goal * 100}%"></i></div><div class="sub">${f(a.have)}/${f(a.goal)}${a.have < a.goal ? `　あと${f(a.goal - a.have)}で達成` : ''}</div>`}</div>${a.got ? '' : `<button class="btn pri small" data-ach="${a.id}" ${a.done ? '' : 'disabled'}>${SHIORI(a.shiori)}</button>`}</div>`).join('')}</details></div>`;
 }
 // ---- 図鑑・他 ----
 // ---- メニュー（アイコンの一覧）と、その先の頁 ----
