@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 210);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 65, 37]);
+assert.strictEqual(D.CHARS.length, 215);
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 70, 37]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -526,4 +526,23 @@ console.log('ok17');
   assert.ok(!K.gachaPool(D.charById('yukiha')));
   assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), w).ss.k, K.seasonNow(w).key);
   console.log('ok25');
+}
+// ---- 配信記念・限定ガチャ ----
+{
+  const L = K.launchStart(), s = K.newState(L);
+  assert.strictEqual(K.launchDay(L + 3600000), 0); assert.strictEqual(K.launchDay(L + 14 * 86400000 + 3600000), -1);
+  s.shiori = 0; assert.strictEqual(K.launchClaim(s, L + 3600000), D.LAUNCH_LOGIN[0]); assert.strictEqual(K.launchClaim(s, L + 7200000), 0);
+  assert.strictEqual(K.launchClaim(s, L + 86400000 + 3600000), D.LAUNCH_LOGIN[1]); assert.strictEqual(s.shiori, D.LAUNCH_LOGIN[0] + D.LAUNCH_LOGIN[1]);
+  const r = K.launchFree(s, L + 3600000, Math.random); assert.strictEqual(r.length, 10); assert.strictEqual(K.launchFree(s, L + 3600000), null);
+  assert.ok(K.launchFreeReady(s, L + 86400000 + 3600000)); assert.ok(!K.annivOn(L + 3600000) && K.annivOn(L + 365 * 86400000));
+  assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), L).lc, s.lc);
+  // 限定ガチャ：仮の限定キャラで確かめる
+  const g = D.GACHAS.find(x => x.id === 'newyear'), save = g.chars; g.chars = ['rakugo', 'biika', 'namakura'];
+  const now = new Date(2027, 0, 3, 12).getTime(), bs = K.banners(now, s); assert.strictEqual(bs[0].id, 'lim_newyear'); assert.strictEqual(bs[0].picks.length, 3);
+  assert.ok(!K.gachaPool(D.charById('rakugo')));
+  const t = K.newState(now); t.shiori = 1e9; let got = 0; for (let i = 0; i < 12; i++) { const o = K.pull(t, bs[0], 10); got += o.filter(x => bs[0].picks.includes(x.id)).length; }
+  assert.ok(got >= 2, '60回で必ず限定が出る'); assert.ok(t.lim[bs[0].key] >= 0);
+  assert.strictEqual(K.sanitize(JSON.parse(JSON.stringify(t)), now).lim[bs[0].key], t.lim[bs[0].key]);
+  g.chars = save; assert.ok(K.banners(now, s).every(b => !b.lim));
+  console.log('ok-launch');
 }

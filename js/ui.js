@@ -13,7 +13,7 @@ const chip = a => `<span class="chip" style="background:${D.ATTRS[a].color}">${D
 const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const ic = n => A.ic(n);
 // 召喚の本：銀（通常）・金（属性や曜日）・虹（ピックアップや限定）
-const bookOf = b => b.pick || b.typo || b.sun ? 'rainbow' : b.attr || b.day ? 'gold' : 'silver';
+const bookOf = b => b.pick || b.typo || b.sun || b.lim ? 'rainbow' : b.attr || b.day ? 'gold' : 'silver';
 const bookImg = (k, cls = 'bkimg') => `<img class="${cls}" src="img/ui/bk_${k}.webp" alt="">`;
 const emb = a => pic('at_' + a, 'emb');
 const SUMI = v => ic('sumi') + f(v);
@@ -384,7 +384,7 @@ function festPage() {
     <div class="card center" data-g="fest"><h2>${f.name}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
       <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${f.text}</div><div class="sub">${ic('hourglass')}終了まで あと${dl}日${hl}時間</div></div>
     ${K.FS_TIERS.map((T, i) => `<div class="card"><h2>${T.name}　${['ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec * 1.1)}
-      <div class="sub">初勝利：${SHIORI(T.shiori)}　／　再戦は報酬が半分（1日あと${repLeft}回）</div>
+      <div class="sub">初勝利：${SHIORI(T.shiori)}　${f.ally ? '＋仲間「' + D.charById(f.ally).name + '」' + (i ? '（持っていれば限界突破）' : '') : ''}<br>再戦は報酬が半分（1日あと${repLeft}回）／毎年、初勝利ごとに仲間が育ちます</div>
       <button class="btn red wide" data-fs="${i + 1}">${st.t[i] ? 'もう一度挑む' : '出撃'}</button>${st.t[i] ? '<div class="sub center">勝利済み</div>' : ''}</div>`).join('')}
     <div class="card"><h2>祭りの暦</h2>${cal}</div></div>`;
   $('#tback').onclick = () => go('more');
@@ -1056,7 +1056,7 @@ function result() {
     const T = K.FS_TIERS[got.tier - 1], f = D.FESTS.find(x => x.id === got.fs);
     FX.rate = 1; FX.confetti(got.first ? 130 : 60); SFX.win(); BGM.duck(2); if (got.first) SFX.epic();
     const o = overlay(`<div class="huge reveal">祭りに勝った！</div><div class="card center loot-in"><h2>${f.label}の${T.name}</h2>${got.first ? '<div class="firststamp">初勝利</div>' : got.paid ? '<div class="sub">再戦の報酬（半分）</div>' : '<div class="sub">今日の再戦の報酬は受け取り済みです</div>'}
-      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div></div>
+      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${got.ally ? `<div class="charm-big">${A.char(got.ally.id, 0, 0)}</div><b>${D.charById(got.ally.id).name}</b>${got.ally.isNew ? ' が仲間になった！' : got.ally.lb ? ' の限界突破（' + got.ally.lb + '段）' : ''}` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     if (got.first) FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 14, r: 420, life: 1800 });
     $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
@@ -1267,15 +1267,16 @@ function evolveShow(id, br) {
 // ---- 召喚 ----
 function summon() {
   const list = K.banners(Date.now(), S); const b = list[banner] || list[0];
-  const figs = b.pick ? [b.pick] : b.typo ? D.TYPO.filter(id => D.charById(id).rarity === 3).slice(0, 3).concat(['hoshihami']) : b.sun ? (D.SUN_ONLY.length ? D.SUN_ONLY.slice(0, 4) : ['hiruru']) : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
-  const color = b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.sun ? '#f0b83a' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
+  const figs = b.lim ? b.picks : b.pick ? [b.pick] : b.typo ? D.TYPO.filter(id => D.charById(id).rarity === 3).slice(0, 3).concat(['hoshihami']) : b.sun ? (D.SUN_ONLY.length ? D.SUN_ONLY.slice(0, 4) : ['hiruru']) : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
+  const color = b.lim ? (b.tier === 3 ? '#ffb02e' : '#e0508a') : b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.sun ? '#f0b83a' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
   $('#view').innerHTML = `<div class="summon">${A.scene('summon')}<div class="pad">
     <div class="banners">${list.map((x, i) => `<button class="btn small bnb ${i === banner ? 'on' : ''}" data-b="${i}">${bookImg(bookOf(x), 'bnbk')}${x.name}${x.day ? `<small>（${x.day}）</small>` : ''}</button>`).join('')}</div>
     <div class="hero-banner" style="--a:${color}"><div class="label stroke">${b.name}</div>
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 0, 0)}</div>`).join('')}</div>
-      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
+      <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.lim ? `★3が出ると${Math.round(b.pickRate * 100)}%で限定（${b.picks.map(id => D.charById(id).name).join('・')}）<br><b style="color:#ffe27a">あと${Math.max(0, b.ceil - (S.lim[b.key] || 0))}回で限定が必ず出る</b>　残り${b.left}日` : b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
     <div class="center pitybook">${bookImg(S.pity / K.PITY >= .9 ? 'rainbow' : S.pity / K.PITY >= .5 ? 'gold' : 'silver', 'pbk')}<div>あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div></div>
     ${K.redoOpen(S) ? '<button class="btn wide" id="redo" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}
+    ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="plaunch" style="margin-top:8px">配信記念の無料10連（1日1回・★3 6%）</button>' : ''}
     ${K.freeReady(S, Date.now()) ? '<button class="btn pri wide" id="pfree" style="margin-top:8px">今日の無料召喚（1日1回）</button>' : ''}
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
     <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
@@ -1286,6 +1287,7 @@ function summon() {
   };
   const rb = $('#redo'); if (rb) rb.onclick = redoAsk;
   const fb = $('#pfree'); if (fb) fb.onclick = () => { const r = K.freePull(S, b, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); };
+  const lb = $('#plaunch'); if (lb) lb.onclick = () => { const r = K.launchFree(S, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); };
   $('#p1').onclick = () => doPull(1); $('#p10').onclick = () => doPull(10);
 }
 
@@ -1332,7 +1334,7 @@ function achCard() {
 // ---- メニュー（アイコンの一覧）と、その先の頁 ----
 let msub = null;
 const $$ = s => $(s) || {};
-const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', interlude: '幕間', intro: 'はじめの七日', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
+const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', interlude: '幕間', launch: '配信記念', intro: 'はじめの七日', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
 const soonInfo = (n, d) => overlay(`<div class="card center"><h2>${n}</h2><div class="sub">これから追加します</div><p>${d}</p></div><button class="btn pri" id="c">閉じる</button>`),
   lockInfo = t => popTop(innerWidth / 2, innerHeight * .38, t);
 const toBattle = sel => () => { go('battle'); trialSel = sel; render(); $('#view').scrollTop = 0; };
@@ -1368,6 +1370,7 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
     { k: 'season', n: '季節', b: K.ssReady(S, now), go: () => { go('battle'); trialSel = 'season'; render(); $('#view').scrollTop = 0; } },
     { k: 'fest', n: '祭り', b: K.fsReady(S, now), go: () => { go('battle'); trialSel = 'fest'; render(); $('#view').scrollTop = 0; } },
     { k: 'extreme', n: '極の頁', b: false, st: K.xtOpen(S, 0), lk: '降臨を1つ倒すと開く', go: () => { go('battle'); trialSel = 'extreme'; render(); $('#view').scrollTop = 0; } },
+    ...(K.launchDay(now) >= 0 ? [{ k: 'launch', n: '配信記念', b: K.launchReady(S, now), go: () => sub('launch') }] : []),
     ...(K.introDone(S) ? [] : [{ k: 'intro', n: 'はじめの七日', b: K.introReady(S, now), go: () => sub('intro') }]),
     { k: 'interlude', n: '幕間', b: K.interUnread(S) > 0, go: () => sub('interlude') },
   ] },
@@ -1410,6 +1413,9 @@ function more() {
     bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
+    launch: `<div class="card center" data-g="launch"><h2>配信記念</h2><div class="sub">配信を記念して、${D.LAUNCH.days}日のあいだ、毎日ごほうびが届きます。受け取りは1日1回。召喚の頁では、毎日1回、無料の10連（★3が6%）も引けます。</div><div class="big">いま ${K.launchDay(Date.now()) + 1}日目／${D.LAUNCH.days}日</div></div>
+      <div class="card">${D.LAUNCH_LOGIN.map((v, i) => { const cur = i === K.launchDay(Date.now()), got = K.launchGot(S, i); return `<div class="shoprow"><div class="grow"><b>${i + 1}日目</b>${i === 6 || i === 13 ? '　<small>（特別）</small>' : ''}</div><div>${SHIORI(v)}</div>${got ? '<div class="sub">受取済み</div>' : cur ? `<button class="btn green small" data-lc="${i}">受け取る</button>` : '<div class="sub">' + (i < K.launchDay(Date.now()) ? '受取期限切れ' : 'まだ') + '</div>'}</div>`; }).join('')}</div>
+      ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="lfree">今日の無料10連を引く</button>' : '<div class="sub center">今日の無料10連は引きました</div>'}`,
     intro: `<div class="card center" data-g="intro"><h2>はじめの七日</h2><div class="sub">始めて七日のあいだ、毎日ひとつずつ開く目標です。達成したら受け取り。すべて受け取るとごほうび。いま ${K.introDay(S, Date.now())} 日目。</div>${K.introBonusOpen(S) ? `<button class="btn red wide" id="ibonus">ごほうびを受け取る（${SHIORI(D.INTRO_BONUS.shiori)}　${INK(D.INTRO_BONUS.ink)}）</button>` : ''}</div>
       ${[1, 2, 3, 4, 5, 6, 7].map(d => { const L = K.introList(S, Date.now()).filter(m => m.day === d); return `<div class="card"><h2>${d}日目${L[0].open ? '' : '　<small>（まだ開きません）</small>'}</h2>${L.map(m => `<div class="shoprow"><div class="grow"><b>${m.name}</b><div class="sub">${f(m.have)} / ${f(m.goal)}　${SHIORI(m.shiori)}</div></div>${m.got ? '<span class="sub">受取済</span>' : `<button class="btn green small" data-ic="${m.id}" ${m.open && m.done ? '' : 'disabled'}>受け取る</button>`}</div>`).join('')}</div>`; }).join('')}`,
     interlude: `<div class="card" data-g="inter"><h2>幕間</h2><div class="sub">★3と★2の仲間ひとりずつの、本編では語られない話。入手・最初の進化・最後の姿で一話ずつ開き、初めて読むたびにしおり${K.INTER_REWARD}。</div>
@@ -1437,6 +1443,8 @@ function more() {
   $('#view').querySelectorAll('[data-ach]').forEach(b => b.onclick = () => achGo([b.dataset.ach]));
   const aa = $('#achall'); if (aa) aa.onclick = () => achGo(K.achList(S).filter(a => a.done && !a.got).map(a => a.id));
   $('#view').querySelectorAll('[data-ic]').forEach(b => b.onclick = () => { if (K.introClaim(S, b.dataset.ic, Date.now())) { save(); SFX.unlock(); FX.confetti(50); drawTop(); render(); } });
+  $('#view').querySelectorAll('[data-lc]').forEach(b => b.onclick = () => { if (K.launchClaim(S, Date.now())) { save(); SFX.unlock(); FX.confetti(70); drawTop(); render(); } });
+  { const lf = $('#lfree'); if (lf) lf.onclick = () => { const r = K.launchFree(S, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); }; }
   { const ib = $('#ibonus'); if (ib) ib.onclick = () => { if (K.introBonus(S)) { save(); SFX.epic(); FX.confetti(160); drawTop(); render(); } }; }
   $('#view').querySelectorAll('[data-in]').forEach(b => b.onclick = () => { const id = b.dataset.in, n = K.interOpen(S, id), ss = id.startsWith('ss_'), I = ss ? D.SSINTER[id.slice(3)] : D.INTER[id], c = ss ? { name: D.SEASONS.find(x => 'ss_' + x.id === id).name } : D.charById(id);
     const o = overlay(`<div class="card"><h2>${c.name}「${I[0]}」</h2><div class="rws">${[1, 2, 3].map(k => k <= n ? `<button class="btn small" data-p="${k}">${['一', '二', '三'][k - 1]}${K.interRead(S, id) >= k ? '' : ' <b class="mb">!</b>'}</button>` : `<button class="btn small" disabled>${['一', '二', '三'][k - 1]}・${ss ? (k === 2 ? '3段階すべて勝つと開く' : '年版を倒すと開く') : k === 2 ? '進化すると開く' : '最後の姿で開く'}</button>`).join('')}</div></div><button class="btn" id="c">閉じる</button>`);

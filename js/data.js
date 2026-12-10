@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.57.0';
+D.VERSION = '0.58.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -243,6 +243,11 @@ const C = [
 ['hina','ヒナ',2,'kin','jutsu','sup','rally',['段飾りから降りた官女','桃の枝を振る官女','雛の大典侍'],['ことん','花びらの祝福','桃の大屏風'],'human'],
 ['himari','ヒマリ',2,'sui','kami','atk','burst',['双葉の髪飾りの精','光を集めて跳ぶ精','夏空の大輪の主'],['ぱあっ','日差しの一閃','日輪の大開花'],'human'],
 ['akane','アカネ',2,'beni','hito','atk','burst',['羽を震わせる子','夕空を切る先頭','茜空の飛翔長'],['ぶんっ','茜の急降下','夕焼けの大飛翔'],'human'],
+['utage','ウタゲ',2,'kin','kami','sup','rally',['宴の見習い','蝋燭の杖の祝い手','大聖堂ケーキの女王'],['ぱちぱち','紙吹雪の祝い','大聖堂の大花火'],'human'],
+['kurumi','クルミ',2,'sou','mazoku','def','guard',['新兵の胡桃割り','氷の軍刀の伍長','聖夜の大元帥'],['がちん','氷の行進','大元帥の号令'],'human'],
+['hatsuyume','ハツユメ',2,'beni','kijin','atk','multi',['凧を引く子','凧に乗る子','初夢の凧龍'],['ぴゅー','福札の連投','凧龍の昇り'],'human'],
+['koibumi','コイブミ',2,'shi','mamono','heal','heal',['手紙の雛','手紙の翼の癒し手','恋文の大白鳥'],['ぴよぴよ','恋文の癒し','ハートの大翼'],'human'],
+['kaburi','カブリ',2,'beni','mamono','sup','nova',['シーツの子','お菓子を抱える子','仮装の大お化け王'],['ばあ','お菓子の雨','仮装の大行進'],'human'],
 ];
 D.CHARS = C.map(c => ({ id: c[0], name: c[1], rarity: c[2], attr: c[3], race: c[4], role: c[5], ult: c[6], forms: c[7], ultNames: c[8], shape: c[9] }));
 // 必殺の型の振り分け：★3は元の型のまま。★1・★2は元の型ごとに順に新しい型へ回す（3人に1人が変わる）
@@ -375,6 +380,11 @@ Object.assign(D.STYLE, {
   hina: ['petal','petal','light'],
   himari: ['light','vine','light'],
   akane: ['wind','wind','flame'],
+  utage: ['firework','card','firework'],
+  kurumi: ['ice','shield','snow'],
+  hatsuyume: ['wind','tag','thunder'],
+  koibumi: ['heart','feather','heart'],
+  kaburi: ['star','bomb','moon'],
 });
 D.styleOf = (id, stage, br) => D.STYLE[id][br === 1 && stage === 2 && D.STYLE[id][3] ? 3 : stage];
 // ★3の最終進化の分岐B（分岐Aは forms[2]）
@@ -1115,7 +1125,7 @@ D.IMAGES = D.IMAGES.concat(['ss_haru', 'ss_natsu', 'ss_aki', 'ss_fuyu', 'ss_haru
 D.IMAGES = D.IMAGES.concat(['rejimaru', 'hakka', 'touma', 'kodama', 'kasane', 'inari', 'tsunomaru', 'inta', 'beruze', 'hanemaru', 'tenbin', 'mikaera', 'hoshimi', 'zureko', 'jigen', 'wasure', 'uragae', 'shirogane', 'kobito', 'michishirube', 'rasuti', 'nejimaki', 'boira', 'daina', 'fuda', 'hotate', 'iroha', 'mofu', 'yumekai', 'utsutsu'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['koori', 'zeppan', 'dacho', 'botsu', 'nurie', 'hakushi', 'keisen', 'buriza', 'goyaku', 'shimei', 'pensaki'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ds_reader', 'ds_king', 'ds_moon']);
-D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
+D.IMAGES = D.IMAGES.concat(['dosukoi', 'ninnin', 'tsuruha', 'rakugo', 'biika', 'namakura', 'tonari', 'hina', 'himari', 'akane', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'].flatMap(id => [id + '_0', id + '_1', id + '_2']));
 D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
@@ -1197,18 +1207,20 @@ D.IMAGES = D.IMAGES.concat(['mob1_6', 'mob1_7', 'mob2_6', 'mob2_7', 'mob3_6', 'm
 D.IMAGES = D.IMAGES.concat(Object.keys(D.SHU).map(id => id + '_3'));
 // ---- 祭りの暦（季節とは別枠。期間だけ現れる限定ボス。色違いの絵・専用の大技名・2段階） ----
 // 周年の中心日（公開日）。前後5日が周年祭。公開日が決まったらここだけ直す
-D.ANNIV_DAY = [12, 10];
+D.LAUNCH = { date: [2026, 12, 10], days: 14 }; // 配信日（決まったらここだけ直す）。配信記念は配信日から14日、周年は翌年から
+D.ANNIV_DAY = [D.LAUNCH.date[1], D.LAUNCH.date[2]];
+D.LAUNCH_LOGIN = [300, 300, 400, 400, 500, 500, 1500, 500, 500, 600, 600, 700, 700, 3000];
 const annivEdge = k => { const d = new Date(2024, D.ANNIV_DAY[0] - 1, D.ANNIV_DAY[1] + k); return [d.getMonth() + 1, d.getDate()]; };
 D.FESTS = [
-  { id: 'anniv', name: '周年祭', label: '周年', start: annivEdge(-5), end: annivEdge(5), boss: { name: '祝いの大ケーキ塔', attr: 'kin', race: 'kami', img: 'fs_anniv', bg: 'tajigen', sig: 'fs_anniv', traits: ['hard', 'regen'] },
+  { id: 'anniv', mook: { name: '祝いのケーキ塔', attr: 'kin', race: 'kami', img: 'fm_anniv' }, ally: 'utage', name: '周年祭', label: '周年', start: annivEdge(-5), end: annivEdge(5), boss: { name: '祝いの大聖堂ケーキ', attr: 'kin', race: 'kami', img: 'fs_anniv', bg: 'tajigen', sig: 'fs_anniv', traits: ['hard', 'regen'] },
     intro: ['書庫の中央に、本を積んだ三段の大ケーキがそびえた。', '金の蝋燭の火が、読者を見つけて、ゆっくりと瞬いた。', 'これまでの頁を祝う、にぎやかな宴の始まりである。'], text: '一年の歩みを祝って現れた、本を積んだ金の大ケーキ。' },
-  { id: 'xmas', name: '聖夜の胡桃割り祭', label: 'クリスマス', start: [12, 20], end: [12, 26], boss: { name: '聖夜の胡桃割り大将', attr: 'sui', race: 'mazoku', img: 'fs_xmas', bg: 'hyoko', sig: 'fs_xmas', traits: ['fast', 'rage'] },
+  { id: 'xmas', mook: { name: '胡桃割りの兵隊', attr: 'sou', race: 'mazoku', img: 'fm_xmas' }, ally: 'kurumi', name: '聖夜の胡桃割り祭', label: 'クリスマス', start: [12, 20], end: [12, 26], boss: { name: '聖夜の胡桃割り大元帥', attr: 'sui', race: 'mazoku', img: 'fs_xmas', bg: 'hyoko', sig: 'fs_xmas', traits: ['fast', 'rage'] },
     intro: ['雪の降る書庫に、鈴の音が転がってきた。', '緑の軍服の大きな人形が、からくり仕掛けの顎を鳴らしている。', '割るのは胡桃か、それとも読者の頁か。'], text: '顎を鳴らして行進する、聖夜の胡桃割り人形の大将。' },
-  { id: 'shogatsu', name: '初夢の大凧祭', label: '正月', start: [1, 1], end: [1, 7], boss: { name: '初夢の大凧', attr: 'beni', race: 'kijin', img: 'fs_shogatsu', bg: 'asa', sig: 'fs_shogatsu', traits: ['hard', 'thorn'] },
+  { id: 'shogatsu', mook: { name: '福の大凧', attr: 'beni', race: 'kijin', img: 'fm_shogatsu' }, ally: 'hatsuyume', name: '初夢の大凧祭', label: '正月', start: [1, 1], end: [1, 7], boss: { name: '初夢の大凧龍', attr: 'beni', race: 'kijin', img: 'fs_shogatsu', bg: 'asa', sig: 'fs_shogatsu', traits: ['hard', 'thorn'] },
     intro: ['新しい年の朝、書庫の空に、大きな凧が揚がっていた。', '長い尾に、福の札と巻物が風にたなびいている。', '糸を握れば、よい夢が見られるという。ただし、凧に勝てれば。'], text: '福の札を長い尾に結んだ、新年の大凧。' },
-  { id: 'valen', name: '甘い恋文祭', label: 'バレンタイン', start: [2, 10], end: [2, 16], boss: { name: '恋文の大白鳥', attr: 'shi', race: 'mamono', img: 'fs_valen', bg: 'sakuin', sig: 'fs_valen', traits: ['regen', 'veil'] },
+  { id: 'valen', mook: { name: '恋文の白鳥', attr: 'shi', race: 'mamono', img: 'fm_valen' }, ally: 'koibumi', name: '甘い恋文祭', label: 'バレンタイン', start: [2, 10], end: [2, 16], boss: { name: '恋文の大白鳥', attr: 'shi', race: 'mamono', img: 'fs_valen', bg: 'sakuin', sig: 'fs_valen', traits: ['regen', 'veil'] },
     intro: ['書庫の水面に、甘い匂いのする白鳥が浮かんでいた。', '翼は、折りたたんだ恋文の束でできている。', '受け取るのか、受け取られるのか、それが問題である。'], text: '翼が恋文でできた、甘墨の大白鳥。' },
-  { id: 'halloween', name: '仮装のお化け祭', label: 'ハロウィン', start: [10, 24], end: [10, 31], boss: { name: '仮装の大お化け', attr: 'beni', race: 'mamono', img: 'fs_halloween', bg: 'makai', sig: 'fs_halloween', traits: ['fast', 'regen'] },
+  { id: 'halloween', mook: { name: '仮装のお化け', attr: 'beni', race: 'mamono', img: 'fm_halloween' }, ally: 'kaburi', name: '仮装のお化け祭', label: 'ハロウィン', start: [10, 24], end: [10, 31], boss: { name: '仮装の大お化け王', attr: 'beni', race: 'mamono', img: 'fs_halloween', bg: 'makai', sig: 'fs_halloween', traits: ['fast', 'regen'] },
     intro: ['十月の終わり、頁たちが、おのおの仮装を始めた。', '白いシーツの大きなお化けが、帽子や飾りを山ほどかぶっている。', 'お菓子をくれなければ、頁を食べてしまうぞ。'], text: '帽子と飾りを山ほどかぶった、シーツの大お化け。' },
 ];
 D.SIGS.fs_anniv = { name: '祝砲の紙吹雪', fx: 'moon', bgm: 'ura3', title: '祭りの限定ボス' };
@@ -1216,8 +1228,16 @@ D.SIGS.fs_xmas = { name: '雪鈴の大行進', fx: 'yuki', bgm: 'ura3', title: '
 D.SIGS.fs_shogatsu = { name: '福引きの大乱舞', fx: 'inaho', bgm: 'ura3', title: '祭りの限定ボス' };
 D.SIGS.fs_valen = { name: '甘い大吹雪', fx: 'sakura', bgm: 'ura3', title: '祭りの限定ボス' };
 D.SIGS.fs_halloween = { name: '仮装の大乱舞', fx: 'moth', bgm: 'ura3', title: '祭りの限定ボス' };
-D.IMAGES = D.IMAGES.concat(D.FESTS.map(x => x.boss.img));
+D.IMAGES = D.IMAGES.concat(D.FESTS.map(x => x.boss.img), D.FESTS.map(x => x.mook.img));
 // ---- 極の頁（降臨ボスを、条件つきで、さらに強くして再び挑む。常設） ----
+// ---- 限定ガチャ（期間だけ。限定の仲間は、このガチャでしか出ない。chars は絵が届いたら入れる） ----
+D.GACHAS = [
+  { id: 'anniv', name: '周年超祭', tier: 3, start: annivEdge(-5), end: annivEdge(5), r3: 0.10, pick: 0.75, ceil: 50, chars: [] },
+  { id: 'newyear', name: '超・新春祭', tier: 3, start: [12, 27], end: [1, 7], r3: 0.09, pick: 0.65, ceil: 60, chars: [] },
+  { id: 'xmas', name: '聖夜の限定召喚', tier: 2, start: [12, 20], end: [12, 26], r3: 0.06, pick: 0.5, ceil: 100, chars: [] },
+  { id: 'valen', name: '恋文の限定召喚', tier: 2, start: [2, 10], end: [2, 16], r3: 0.06, pick: 0.5, ceil: 100, chars: [] },
+  { id: 'halloween', name: '仮装の限定召喚', tier: 2, start: [10, 24], end: [10, 31], r3: 0.06, pick: 0.5, ceil: 100, chars: [] },
+];
 D.XTREME = [
   { ds: 0, cond: 'three', name: '極・三人の頁', text: '出撃できるのは先頭の3人だけ。' },
   { ds: 1, cond: 'noheal', name: '極・無傷の頁', text: '回復がいっさい効かない。' },
@@ -1368,6 +1388,8 @@ D.EVO_NAMES = {
   utsutsu: ['ウツ眠神', 'ウツツ大女神'],
 };
 D.EVO_NAMES.tonari = ['トナ橇引', 'ビャクヤ配獣'];
+D.EVO_NAMES.koibumi = ['コイ手紙', 'コイブミ白鳥'];
+D.EVO_NAMES.kaburi = ['カブリ帽子', 'カブリ王'];
 // 敵の姿を持つ仲間（改訂版の召喚「誤植の版」で出やすい）
 // 属性の召喚が開く曜日（0=日…6=土）。土曜は全属性、日曜は特別な召喚
 D.WEEK = { 1: 'shi', 2: 'beni', 3: 'sou', 4: 'sui', 5: 'kin' };
@@ -1408,6 +1430,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.58.0', '12/10', ['「配信記念」：配信から14日のあいだ、毎日ごほうびと、1日1回の無料10連（★3が6%）', '限定召喚の仕組み：周年超祭（最も当たりやすい）・超・新春祭・聖夜・恋文・仮装。期間だけ開き、決まった回数まわすと限定の仲間が必ず出る（限定の仲間は順次追加）', '祭りが強くなった：まず通常の敵3組、そのあとに壮大な新しいボス。初勝利で仲間（ウタゲ・クルミ・ハツユメ・コイブミ・カブリ）が加わり、持っていれば限界突破', '祭りの敵と仲間の絵を新しくした（仲間は210体から215体に）', '極の頁をさらに強く（いちばん難しい枠）']],
   ['0.57.0', '12/10', ['周年祭の期間を「公開日の前後5日」に変更（日付は1か所で決まる）', '極の頁は、自動プレイで測って、いちばん難しい枠として据え置き（今のところ、ほぼ勝てない強さ）', '祭りの限定ボスの強さを自動プレイで確認', '祭りのボス5体の名前と物語を、専用絵に合わせて変更（ケーキ塔・胡桃割り・大凧・大白鳥・お化け）']],
   ['0.56.0', '12/10', ['メニューに「はじめの七日」（始めて七日間の導入目標。全部受け取るとごほうび）', '「祭り」：周年・クリスマス・正月・バレンタイン・ハロウィンの期間だけ現れる限定ボス（祭・大祭の2段階）', '「極の頁」：降臨のボスを、3人だけ・回復なし・60秒以内の縛りで、さらに強くして再挑戦（初制覇で大きな報酬、最短時間を記録）', '実績が6つ増えた']],
   ['0.55.0', '12/10', ['仲間が10体増えた（210体）。ドスコイ・ニンニン・ツルハ（★1）、ラクゴ・ビーカ（★2）、ナマクラ（★3）。季節限定の仲間が各季節に1体ずつ増え（トナリ・ヒナ・ヒマリ・アカネ）、季節の栞で交換できる', '朱入れが4体増えた（ミカエラ・ラスティ・ウツツ・シメイ）', '季節のしおり飾り4種（雪華・桜花・金魚玉・紅葉）。年版ボスの初勝利でもらえる']],
@@ -1449,6 +1472,7 @@ D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
 // 分岐の絵を持たない★3（追加仲間は最終進化がひとつだけ）
 D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura'];
 D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu', 'tonari', 'hina', 'himari', 'akane'];
+D.FEST_ONLY = ['utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
 // 魔物の分岐Bの名前
