@@ -693,3 +693,5 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .msec h2::before,.msec h2::after{content:none}
 .hubb{width:54px}.hubb svg.mi{width:46px;height:46px}.hubb.big{width:64px}.hubb.big svg.mi{width:58px;height:58px}.hubb span{font-size:11px}
 .hub{bottom:24px}
+#tabs .tic{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 1px #000a)}
+#tabs button.on .tic{filter:drop-shadow(0 2px 0 #fff8)}
