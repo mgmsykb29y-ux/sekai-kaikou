@@ -12,9 +12,10 @@ const stars = r => '<span class="star">' + '★'.repeat(r) + '</span>';
 const chip = a => `<span class="chip" style="background:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const orb = a => `<span class="orb" style="--a:${D.ATTRS[a].color}">${D.ATTRS[a].name}</span>`;
 const ic = n => A.ic(n);
+const SUMI = v => ic('sumi') + f(v);
 const INK = v => ic('ink') + f(v), PAPER = v => ic('paper') + f(v), SHIORI = v => ic('shiori') + f(v);
 // 描き下ろしの印（種族・役割・性質・施設）。画像のないものは空にして文字だけにする
-const TIC = { hard: 0, fast: 'tr_fast', big: 'tr_big', sharp: 'tr_sharp', regen: 0, pack: 'tr_pack', thorn: 'tr_thorn', veil: 'tr_veil', rage: 'tr_rage' };
+const TIC = { hard: 'tr_hard', fast: 'tr_fast', big: 'tr_big', sharp: 'tr_sharp', regen: 'tr_regen', pack: 'tr_pack', thorn: 'tr_thorn', veil: 'tr_veil', rage: 'tr_rage' };
 const pic = (k, cls = 'mk') => k ? `<img class="${cls}" src="img/ui/${k}.webp" alt="">` : '';
 const raceIc = r => pic('rc_' + r), roleIc = r => ({ atk: pic('ro_atk'), def: pic('ro_def'), heal: pic('ro_heal'), sup: pic('ro_sup') })[r] || '';
 const traitIc = t => pic(TIC[t]), traitTxt = t => traitIc(t) + D.TRAITS[t];
@@ -265,7 +266,7 @@ function battleView() {
   const preview = info.boss ? [info.ch.enemies[0], boss, info.ch.enemies[1]] : info.ch.enemies.slice(0, 4);
   $('#view').innerHTML = `<div class="pad">
     ${K.canRevise(S) ? `<button class="btn red giant wide" id="revise" style="margin-bottom:12px"><span class="cta">第${S.rev + 2}版へ進む</span><small>改訂版：仲間は残り、敵が新しくなる</small></button>` : ''}
-    <div class="stage ${S.rev ? 'revfoe' : ''}">${A.scene(info.ch.id)}${S.rev ? `<span class="edition">第${S.rev + 1}版・${K.theme(S).name}　朱墨 ${S.sumi}${K.vowOf(S) ? '　誓約：' + K.vowOf(S).name : ''}</span>` : ''}
+    <div class="stage ${S.rev ? 'revfoe' : ''}">${A.scene(info.ch.id)}${S.rev ? `<span class="edition">第${S.rev + 1}版・${K.theme(S).name}　${SUMI(S.sumi)}${K.vowOf(S) ? '　誓約：' + K.vowOf(S).name : ''}</span>` : ''}
       <div class="head"><button class="btn small" id="prev" ${n <= 1 ? 'disabled' : ''}>◀</button>
         <div class="center"><div class="big stroke">${info.label}${info.boss ? '　ボス' : ''}</div><div class="rec stroke p-${K.danger(K.power(S), K.recommendFor(S, n, diff))}">推奨戦力 ${f(K.recommendFor(S, n, diff))}</div></div>
         <button class="btn small" id="next" ${n > S.cleared || n >= K.MAX_STAGE ? 'disabled' : ''}>▶</button></div>
@@ -273,7 +274,7 @@ function battleView() {
     <div class="card" data-g="diff"><h2>難易度</h2><div class="rws">${D.DIFFS.map((x, i) => K.diffOpen(S, n, i) ? `<button class="btn small grow diff${i} ${i === diff ? 'on' : ''}" data-diff="${i}">${x.name}${i ? `<small>敵×${x.mult}・ごほうび×${x.reward}</small>` : ''}</button>` : `<button class="btn small grow" disabled>${x.name}<small>${i === 1 ? '読み終えると挑める' : 'HARDで読み終えると挑める'}</small></button>`).join('')}</div></div>
     <div class="card" data-g="foe"><h2>敵の情報</h2>${powerLine(K.recommendFor(S, n, diff))}<div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${traitTxt(t)}</span> `).join('') : 'なし'}</div>
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
-      <div class="sub">${n <= S.cleared ? `クリア済み（再勝利の${ic('shiori')}は今日あと${K.repeatLeft(S, Date.now())}回）` : '初クリアで' + ic('shiori') + 'と3倍の報酬' + (S.rev && K.sumiDrop(n) ? `。朱墨 ×${K.sumiDrop(n)}` : '')}</div></div>
+      <div class="sub">${n <= S.cleared ? `クリア済み（再勝利の${ic('shiori')}は今日あと${K.repeatLeft(S, Date.now())}回）` : '初クリアで' + ic('shiori') + 'と3倍の報酬' + (S.rev && K.sumiDrop(n) ? `。${SUMI(K.sumiDrop(n))}` : '')}</div></div>
     <div class="card" data-g="rw"><h2>改稿（${maxR}つまで）${maxR > 2 ? '' : ''}</h2><div class="rws">${D.REWRITES.filter(r => (r.unlock < K.MAX_STAGE || r.secret) && (S.rev || !r.rev)).map(r => K.rwOpen(S, r)
       ? `<button class="btn small grow ${r.secret ? 'secretrw ' : ''}${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`
       : `<button class="btn small grow" disabled>？？？（${r.secret ? '裏の頁の主を倒す' : r.unlock + 'クリア'}）</button>`).join('')}</div>
@@ -324,7 +325,7 @@ function eventPage() {
     <div class="card center" data-g="event"><h2>${e.week}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
       <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div><div class="sub">入れ替わりまで あと${d}日${h}時間（月曜に新しくなります）</div></div>
     ${K.EV_TIERS.map((T, i) => `<div class="card" data-g="evt"><h2>${T.name}　${['やさしい', 'ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec)}
-      <div class="sub">今週の初勝利：${SHIORI(T.shiori)}　${c.name}×${T.copies}${i === 2 && S.rev ? '　朱墨×4' : ''}</div>
+      <div class="sub">今週の初勝利：${SHIORI(T.shiori)}　${c.name}×${T.copies}${i === 2 && S.rev ? '　' + SUMI(4) : ''}</div>
       <button class="btn red wide" data-ev="${i + 1}">${st.t[i] ? 'もう一度挑む（報酬は少なめ）' : '出撃'}</button>${st.t[i] ? '<div class="sub center">今週は勝利済み</div>' : ''}</div>`).join('')}
     <div class="card"><h2>6週のめぐり</h2>${D.EVENTS.map((x, i) => `<div class="shoprow"><div class="grow"><b>${i === wk ? '▶ ' : ''}${x.week}</b><div class="sub">${x.name}　${orb(x.attr)}${i === wk ? '（今週）' : i === (wk + 1) % D.EVENTS.length ? '（来週）' : ''}</div></div></div>`).join('')}</div></div>`;
   $('#tback').onclick = () => go('more');
@@ -341,7 +342,7 @@ function descentPage() {
     ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), done = S.ds.f[i];
       return ok ? `<div class="card"><h2>${e.no}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="center"><div class="big">${e.name}</div>
         <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div></div>${powerLine(K.recommend(Math.max(T.unlock, n)) * T.rec)}
-        <div class="sub">初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}${S.rev ? '　朱墨×5' : ''}</div>
+        <div class="sub">初撃破：${SHIORI(T.shiori)}　${c.name}×${T.copies}${S.rev ? '　' + SUMI(5) : ''}</div>
         <button class="btn red wide" data-ds="${i}">${done ? 'もう一度挑む' + (left ? '' : '（報酬なし）') : '出撃'}</button>${done ? '<div class="sub center">撃破済み</div>' : ''}</div>`
         : `<div class="card"><h2>${e.no}</h2><div class="center"><div class="big">？？？</div><div class="sub">${T.unlock}ステージまで読むと現れます（いま ${n}）</div></div></div>`; }).join('')}</div>`;
   $('#tback').onclick = () => go('more');
@@ -941,7 +942,7 @@ function result() {
     const e = D.DESCENTS[got.idx], c = got.charm ? K.charm(got.charm) : null, left = K.dsLeft(S, Date.now());
     FX.rate = 1; FX.confetti(got.first ? 160 : 70); SFX.win(); BGM.duck(2); if (got.first) SFX.epic();
     const o = overlay(`<div class="huge reveal">降臨を退けた！</div><div class="card center loot-in"><h2>${e.no}「${e.name}」</h2>${got.first ? '<div class="firststamp">初撃破</div>' : got.paid ? '<div class="sub">再戦の報酬（今日あと' + left + '回）</div>' : '<div class="sub">今日の報酬は受け取り済みです</div>'}
-      ${got.paid ? `<div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>朱墨 ×${got.sumi}</div>` : ''}` : ''}</div>
+      ${got.paid ? `<div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>${SUMI(got.sumi)}</div>` : ''}` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     if (got.first) FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 18, r: 480, life: 2200 });
     if (got.charm && got.lvAfter > got.lvBefore) SFX.reveal(2);
@@ -953,7 +954,7 @@ function result() {
     const T = K.EV_TIERS[got.tier - 1], e = K.evById(got.ev), c = got.charm ? K.charm(got.charm) : null;
     FX.rate = 1; FX.confetti(got.first ? 110 : 60); SFX.win(); BGM.duck(2);
     const o = overlay(`<div class="huge reveal">勝利！</div><div class="card center loot-in"><h2>${e.week}「${T.name}」</h2>${got.first ? '<div class="firststamp">今週の初勝利</div>' : '<div class="sub">今週は勝利済み（報酬は少なめ）</div>'}
-      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>朱墨 ×${got.sumi}</div>` : ''}</div>
+      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>${SUMI(got.sumi)}</div>` : ''}</div>
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     if (got.charm && got.lvAfter > got.lvBefore) SFX.reveal(2);
     $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
@@ -992,7 +993,7 @@ function result() {
   const rankUp = K.heroRank(S) > rankBefore ? D.HERO_RANKS[K.heroRank(S)] : null;
   const canNext = !b.hidden && b.n < K.MAX_STAGE && K.diffOpen(S, b.n + 1, b.diff || 0);
   FX.rate = 1; FX.confetti(70); SFX.win(); BGM.duck(2);
-  const o = overlay(`<div class="huge reveal">勝利！</div>${got.first ? '<div class="firststamp">初クリア</div>' : got.firstDiff ? `<div class="firststamp">${D.DIFFS[got.diff].name} 初クリア</div>` : ''}<div class="card center loot-in"><h2>手に入れたもの</h2>${INK(got.ink)}　${PAPER(got.paper)}${got.shiori ? `　${SHIORI(got.shiori)}` : ''}${got.sumi ? `<div class="sumiget">朱墨 ×${got.sumi}</div>` : ''}${!got.first && !b.hidden && !got.shiori ? '<div class="sub">再勝利のしおりは、今日の分を受け取り済み</div>' : ''}</div>
+  const o = overlay(`<div class="huge reveal">勝利！</div>${got.first ? '<div class="firststamp">初クリア</div>' : got.firstDiff ? `<div class="firststamp">${D.DIFFS[got.diff].name} 初クリア</div>` : ''}<div class="card center loot-in"><h2>手に入れたもの</h2>${INK(got.ink)}　${PAPER(got.paper)}${got.shiori ? `　${SHIORI(got.shiori)}` : ''}${got.sumi ? `<div class="sumiget">${SUMI(got.sumi)}</div>` : ''}${!got.first && !b.hidden && !got.shiori ? '<div class="sub">再勝利のしおりは、今日の分を受け取り済み</div>' : ''}</div>
     ${rankUp ? `<div class="card center"><b>能力が進化：「${rankUp.name}」</b><br>${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b></div>` : ''}
     ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : b.hidden ? '' : '<div>物語を最後まで読みました。裏の頁や特別な頁は、このあとも挑めます。</div>'}<button class="btn" id="b" data-g="back">もどる</button>`);
   $('#b', o).onclick = close;
@@ -1066,7 +1067,7 @@ function detail(id) {
       <button class="btn small corner" id="back">◀ 一覧</button>
       <div class="plate"><small>${K.formName(S, id)}（${o.shu ? '朱入れ' : `進化${o.stage + 1}/3`}${o.aw ? '・覚醒' + o.aw : ''}）</small><b>${K.dispName(S, id)}</b>${stars(c.rarity)} ${orb(c.attr)}</div></div>
     <button class="btn wide" id="prof" style="margin-bottom:10px">人物帳を読む</button>
-    ${S.rev && D.SHU[id] ? `<div class="card shucard" data-g="shu"><h2>朱入れ</h2>${o.shu ? '<div>朱入れ済み。能力3倍、レベル上限+50</div>' : `<div>必要：最終進化・覚醒${K.SHU_AW}以上・朱墨 ${K.shuCost(id)}（所持 ${S.sumi}）</div><div class="sub">能力が${K.SHU_MULT}倍、レベル上限+${K.SHU_LV}。名前と必殺技が変わり、朱の光をまとう</div>
+    ${S.rev && D.SHU[id] ? `<div class="card shucard" data-g="shu"><h2>朱入れ</h2>${o.shu ? '<div>朱入れ済み。能力3倍、レベル上限+50</div>' : `<div>必要：最終進化・覚醒${K.SHU_AW}以上・${SUMI(K.shuCost(id))}（所持 ${S.sumi}）</div><div class="sub">能力が${K.SHU_MULT}倍、レベル上限+${K.SHU_LV}。名前と必殺技が変わり、朱の光をまとう</div>
       <button class="btn red giant wide" id="shu" style="margin-top:8px" ${K.canShu(S, id) ? '' : 'disabled'}>朱入れする</button>`}</div>` : ''}
     <table class="stats" style="margin-bottom:12px">
       ${row('レベル', `${o.lv}/${cap}`, '戦力', f(K.charPower(S, id)))}
@@ -1257,7 +1258,7 @@ function more() {
     bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
-    rev: `    <div class="card" data-g="revcard"><h2>改訂版</h2>${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>朱墨 ${S.sumi}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
+    rev: `    <div class="card" data-g="revcard"><h2>改訂版</h2>${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>${SUMI(S.sumi)}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
     ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}`,

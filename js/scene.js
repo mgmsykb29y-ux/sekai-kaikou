@@ -14,7 +14,7 @@ const IC = {
   menu: '<g fill="#c79bf2"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></g>',
   book: '<path d="M3 4q5-2 9 1 4-3 9-1v16q-5-2-9 1-4-3-9-1Z" fill="#c79bf2"/><path d="M12 5v16" fill="none"/>',
 };
-A.IC_IMG = { ink: 1, paper: 1, shiori: 1, power: 1 }; // 描き下ろし画像がある小アイコン（img/ui/ic_{名}.webp）
+A.IC_IMG = { sumi: 1, ink: 1, paper: 1, shiori: 1, power: 1 }; // 描き下ろし画像がある小アイコン（img/ui/ic_{名}.webp）
 A.ic = n => A.IC_IMG[n] ? `<img class="ic icimg" src="img/ui/ic_${n}.webp" alt="">` : `<svg class="ic" viewBox="0 0 24 24" stroke="${N}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${IC[n]}</svg>`;
 
 // ---- メニューの丸い飾り札（金の縁・色つきの盤・絵柄） ----
