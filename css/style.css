@@ -653,3 +653,43 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 #scard .art img.sil{filter:brightness(0) drop-shadow(0 0 3px #d9b8ff) drop-shadow(0 0 12px #8a4dff)}
 
 .login7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.login7>div{border:1px solid #5a5090;border-radius:8px;padding:3px 0;font-size:11px;text-align:center;background:#1d1946}.login7 small{display:block;color:#b9b1e8}.login7 .now{border:2px solid var(--gold);background:#4a3a8a;box-shadow:0 0 10px #ffd35c}.login7 .done{opacity:.45}
+
+/* ---- メニュー（アイコン一覧）とホームの下の札 ---- */
+.hub{position:absolute;bottom:26px;z-index:30;display:flex;flex-direction:column;gap:6px;align-items:center}
+.hubL{left:8px}.hubR{right:8px}
+.hubb{position:relative;background:none;border:0;width:62px;padding:0;display:flex;flex-direction:column;align-items:center;gap:1px;filter:drop-shadow(0 3px 3px #0009)}
+.hubb svg.mi{width:54px;height:54px}
+.hubb.big{width:76px}.hubb.big svg.mi{width:68px;height:68px}
+.hubb span{font:12px/1.2 var(--m);color:#fff6d6;paint-order:stroke fill;-webkit-text-stroke:3px var(--navy);letter-spacing:.04em}
+.hubb:active{transform:scale(.94)}
+.hubb.new svg.mi{animation:hubpulse 1.6s ease-in-out infinite}
+@keyframes hubpulse{50%{transform:scale(1.07)}}
+.mb{position:absolute;top:-3px;right:2px;min-width:20px;height:20px;border-radius:10px;background:#e8323f;border:2px solid #fff;color:#fff;font:700 11px/16px var(--g);text-align:center;padding:0 4px}
+.tip{bottom:6px}
+.menu,.pad .mhead.sub{font-family:var(--m)}
+.menu{padding:0 0 18px}
+.mhead{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;background:linear-gradient(#4a448a,var(--navy));border-bottom:3px solid var(--gold);box-shadow:0 3px 0 var(--gold-d),0 6px 10px #0008}
+.mhead.sub{margin:-12px -12px 12px;position:sticky}
+.mhead h1{font:20px var(--m);letter-spacing:.2em;color:#ffe9a6;paint-order:stroke fill;-webkit-text-stroke:4px var(--navy);flex:1;text-align:center}
+.mbtn{position:relative;min-width:88px;height:34px;border-radius:17px;border:2px solid var(--gold-d);background:linear-gradient(#fffdf4 0 48%,#f3e0ae 52%,#dfc17c);color:#4a2a10;font:13px var(--m);box-shadow:inset 0 0 0 1px #fff,0 2px 0 #5a3c10;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 10px}
+.mbtn:active{transform:translateY(1px)}
+.mbtn svg.ic{width:1.1em;height:1.1em}
+.mbtn .mb{top:-8px;right:-6px}
+.msec{margin:12px 8px 0;border-radius:14px;border:2px solid transparent;background:linear-gradient(rgba(250,240,210,.94),rgba(236,217,172,.94)) padding-box,linear-gradient(160deg,#fff2bd,#8a5f17 40%,#f4cd6a 70%,#8a5f17) border-box;box-shadow:0 0 0 1px #3a2606,0 4px 8px #0008;overflow:hidden}
+.msec h2{display:flex;align-items:baseline;gap:10px;padding:5px 12px;font:16px var(--m);letter-spacing:.2em;color:#fff0bd;border-bottom:2px solid var(--gold-d);paint-order:stroke fill}
+.msec h2 small{font:11px var(--m);letter-spacing:.05em;color:#ffffffcc}
+.t-play h2{background:linear-gradient(#b8344d,#6e0c27)}.t-grow h2{background:linear-gradient(#2f9a62,#14502f)}.t-know h2{background:linear-gradient(#3c6fd0,#1a2f78)}.t-rec h2{background:linear-gradient(#8660c8,#3a1f78)}.t-event h2{background:linear-gradient(#d4901f,#7a4208)}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 2px;padding:12px 4px 10px}
+.mit{position:relative;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:0}
+.mit svg.mi{width:62px;height:62px;filter:drop-shadow(0 3px 2px #0006);transition:transform .12s}
+.mit:active svg.mi{transform:scale(.92)}
+.mit .ml{font:12.5px/1.2 var(--m);color:#3a2616;letter-spacing:.03em;text-align:center}
+.mit .mb{top:-4px;right:calc(50% - 38px)}
+.mit.lock svg.mi,.mit.soon svg.mi{filter:grayscale(1) brightness(.72) drop-shadow(0 3px 2px #0006)}
+.mit.lock .ml,.mit.soon .ml{color:#807566}
+.mtag{position:absolute;top:44px;left:50%;transform:translateX(-50%);font:700 10px/14px var(--g);background:#4b4b58;color:#e6e6ee;border:1.5px solid #a9a9b8;border-radius:8px;padding:0 6px;font-style:normal;white-space:nowrap}
+.mver{text-align:center;margin-top:12px;color:#ffffffaa;font:12px var(--m)}
+.msec h2{margin:0;clip-path:none;text-align:left;border-block:0;border-bottom:2px solid var(--gold-d);text-shadow:0 2px 0 #0006;padding:6px 14px}
+.msec h2::before,.msec h2::after{content:none}
+.hubb{width:54px}.hubb svg.mi{width:46px;height:46px}.hubb.big{width:64px}.hubb.big svg.mi{width:58px;height:58px}.hubb span{font-size:11px}
+.hub{bottom:24px}

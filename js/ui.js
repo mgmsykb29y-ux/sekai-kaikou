@@ -38,13 +38,13 @@ function drawTop() {
     <div class="who">${esc(S.hero.name)}<small>${t || K.towerTitle(S.tower) ? `<b class="ttl">${[t, K.towerTitle(S.tower)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
-const TABS = [['home', 'ホーム', 'home'], ['battle', '戦闘', 'battle'], ['team', '仲間', 'team'], ['summon', '召喚', 'summon'], ['more', '図鑑・他', 'book']];
+const TABS = [['home', 'ホーム', 'home'], ['battle', '戦闘', 'battle'], ['team', '仲間', 'team'], ['summon', '召喚', 'summon'], ['more', 'メニュー', 'menu']];
 const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)), summon: S.shiori >= 1000 });
 function drawTabs() {
   const dot = alerts();
   $('#tabs').innerHTML = TABS.map(([k, n, i]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''} ${dot[k] && tab !== k ? 'dot' : ''}">${ic(i)}${n}</button>`).join('');
 }
-function go(t) { if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
+function go(t) { if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; msub = null; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
 $('#tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); });
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.tap(); });
 function setBg() {
@@ -68,6 +68,15 @@ function pop(parent, x, y, html, cls = '') {
 
 // 一覧の絵は、見える所から読み込む
 const lazy = html => html.replace(/<img /g, '<img loading="lazy" ');
+function noticePop() { const t = K.today(S, Date.now());
+    const o = overlay(`<div class="card"><h2>${t.date}（${t.name}）の予定</h2>
+      <div class="sub">今日開いている召喚</div>${t.banners.map(b => `<div class="shoprow"><div class="grow"><b>${b.name}${b.day ? `（${b.day}）` : ''}</b></div></div>`).join('')}
+      <div class="sub" style="margin-top:8px">受け取れるもの</div><div class="shoprow"><div class="grow">${t.ready ? '頼まれごとが受け取れます（拠点へ）' : '頼まれごとは受け取り済み／進行中'}</div></div>
+      <div class="shoprow"><div class="grow">ログイン：連続${S.login.streak}日／通算${S.login.total}日${K.freeReady(S, Date.now()) ? '　無料召喚が引けます' : '　無料召喚は引いた'}</div></div>
+      <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
+      <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
+      <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
+    </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
 // ---- ホーム（町） ----
 // 町の絵 img/bg/town.webp（1024×1536）の上の位置。建物は [左, 上, 幅, 高さ]
 const MAP = { w: 1024, h: 1536, need: 1330 };
@@ -88,7 +97,7 @@ function fitTown() {
 }
 window.addEventListener('resize', fitTown);
 function home() {
-  const ids = S.party.filter(Boolean), dot = alerts();
+  const ids = S.party.filter(Boolean), dot = alerts(), nn = newsCount();
   const loot = K.idleLoot(S), next = D.HERO_RANKS[K.heroRank(S) + 1], rank = D.HERO_RANKS[K.heroRank(S)];
   const stage = (S.rev ? `第${S.rev + 1}版　` : '') + K.stageInfo(Math.min(K.MAX_STAGE, S.cleared + 1)).label;
   const bld = (kind, label, attrs, isNew) => { const [x, y, w, h] = PLACES[kind];
@@ -107,8 +116,9 @@ function home() {
       ${ids.map((id, i) => actor(i + 1, 180, `data-c="${id}"`, A.char(id, S.chars[id].stage, S.chars[id].br))).join('')}
     </div>
     <button class="badge" id="ability">能力<b>${rank.name}</b></button>
-    <button class="badge schedbtn" id="sched">予定<b>${D.DAYS[new Date().getDay()]}曜</b></button>
-    <button class="badge shopbtn ${K.questReady(S) ? 'new' : ''}" id="shop">拠点<b>${K.shopOpen(S) ? '余白堂' : '？？？'}</b></button>
+    <div class="hub hubL"><button class="hubb ${nn ? 'new' : ''}" id="sched">${A.mi('bell', 'know')}<span>おしらせ</span>${nn ? `<b class="mb">${nn}</b>` : ''}</button></div>
+    <div class="hub hubR"><button class="hubb ${K.questReady(S) ? 'new' : ''}" id="shop">${A.mi('shop', 'grow')}<span>${K.shopOpen(S) ? '余白堂' : '？？？'}</span>${K.questReady(S) ? '<b class="mb">!</b>' : ''}</button>
+      <button class="hubb big" id="menuBtn">${A.mi('menu', 'play')}<span>メニュー</span></button></div>
     <div class="tip">町をタップでインク集め</div>
   </div>
   <div class="dock">
@@ -136,15 +146,8 @@ function home() {
   $('#toBattle').onclick = () => go('battle');
   $('#shop').onclick = () => { if (K.shopOpen(S)) return go('shop'); say(`ステージ${D.SHOP_OPEN}を読み終えると開きます`); };
   if (K.loginReady(S, Date.now()) && !loginShown) { loginShown = true; setTimeout(loginPopup, 350); }
-  $('#sched').onclick = () => { const t = K.today(S, Date.now());
-    const o = overlay(`<div class="card"><h2>${t.date}（${t.name}）の予定</h2>
-      <div class="sub">今日開いている召喚</div>${t.banners.map(b => `<div class="shoprow"><div class="grow"><b>${b.name}${b.day ? `（${b.day}）` : ''}</b></div></div>`).join('')}
-      <div class="sub" style="margin-top:8px">受け取れるもの</div><div class="shoprow"><div class="grow">${t.ready ? '頼まれごとが受け取れます（拠点へ）' : '頼まれごとは受け取り済み／進行中'}</div></div>
-      <div class="shoprow"><div class="grow">ログイン：連続${S.login.streak}日／通算${S.login.total}日${K.freeReady(S, Date.now()) ? '　無料召喚が引けます' : '　無料召喚は引いた'}</div></div>
-      <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
-      <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
-      <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
-    </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; };
+  $('#sched').onclick = noticePop;
+  $('#menuBtn').onclick = () => go('more');
   $('#ability').onclick = () => { const o = overlay(`<div class="card"><h2>${esc(S.hero.name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
     ${next ? `<p>次の段階「${next.name}」まで あと${next.at - K.reach(S)}ステージ<br><span class="sub">${next.note}</span></p>` : ''}</div><button class="btn pri" id="c">閉じる</button>`);
     $('#c', o).onclick = closeOverlay; };
@@ -1096,24 +1099,92 @@ function achCard() {
     <details ${ready ? 'open' : ''}><summary class="sub">一覧を見る</summary>${l.map(a => `<div class="shoprow"><div class="grow"><b>${a.name}</b>${a.got ? '<div class="sub">達成済み</div>' : `<div class="meter"><i style="width:${a.have / a.goal * 100}%"></i></div><div class="sub">${f(a.have)}/${f(a.goal)}</div>`}</div>${a.got ? '' : `<button class="btn pri small" data-ach="${a.id}" ${a.done ? '' : 'disabled'}>${SHIORI(a.shiori)}</button>`}</div>`).join('')}</details></div>`;
 }
 // ---- 図鑑・他 ----
+// ---- メニュー（アイコンの一覧）と、その先の頁 ----
+let msub = null;
+const $$ = s => $(s) || {};
+const SUBS = { zukan: '図鑑・人物帳', bond: '相性と組み合わせ', story: '物語', ach: '実績', rev: '改訂版', set: '遊び方と設定', data: 'データ' };
+const soonInfo = (n, d) => overlay(`<div class="card center"><h2>${n}</h2><div class="sub">これから追加します</div><p>${d}</p></div><button class="btn pri" id="c">閉じる</button>`),
+  lockInfo = t => popTop(innerWidth / 2, innerHeight * .38, t);
+const toBattle = sel => () => { go('battle'); trialSel = sel; render(); $('#view').scrollTop = 0; };
+const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
+  const trial = D.CHARMS.some(c => K.trialOpen(S, c));
+  return [
+  { h: 'あそぶ', sub: '物語を進める・遊ぶ', t: 'play', list: [
+    { k: 'summon', n: '召喚', b: K.freeReady(S, now) || al.summon, go: () => go('summon') },
+    { k: 'battle', n: '戦闘', go: () => go('battle') },
+    { k: 'mats', n: '曜日の頁', st: r >= K.MAT_OPEN, lk: K.MAT_OPEN + 'ステージまで読むと開く', go: toBattle('mat') },
+    { k: 'trials', n: '特別な頁', st: trial, lk: K.TRIAL_OPEN.attr + 'ステージまで読むと開く', go: toBattle('list') },
+    { k: 'swarm', n: '群れの頁', st: K.swarmOpen(S), lk: K.SWARM_OPEN + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'swarm'; swarmTier = K.swarmMax(S); render(); $('#view').scrollTop = 0; } },
+    { k: 'hidden', n: '裏の頁', st: D.HIDDEN.some(h => K.hiddenOpen(S, h)), lk: '物語を読み進めると開く', go: toBattle('side') },
+    { k: 'tower', n: '果てなき書庫', st: K.towerOpen(S), lk: '全編を読み終えると開く', go: () => { go('battle'); trialSel = 'tower'; SFX.page(); render(); $('#view').scrollTop = 0; } },
+  ] },
+  { h: 'そだてる', sub: '仲間と拠点', t: 'grow', list: [
+    { k: 'team', n: '仲間', b: al.team, go: () => go('team') },
+    { k: 'charm', n: 'しおり飾り', go: () => go('team') },
+    { k: 'shop', n: '余白堂', st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => go('shop') },
+    { k: 'quest', n: '頼まれごと', b: K.questReady(S), st: K.shopOpen(S), lk: 'ステージ' + D.SHOP_OPEN + 'を読み終えると開く', go: () => { go('shop'); const e = $('[data-g=dq]'); if (e) e.scrollIntoView(); } },
+    { k: 'expl', n: '探索所', st: K.shopLv(S, 'expl') > 0, lk: '余白堂で建てると開く', go: () => { go('shop'); const e = $('[data-g=expl]'); if (e) e.scrollIntoView(); } },
+    { k: 'helper', n: '助っ人', soon: '日替わりの助っ人が、戦いに加わってくれます。' },
+    { k: 'reset', n: '初回やり直し', soon: '最初の召喚を、気に入るまで引き直せます。' },
+  ] },
+  { h: 'しらべる', sub: '図鑑・記録・予定', t: 'know', list: [
+    { k: 'zukan', n: '図鑑', go: () => sub('zukan') },
+    { k: 'person', n: '人物帳', go: () => sub('zukan') },
+    { k: 'bond', n: '相性', go: () => sub('bond') },
+    { k: 'story', n: '物語', go: () => sub('story') },
+    { k: 'ach', n: '実績', b: K.achReady(S), go: () => sub('ach') },
+    { k: 'sched', n: '予定', b: K.loginReady(S, now), go: () => noticePop() },
+  ] },
+  { h: 'イベント', sub: '期間限定（これから追加）', t: 'event', list: [
+    { k: 'event', n: '週替わり', soon: '毎週ちがう限定ボスと報酬。週ごとに入れ替わります。' },
+    { k: 'descent', n: '降臨', soon: '高難度の限定ボスに挑み、ここだけの報酬を狙います。' },
+    { k: 'season', n: '季節', soon: '春夏秋冬の限定イベントと、季節限定の仲間が登場します。' },
+    { k: 'interlude', n: '幕間', soon: '仲間一人ひとりの、本編では語られない短い物語です。' },
+  ] },
+  { h: 'きろく', sub: '版・設定・データ', t: 'rec', list: [
+    { k: 'rev', n: '改訂版', go: () => sub('rev') },
+    { k: 'set', n: '設定', go: () => sub('set') },
+    { k: 'data', n: 'データ', go: () => sub('data') },
+  ] },
+]; };
+const sub = k => { msub = k; render(); $('#view').scrollTop = 0; };
+const newsCount = () => { const now = Date.now(); return (K.freeReady(S, now) ? 1 : 0) + (K.loginReady(S, now) ? 1 : 0) + (K.questReady(S) ? 1 : 0) + (K.achReady(S) ? 1 : 0); };
+function menuView() {
+  const groups = MENU(), nc = newsCount();
+  const item = (g, it) => { const st = it.soon ? 'soon' : it.st === false ? 'lock' : 'on';
+    return `<button class="mit ${st}" data-m="${it.k}">${A.mi(it.k, g.t)}<span class="ml">${it.n}</span>${it.b && st === 'on' ? '<b class="mb">!</b>' : ''}${st === 'soon' ? '<i class="mtag">近日</i>' : st === 'lock' ? '<i class="mtag">鍵</i>' : ''}</button>`; };
+  $('#view').innerHTML = `<div class="menu"><div class="mhead"><button class="mbtn" id="mhome">${ic('home')}もどる</button><h1>メニュー</h1><button class="mbtn" id="mnews">おしらせ${nc ? `<b class="mb">${nc}</b>` : ''}</button></div>
+    ${groups.map(g => `<section class="msec t-${g.t}"><h2><span>${g.h}</span><small>${g.sub}</small></h2><div class="mgrid">${g.list.map(it => item(g, it)).join('')}</div></section>`).join('')}
+    <div class="mver">版 ${D.VERSION}</div></div>`;
+  $('#mhome').onclick = () => go('home'); $('#mnews').onclick = noticePop;
+  const all = {}; groups.forEach(g => g.list.forEach(it => all[it.k] = it));
+  $('#view').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { const it = all[b.dataset.m];
+    if (it.soon) { const o = soonInfo(it.n, it.soon); $('#c', o).onclick = closeOverlay; }
+    else if (it.st === false) lockInfo(it.lk);
+    else it.go(); });
+}
 function more() {
+  if (!msub) return menuView();
   const own = Object.keys(S.chars).length;
-  $('#view').innerHTML = `<div class="pad">
-    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="grid">${lazy(D.CHARS.map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
-      : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>
-    ${achCard()}
-    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
-      ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>
-    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>
-    <div class="card" data-g="revcard"><h2>改訂版</h2>${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>朱墨 ${S.sumi}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
+  const C = {
+    zukan: `    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="grid">${lazy(D.CHARS.map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
+      : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>`,
+    ach: `${achCard()}`,
+    bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
+      ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
+    story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
+    rev: `    <div class="card" data-g="revcard"><h2>改訂版</h2>${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>朱墨 ${S.sumi}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
-    ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}
-    <div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>
-    <div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
+    ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}`,
+    set: `<div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div></div>`,
+    data: `<div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
-      <div class="sub">版 ${D.VERSION}</div></div></div>`;
+      <div class="sub">版 ${D.VERSION}</div></div>`,
+  };
+  $('#view').innerHTML = `<div class="pad"><div class="mhead sub"><button class="mbtn" id="mback">◀ メニューへ</button><h1>${SUBS[msub]}</h1><span></span></div>${C[msub]}</div>`;
+  $('#mback').onclick = () => { msub = null; render(); $('#view').scrollTop = 0; };
   $('#view').querySelectorAll('[data-prof]').forEach(b => b.onclick = () => profile(b.dataset.prof));
   const rw = $('#rewrite'); if (rw) rw.onclick = writeLine;
   const r2 = $('#revise2'); if (r2) r2.onclick = reviseAsk;
@@ -1122,19 +1193,19 @@ function more() {
   $('#view').querySelectorAll('[data-ach]').forEach(b => b.onclick = () => achGo([b.dataset.ach]));
   const aa = $('#achall'); if (aa) aa.onclick = () => achGo(K.achList(S).filter(a => a.done && !a.got).map(a => a.id));
   $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
-  $('#replay').onclick = () => { go('home'); GUIDE.start(true); };
-  $('#bgm').onclick = () => { S.bgm = (BGM.volume + 2) % 3; BGM.volume = S.bgm; SFX.unlock(); BGM.setVolume(S.bgm); save(); render(); };
-  $('#se').onclick = () => { SFX.volume = S.se = (SFX.volume + 2) % 3; save(); SFX.unlock(); setTimeout(() => SFX.levelUp(), 80); render(); };
-  $('#lite').onclick = () => { S.lite = !S.lite; save(); render(); };
-  $('#gallery').onclick = () => { const o = overlay(`<div class="sub">組み込み済みの絵（ネタばれあり）</div><div class="grid" style="grid-template-columns:repeat(2,1fr)">${D.IMAGES.map(k => `<div class="card" style="padding:4px"><div style="height:150px"><img loading="lazy" src="img/c/${k}.webp" alt="${k}"></div></div>`).join('')}</div><button class="btn pri" id="c">閉じる</button>`);
+  $$('#replay').onclick = () => { go('home'); GUIDE.start(true); };
+  $$('#bgm').onclick = () => { S.bgm = (BGM.volume + 2) % 3; BGM.volume = S.bgm; SFX.unlock(); BGM.setVolume(S.bgm); save(); render(); };
+  $$('#se').onclick = () => { SFX.volume = S.se = (SFX.volume + 2) % 3; save(); SFX.unlock(); setTimeout(() => SFX.levelUp(), 80); render(); };
+  $$('#lite').onclick = () => { S.lite = !S.lite; save(); render(); };
+  $$('#gallery').onclick = () => { const o = overlay(`<div class="sub">組み込み済みの絵（ネタばれあり）</div><div class="grid" style="grid-template-columns:repeat(2,1fr)">${D.IMAGES.map(k => `<div class="card" style="padding:4px"><div style="height:150px"><img loading="lazy" src="img/c/${k}.webp" alt="${k}"></div></div>`).join('')}</div><button class="btn pri" id="c">閉じる</button>`);
     $('#c', o).onclick = closeOverlay; };
-  $('#exp').onclick = () => { const o = overlay(`<div>このコードをメモに保存してください</div><textarea rows="8" readonly>${K.exportCode(S)}</textarea><button class="btn pri" id="cp">コピー</button><button class="btn" id="c">閉じる</button>`);
+  $$('#exp').onclick = () => { const o = overlay(`<div>このコードをメモに保存してください</div><textarea rows="8" readonly>${K.exportCode(S)}</textarea><button class="btn pri" id="cp">コピー</button><button class="btn" id="c">閉じる</button>`);
     $('#cp', o).onclick = e => { const t = $('textarea', o); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => e.target.textContent = 'コピーしました', () => e.target.textContent = '長押しでコピーしてください'); };
     $('#c', o).onclick = closeOverlay; };
-  $('#imp').onclick = () => { const o = overlay(`<div>保存したコードを貼り付け（今のデータは上書き）</div><textarea rows="8"></textarea><button class="btn pri" id="ok">読み込む</button><button class="btn" id="c">閉じる</button><div id="msg"></div>`);
+  $$('#imp').onclick = () => { const o = overlay(`<div>保存したコードを貼り付け（今のデータは上書き）</div><textarea rows="8"></textarea><button class="btn pri" id="ok">読み込む</button><button class="btn" id="c">閉じる</button><div id="msg"></div>`);
     $('#ok', o).onclick = () => { try { const s = K.importCode($('textarea', o).value, Date.now()); if (!s.hero) throw 0; S = s; save(); closeOverlay(); go('home'); } catch (e) { $('#msg', o).textContent = 'コードを読めませんでした。全部コピーできているか確認してください。'; } };
     $('#c', o).onclick = closeOverlay; };
-  $('#reset').onclick = () => { const o = overlay(`<div class="big" style="font-size:20px">本当に最初からにしますか？</div><div>仲間もすべて消えます。</div><button class="btn red" id="y">消して最初から</button><button class="btn pri" id="n">やめる</button>`);
+  $$('#reset').onclick = () => { const o = overlay(`<div class="big" style="font-size:20px">本当に最初からにしますか？</div><div>仲間もすべて消えます。</div><button class="btn red" id="y">消して最初から</button><button class="btn pri" id="n">やめる</button>`);
     $('#y', o).onclick = () => { GUIDE.stop(); S = K.newState(Date.now()); save(); closeOverlay(); intro(); };
     $('#n', o).onclick = closeOverlay; };
 }
