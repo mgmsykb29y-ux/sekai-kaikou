@@ -723,3 +723,7 @@ img.shic{width:38px;height:38px;object-fit:contain;float:left;margin:0 8px 0 0;f
 .pitybook>div{flex:1;max-width:220px}.pitybook .meter{margin-top:4px}
 .pbk{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 0 calc(var(--g,.3)*14px) #ffd34d) brightness(calc(.7 + var(--g,.3)*.4));animation:float 2.4s ease-in-out infinite}
 .shbk{width:34px;height:34px;object-fit:contain;margin-right:8px;flex:none}
+img.emb{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.4em;margin-right:4px;object-fit:contain;filter:drop-shadow(0 1px 2px #000a)}
+.mtag img.icimg,.mtag svg,.mtag .icimg{width:1.1em;height:1.1em;vertical-align:-.2em}
+img.emblem{display:block;width:min(52vw,210px);height:auto;margin:0 auto 4px;filter:drop-shadow(0 0 14px #ffd34d99) drop-shadow(0 4px 3px #000a)}
+img.emblem.small{width:96px;margin:2px auto 6px}
