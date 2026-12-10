@@ -746,3 +746,6 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .fcard{padding:8px 10px}.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .fsel{display:flex;flex-direction:column;gap:2px;font-size:12px}.fsel small{opacity:.75}
 .fsel select{width:100%;padding:7px 6px;border-radius:9px;border:2px solid #2c2766;background:#fffaf0;color:#1d1b3a;font:inherit;font-size:14px}
+
+.whale{display:block;width:min(78vw,330px);aspect-ratio:1;object-fit:cover;border-radius:22px;border:3px solid #f1c75a;box-shadow:0 0 28px #f1c75a88,0 6px 20px #000a;margin:0 auto}
+.tscr .whale.tem{width:min(70vw,290px)}

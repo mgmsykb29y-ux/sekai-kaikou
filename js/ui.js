@@ -605,7 +605,7 @@ function writeLine() {
   $('#wl', o).onclick = () => {
     S.myline = $('#myline', o).value.trim().slice(0, 40) || 'また、あした。'; save(); telling = false; closeOverlay(); syncBgm();
     SFX.epic(); FX.rate = 1; FX.confetti(160); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2600, rainbow: true });
-    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', art: '<img class="emblem" src="img/ui/bk_emblem.webp" alt="">', sub: `${esc(S.hero.name)}の物語は、ここから続く`, bg: 'title' }].concat(K.canRevise(S) ? [{ kind: 'unlock', kicker: '解放', title: '改訂版', sub: '仲間と育成を持ったまま、もう一度最初の頁へ。<br>「戦闘」の上のボタンから始められます', bg: 'asa' }, { kind: 'unlock', kicker: '解放', title: '果てなき書庫', sub: '終わりのない棚が開きました。「戦闘」の下から挑めます', bg: 'shosai' }] : []));
+    SHOW.cards([{ kind: 'part', kicker: 'あなたが書いた続き', title: esc(S.myline), sub: '', bg: 'asa' }, { kind: 'part', kicker: 'セカイ改稿録', title: '完', art: '<img class="whale" src="img/ui/whale.webp" alt="">', sub: `${esc(S.hero.name)}の物語は、ここから続く`, bg: 'title' }].concat(K.canRevise(S) ? [{ kind: 'unlock', kicker: '解放', title: '改訂版', sub: '仲間と育成を持ったまま、もう一度最初の頁へ。<br>「戦闘」の上のボタンから始められます', bg: 'asa' }, { kind: 'unlock', kicker: '解放', title: '果てなき書庫', sub: '終わりのない棚が開きました。「戦闘」の下から挑めます', bg: 'shosai' }] : []));
   };
 }
 function story(title, lines, done, bg) {
@@ -1386,7 +1386,7 @@ function more() {
 function titleScreen() {
   titleUp = true; BGM.play('title');
   const n = D.NOTES[0];
-  const o = overlay(`<div class="tscr"><img class="emblem tem" src="img/ui/bk_emblem.webp" alt=""><div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(S.hero.name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
+  const o = overlay(`<div class="tscr">${K.reach(S) >= K.MAX_STAGE ? '<img class="whale tem" src="img/ui/whale.webp" alt="">' : '<img class="emblem tem" src="img/ui/bk_emblem.webp" alt="">'}<div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(S.hero.name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
     <div class="ttap">タップしてはじめる</div>
     <button class="btn small tnews" id="tnews">おしらせ${K.newsCount ? '' : ''}</button><div class="tpanel" id="tpanel" hidden><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">・${x}</div>`).join('')}</div>
     <div class="tver">Ver.${D.VERSION}</div></div>`, 'title');
