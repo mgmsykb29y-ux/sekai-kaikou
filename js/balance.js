@@ -8,4 +8,5 @@ D.REC_REV = {1:378000000000000000000,2:472000000000000000000,3:62600000000000000
 D.REC_HIDDEN = {draft:6190000,dragon:47500000,giant:36200000000,musicbox:2550000000000,ship:456000000000000,chimera:6020000000000000,shiorimushi:1150000000000000000,bull:37800000000000000000,namazu:2.4e+21};
 const mult = {draft:0.212,dragon:0.301,giant:1.29,musicbox:0.0011,ship:0.00407,chimera:6.82,shiorimushi:7.22,bull:0.582,namazu:4.2};
 D.HIDDEN.forEach(h => { if (mult[h.id]) h.mult = mult[h.id]; });
+D.EV_SCALE = {"8":0.267,"18":0.392,"28":0.467,"38":0.764,"48":0.564,"58":0.649,"68":0.81,"78":0.544,"88":0.712,"98":0.626,"108":0.605,"118":0.544,"128":0.641,"138":1.192,"148":0.564};
 })(typeof window !== 'undefined' ? window : globalThis);

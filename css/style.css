@@ -695,3 +695,5 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .hub{bottom:24px}
 #tabs .tic{width:32px;height:32px;object-fit:contain;filter:drop-shadow(0 2px 1px #000a)}
 #tabs button.on .tic{filter:drop-shadow(0 2px 0 #fff8)}
+.evimg{height:210px;margin:4px 0 6px;filter:drop-shadow(0 6px 8px #000a)}
+.evimg img{animation:bob 3.2s ease-in-out infinite}

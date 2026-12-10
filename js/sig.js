@@ -128,6 +128,41 @@ const FXS = {
       FX.pillar(x, rect.bottom - 30, t, { w: 34, h: rect.height * .55, delay: hit + FX.dur(i * 30) }); });
     burst(targets, t, hit, false);
   },
+  // 破れ栞の蛾：鱗粉と頁の切れ端が渦を巻いて降る
+  moth({ from, targets, rect, hit }) {
+    const t = th(['#d0213f', '#ffe9b0', '#fffaf0'], 'paper', 20); omen(from, t);
+    each(70, i => { const a = i * .6, r = 60 + i * 5;
+      FX.shot(from.x + Math.cos(a) * r * .5, from.y + Math.sin(a) * r * .3, rect.left + rand(0, rect.width * .8), rect.top + rect.height * rand(.3, .95), t, { bit: i % 3 ? 'paper' : 'petal', size: rand(9, 17), life: 620, delay: FX.dur(250 + i * 12), arc: rand(-110, 110), spin: 9 }); });
+    each(5, i => FX.ring(from.x, from.y, i % 2 ? '#ffe9b0' : '#d0213f', 120 + i * 60, { width: 7, delay: FX.dur(300 + i * 110), life: 700, squash: .6 }));
+    burst(targets, t, hit, false);
+  },
+  // 溢れ墨の大波：下から墨が噴き上がり、腕の影が伸びる
+  flood({ from, targets, rect, hit }) {
+    const t = th(['#1a1a6a', '#8a8aff', '#e8e8ff'], 'drop', 300); omen(from, t);
+    each(8, i => { const x = rect.left + rect.width * (.04 + i * .12);
+      FX.pillar(x, rect.bottom - 20, th(['#0a0a3a', '#3a3aa0', '#c8c8ff']), { w: 40, h: rect.height * (.35 + (i % 3) * .1), delay: FX.dur(300 + i * 70) });
+      FX.line(x, rect.bottom, x + rand(-50, 50), rect.top + rect.height * .3, th(['#0a0a3a', '#6a6af0', '#ffffff']), { width: 9, delay: hit - FX.dur(200) + FX.dur(i * 30), life: 480 }); });
+    each(40, () => FX.fall(rect.left + rand(0, rect.width * .8), rect.top + rect.height * rand(.2, .6), t, { bit: 'drop', size: rand(8, 16), life: 600, delay: hit + FX.dur(rand(0, 260)), from: 160, spin: 1 }));
+    burst(targets, t, hit, true);
+  },
+  // 誤植の置き換え：活字のかけらがずれて入れ替わる
+  typo({ from, targets, rect, hit }) {
+    const t = th(['#e0a020', '#fff0b0', '#ffffff'], 'piece', 0); omen(from, t);
+    each(46, i => { const x = rect.left + rand(0, rect.width * .8), y = rect.top + rect.height * rand(.25, .95);
+      FX.shot(x, y, x + (i % 2 ? 1 : -1) * rand(40, 140), y + rand(-30, 30), t, { bit: i % 3 ? 'frame' : 'piece', size: rand(14, 28), life: 380, delay: FX.dur(260 + i * 16), arc: 0, spin: 3 }); });
+    targets.forEach((q, i) => { FX.slash(q.x - 70, q.y - 20, th(['#ff3a3a', '#ffffff', '#ffffff']), 0, 150, { width: 12, delay: hit - FX.dur(120) + FX.dur(i * 40), life: 360 });
+      FX.slash(q.x - 70, q.y + 20, th(['#ffe9b0', '#ffffff', '#ffffff']), 0, 150, { width: 8, delay: hit - FX.dur(60) + FX.dur(i * 40), life: 360 }); });
+    burst(targets, t, hit, false);
+  },
+  // 白紙の閉門：左右から大きな頁が閉じ、罫線が地を縛る
+  gate({ from, targets, rect, hit }) {
+    const t = th(['#7a3dd0', '#f4eaff', '#ffffff'], 'paper', 120); omen(from, t);
+    const cy = rect.top + rect.height * .5;
+    [[rect.left, 1], [rect.right, -1]].forEach(([x0, dir]) => each(9, k => FX.line(x0 + dir * k * 8, rect.top + 20, x0 + dir * (rect.width * .42 - k * 4), rect.bottom - 20, th(['#d8c8f0', '#ffffff', '#ffffff']), { width: 22, delay: hit - FX.dur(380) + FX.dur(k * 20), life: 520 })));
+    each(9, i => FX.line(rect.left, rect.top + rect.height * (.15 + i * .09), rect.right, rect.top + rect.height * (.15 + i * .09), th(['#4a2a8a', '#c8a8ff', '#ffffff']), { width: 3, delay: FX.dur(300 + i * 60), life: 800 }));
+    FX.glow(rect.left + rect.width * .5, cy, '#f4eaff', 360, { delay: hit - FX.dur(100), life: 600 });
+    burst(targets, t, hit, true);
+  },
 };
 SIG.names = Object.keys(FXS);
 SIG.play = (name, o) => {

@@ -74,6 +74,7 @@ function noticePop() { const t = K.today(S, Date.now());
       <div class="sub" style="margin-top:8px">受け取れるもの</div><div class="shoprow"><div class="grow">${t.ready ? '頼まれごとが受け取れます（拠点へ）' : '頼まれごとは受け取り済み／進行中'}</div></div>
       <div class="shoprow"><div class="grow">ログイン：連続${S.login.streak}日／通算${S.login.total}日${K.freeReady(S, Date.now()) ? '　無料召喚が引けます' : '　無料召喚は引いた'}</div></div>
       <div class="shoprow"><div class="grow">素材ステージの再勝利：今日あと${t.left}回</div></div>
+      <div class="sub" style="margin-top:8px">今週のイベント</div><div class="shoprow"><div class="grow"><b>${K.evNow(Date.now()).week}</b><div class="sub">${K.evNow(Date.now()).name}（あと${Math.floor(K.evLeft(Date.now()) / 86400000)}日${Math.floor(K.evLeft(Date.now()) / 3600000) % 24}時間）${K.evOpen(S) ? '' : '　' + K.EV_OPEN + 'ステージで開く'}</div></div></div>
       <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
       <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
     </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
@@ -242,6 +243,7 @@ function battleView() {
   if (trialSel === 'tower') return towerPage();
   if (trialSel === 'side') return sidePage();
   if (trialSel === 'swarm') return swarmPage();
+  if (trialSel === 'event') return eventPage();
   if (trialSel) return trialSel === 'list' ? trialList() : trialSel === 'mat' ? matPage() : trialPage(K.charm(trialSel));
   const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1), info = K.infoFor(S, n);
   if (!K.diffOpen(S, n, diffSel)) diffSel = 0; const diff = diffSel;
@@ -287,6 +289,24 @@ function battleView() {
   const rv = $('#revise'); if (rv) rv.onclick = reviseAsk;
   $('#side').onclick = () => { trialSel = 'side'; render(); $('#view').scrollTop = 0; };
   $('#boost').onclick = () => boostAll();
+}
+// ---- 週替わりイベント ----
+function eventPage() {
+  const now = Date.now(), e = K.evNow(now), st = K.evState(S, now), n = Math.max(K.EV_OPEN, K.reach(S)), c = K.charm('c_' + e.attr);
+  const left = K.evLeft(now), d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24;
+  const wk = ((K.evWeek(now) % D.EVENTS.length) + D.EVENTS.length) % D.EVENTS.length;
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
+    <div class="card center" data-g="event"><h2>${e.week}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
+      <div>${orb(e.attr)} ${D.RACES[e.race].name}　性質：${e.traits.map(t => D.TRAITS[t]).join('・')}</div><div class="sub">${e.text}</div><div class="sub">入れ替わりまで あと${d}日${h}時間（月曜に新しくなります）</div></div>
+    ${K.EV_TIERS.map((T, i) => `<div class="card" data-g="evt"><h2>${T.name}　${['やさしい', 'ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec)}
+      <div class="sub">今週の初勝利：${SHIORI(T.shiori)}　${c.name}×${T.copies}${i === 2 && S.rev ? '　朱墨×4' : ''}</div>
+      <button class="btn red wide" data-ev="${i + 1}">${st.t[i] ? 'もう一度挑む（報酬は少なめ）' : '出撃'}</button>${st.t[i] ? '<div class="sub center">今週は勝利済み</div>' : ''}</div>`).join('')}
+    <div class="card"><h2>6週のめぐり</h2>${D.EVENTS.map((x, i) => `<div class="shoprow"><div class="grow"><b>${i === wk ? '▶ ' : ''}${x.week}</b><div class="sub">${x.name}　${orb(x.attr)}${i === wk ? '（今週）' : i === (wk + 1) % D.EVENTS.length ? '（来週）' : ''}</div></div></div>`).join('')}</div></div>`;
+  $('#tback').onclick = () => go('more');
+  $('#view').querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
+    const go1 = () => { startBattle(K.reach(S), null, null, 'ev:' + b.dataset.ev); drawTop(); };
+    if (!S.seen['ev_' + e.id]) { S.seen['ev_' + e.id] = 1; save(); story(e.week, e.intro, go1, e.bg); } else go1();
+  });
 }
 // ---- 寄り道の頁（素材・特別・書庫・裏の頁をまとめる） ----
 function sidePage() {
@@ -544,7 +564,7 @@ function questNews() { // 頼まれごとの報酬で新しい仲間が加わっ
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
   stopBattle(); PRESS.reset();
-  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
+  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
   const me = battle, info = battle.info;
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   document.body.classList.add('fighting');
@@ -575,7 +595,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   };
   battle.units.forEach(place);
   const fitHud = () => { const h = document.querySelector('.hud'); if (h) document.body.style.setProperty('--hud', h.offsetHeight + 'px'); };
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
   placeFoes(); syncBgm();
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる
@@ -839,9 +859,9 @@ function result() {
   const before = K.power(S), rankBefore = K.heroRank(S);
   const got = K.finish(S, b); save(); drawTop();
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
-  const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? K.recommend(b.n) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
+  const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ev:') ? K.evRecommend(b) : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
   const toTrial = () => { closeOverlay(); stopBattle(); trialSel = b.trial.id; render(); };
-  const toMat = () => { closeOverlay(); stopBattle(); trialSel = 'mat'; render(); };
+  const toMat = () => { closeOverlay(); stopBattle(); trialSel = String(b.material).startsWith('ev:') ? 'event' : 'mat'; render(); };
   const toSwarm = () => { closeOverlay(); stopBattle(); trialSel = 'swarm'; render(); };
   const toTower = () => { closeOverlay(); stopBattle(); trialSel = 'tower'; render(); };
   if (!got) {
@@ -873,6 +893,17 @@ function result() {
       const btn = $('#a', o); let left = 3; btn.textContent = `${n + 1}階へ（${left}）`;
       const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 700);
     }
+    return;
+  }
+  if (b.material && b.material.startsWith('ev:')) {
+    const T = K.EV_TIERS[got.tier - 1], e = K.evById(got.ev), c = got.charm ? K.charm(got.charm) : null;
+    FX.rate = 1; FX.confetti(got.first ? 110 : 60); SFX.win(); BGM.duck(2);
+    const o = overlay(`<div class="huge reveal">勝利！</div><div class="card center loot-in"><h2>${e.week}「${T.name}」</h2>${got.first ? '<div class="firststamp">今週の初勝利</div>' : '<div class="sub">今週は勝利済み（報酬は少なめ）</div>'}
+      <div class="big">${INK(got.ink)}　${PAPER(got.paper)}　${SHIORI(got.shiori)}</div>${c ? `<div class="charm-big">${charmIcon(c, got.lvAfter)}</div><b>${c.name}</b> ×${got.copies}${got.lvAfter > got.lvBefore ? `<br><b class="lvup">Lv${got.lvAfter}になった！</b>` : ''}` : ''}${got.sumi ? `<div>朱墨 ×${got.sumi}</div>` : ''}</div>
+      <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
+    if (got.charm && got.lvAfter > got.lvBefore) SFX.reveal(2);
+    $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
+    $('#b', o).onclick = toMat;
     return;
   }
   if (b.material && b.material.startsWith('wd:')) {
@@ -1135,8 +1166,8 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
     { k: 'ach', n: '実績', b: K.achReady(S), go: () => sub('ach') },
     { k: 'sched', n: '予定', b: K.loginReady(S, now), go: () => noticePop() },
   ] },
-  { h: 'イベント', sub: '期間限定（これから追加）', t: 'event', list: [
-    { k: 'event', n: '週替わり', soon: '毎週ちがう限定ボスと報酬。週ごとに入れ替わります。' },
+  { h: 'イベント', sub: '期間限定・季節の催し', t: 'event', list: [
+    { k: 'event', n: '週替わり', b: K.evReady(S, now), st: K.evOpen(S), lk: K.EV_OPEN + 'ステージまで読むと開く', go: () => { go('battle'); trialSel = 'event'; render(); $('#view').scrollTop = 0; } },
     { k: 'descent', n: '降臨', soon: '高難度の限定ボスに挑み、ここだけの報酬を狙います。' },
     { k: 'season', n: '季節', soon: '春夏秋冬の限定イベントと、季節限定の仲間が登場します。' },
     { k: 'interlude', n: '幕間', soon: '仲間一人ひとりの、本編では語られない短い物語です。' },
@@ -1148,7 +1179,7 @@ const MENU = () => { const now = Date.now(), al = alerts(), r = K.reach(S);
   ] },
 ]; };
 const sub = k => { msub = k; render(); $('#view').scrollTop = 0; };
-const newsCount = () => { const now = Date.now(); return (K.freeReady(S, now) ? 1 : 0) + (K.loginReady(S, now) ? 1 : 0) + (K.questReady(S) ? 1 : 0) + (K.achReady(S) ? 1 : 0); };
+const newsCount = () => { const now = Date.now(); return (K.freeReady(S, now) ? 1 : 0) + (K.loginReady(S, now) ? 1 : 0) + (K.questReady(S) ? 1 : 0) + (K.achReady(S) ? 1 : 0) + (K.evReady(S, now) ? 1 : 0); };
 function menuView() {
   const groups = MENU(), nc = newsCount();
   const item = (g, it) => { const st = it.soon ? 'soon' : it.st === false ? 'lock' : 'on';

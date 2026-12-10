@@ -399,3 +399,20 @@ console.log('ok17');
   assert.deepStrictEqual(Object.keys(K.sanitize({ ach: { pl10: 1, zzz: 1 } }, 0).ach), ['pl10']);
   console.log('ok21');
 }
+{ // 週替わりイベント
+  const mon = Date.UTC(2026, 11, 6, 16), now = i => mon + i * 7 * 86400000; // 2026-12-07(月) JST 1:00
+  const seq = [0, 1, 2, 3, 4, 5, 6].map(i => K.evNow(now(i)).id);
+  assert.strictEqual(seq[0], seq[6]); assert.strictEqual(new Set(seq.slice(0, 6)).size, 6);
+  assert.strictEqual(K.evNow(now(0) + 5 * 86400000).id, seq[0]); // 同じ週のあいだは同じ
+  assert.ok(K.evLeft(now(0)) > 6 * 86400000 && K.evLeft(now(0)) <= 7 * 86400000);
+  D.EVENTS.forEach(e => { assert.ok(D.IMAGES.includes(e.img)); assert.ok(D.SIGS[e.sig] && require('../js/sig.js').names.includes(D.SIGS[e.sig].fx)); assert.ok(K.charm('c_' + e.attr)); });
+  const s = K.newState(0); s.cleared = 40; s.shiori = 0;
+  const t = now(0); const win = tier => { const b = K.newEvent(s, tier, t); b.over = 1; return K.finish(s, b, t); };
+  assert.strictEqual(K.evReady(s, t), true);
+  const g1 = win(1); assert.strictEqual(g1.first, true); assert.strictEqual(g1.shiori, 300); assert.ok(g1.copies === 1 && s.charms['c_' + K.evNow(t).attr] === 1);
+  const g2 = win(1); assert.strictEqual(g2.first, false); assert.strictEqual(g2.shiori, 0); assert.ok(g2.ink < g1.ink);
+  win(2); win(3); assert.strictEqual(K.evReady(s, t), false); assert.strictEqual(s.stat.ev, 4);
+  assert.strictEqual(K.evReady(s, now(1)), true); // 次の週は新しくなる
+  const q = K.sanitize(JSON.parse(JSON.stringify(s)), t); assert.strictEqual(q.ev.t.length, 3);
+  console.log('ok22');
+}

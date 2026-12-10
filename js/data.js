@@ -1,7 +1,7 @@
 // ゲームのデータ。キャラ・属性・章を増やすときは、このファイルに足すだけでよい。
 (function (g) {
 const D = {};
-D.VERSION = '0.39.1';
+D.VERSION = '0.40.0';
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
@@ -907,9 +907,31 @@ D.SIGS = {
   ship: { name: '忘却の一斉砲撃', fx: 'barrage', bgm: 'ura2', title: '裏の頁の主' },
   chimera: { name: '継ぎ接ぎの大顎', fx: 'fangs', bgm: 'ura2', title: '裏の頁の主' },
   shiorimushi: { name: '栞喰いの大渦', fx: 'vortex', bgm: 'ura3', title: '裏の頁の主' },
+  ev_moth: { name: '鱗粉の頁嵐', fx: 'moth', bgm: 'ura3', title: '今週の限定ボス' },
+  ev_flood: { name: '溢れ墨の大波', fx: 'flood', bgm: 'ura3', title: '今週の限定ボス' },
+  ev_typo: { name: '誤植の置き換え', fx: 'typo', bgm: 'ura3', title: '今週の限定ボス' },
+  ev_gate: { name: '白紙の閉門', fx: 'gate', bgm: 'ura3', title: '今週の限定ボス' },
+  ev_moth2: { name: '朽頁の鱗粉', fx: 'moth', bgm: 'ura3', title: '今週の限定ボス' },
+  ev_flood2: { name: '朱墨の大波', fx: 'flood', bgm: 'ura3', title: '今週の限定ボス' },
   bull: { name: '活字雪崩', fx: 'blocks', bgm: 'ura3', title: '裏の頁の主' },
   namazu: { name: '白黒の大地鳴り', fx: 'quake', bgm: 'ura3', title: '裏の頁の主' },
 };
+// 週替わりイベント（6週で一巡）。ボスの絵は img/c/ev_*.webp、演出は D.SIGS と js/sig.js
+D.EVENTS = [
+  { id: 'moth', week: '頁喰らいの週', name: '破れ栞の蛾', attr: 'beni', race: 'mamono', img: 'ev_moth', bg: 'sakuin', sig: 'ev_moth', traits: ['fast', 'regen'],
+    intro: ['蔵書の背から、破れた栞を翅にした蛾が湧き出した。', '蛾は頁を食み、食まれた所から言葉が抜け落ちて行く。'], text: '本の背から頁を食い荒らす、栞の翅の蛾。' },
+  { id: 'flood', week: '墨あふれの週', name: '溢れ墨の主', attr: 'sou', race: 'mazoku', img: 'ev_flood', bg: 'yohaku', sig: 'ev_flood', traits: ['hard', 'regen'],
+    intro: ['余白の底から墨が溢れ、無数の腕が何かを掴もうとしている。', '液面には、歪んだ笑みだけが映っていた。'], text: '天井まで溢れた墨だまり。腕が無数に伸びる。' },
+  { id: 'typo', week: '誤植祭りの週', name: '誤植の道化', attr: 'kin', race: 'kijin', img: 'ev_typo', bg: 'dowa', sig: 'ev_typo', traits: ['fast', 'sharp'],
+    intro: ['誤字だらけの看板を貼った道化が、関節を逆に曲げて踊っている。', '「ここは、正しい国でございます。——ただし、字だけは」'], text: '誤字の看板を体に貼った、関節の逆さな道化。' },
+  { id: 'gate', week: '白紙の門の週', name: '白紙の門番', attr: 'shi', race: 'kishi', img: 'ev_gate', bg: 'hakushi', sig: 'ev_gate', traits: ['hard', 'big'],
+    intro: ['何も書かれていない頁を扉のように抱えた、顔のない甲冑が立っている。', '足元から罫線が伸び、地面を縛りはじめた。'], text: '白紙の頁を扉に構える、顔のない甲冑。' },
+  { id: 'moth2', week: '朽ち頁の週', name: '朽頁の蛾', attr: 'sui', race: 'mamono', img: 'ev_moth2', bg: 'sakuin', sig: 'ev_moth2', traits: ['fast', 'sharp'],
+    intro: ['古びて緑に朽ちた頁の翅を、あの蛾がまた広げた。', '前よりも、ずっと腹を空かせているらしい。'], text: '前に倒した蛾の、朽ちた姿。色違いで強い。' },
+  { id: 'flood2', week: '朱の墨あふれの週', name: '朱溢れの主', attr: 'beni', race: 'mazoku', img: 'ev_flood2', bg: 'yohaku', sig: 'ev_flood2', traits: ['hard', 'thorn'],
+    intro: ['溢れた墨が朱に染まり、再び腕を伸ばしている。', '今度は、誰かの名を呼ぶ笑い声が聞こえた。'], text: '朱に染まった溢れ墨。色違いで強い。' },
+];
+D.IMAGES = D.IMAGES.concat(['ev_moth', 'ev_flood', 'ev_typo', 'ev_gate', 'ev_moth2', 'ev_flood2']);
 // しおり飾り（1人1枠）。eff の値は base + step×(Lv-1)。同じ飾りは1つだけで、集めて重ねると Lv が上がる
 D.CHARMS = [
   { id: 'c_beni', kind: 'attr', key: 'beni', mark: '紅', name: '紅蓮のしおり', eff: 'atk', base: 0.12, step: 0.042, text: '攻撃が上がる', bg: 'makai', trait: 'sharp' },
@@ -1090,6 +1112,7 @@ D.DQ_WEEK = [
 D.DQ_ALL = 300; // 今日の3つをすべて受け取ったときの追加
 // 実績：[id, 名前, 種類, 目標, 栞の報酬]。種類は core.js の K.achHave が数える
 D.ACH = [
+  ['ev1', '週替わりイベントに初勝利', 'ev', 1, 200], ['ev10', '週替わりイベントに10回勝つ', 'ev', 10, 600], ['ev40', '週替わりイベントに40回勝つ', 'ev', 40, 2000],
   ['own10', '仲間を10体そろえる', 'own', 10, 300], ['own30', '仲間を30体そろえる', 'own', 30, 500], ['own60', '仲間を60体そろえる', 'own', 60, 800],
   ['own100', '仲間を100体そろえる', 'own', 100, 1500], ['own151', '図鑑をすべて埋める（蒐集家）', 'own', 151, 10000],
   ['s3a', '★3の仲間を5体そろえる', 'star3', 5, 500], ['s3b', '★3の仲間を15体そろえる', 'star3', 15, 1000], ['s3c', '★3の仲間を27体そろえる', 'star3', 27, 3000],
@@ -1104,6 +1127,7 @@ D.ACH = [
 ];
 // 更新情報（新しい順）。公開のたびに先頭へ足す
 D.NOTES = [
+  ['0.40.0', '12/10', ['週替わりイベントを追加：毎週月曜に限定ボスが入れ替わり（6週で一巡）、序・破・急の3段で挑める', '今週の初勝利で、しおり・属性のしおり飾り（第2版以降は朱墨）がもらえる', '限定ボス4体と色違い2体、専用の大技の演出、実績3つ']],
   ['0.39.1', '12/10', ['メニューと下のタブのアイコンを、描き下ろしの絵に差し替え']],
   ['0.39.0', '12/10', ['メニューを作り替え：ホーム右下の「メニュー」から、用途ごとに分けた絵札の一覧へ', 'ホームに「おしらせ」「余白堂」「メニュー」の札を配置', '週替わり・降臨・季節・幕間・助っ人は、灰色で予告']],
   ['0.38.1', '12/10', ['モクマ・ムシリンの顔が透けていたのを修正']],
