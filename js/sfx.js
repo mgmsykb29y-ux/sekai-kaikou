@@ -167,6 +167,7 @@ SFX.win = () => play('win', 0.5, () => { chime([523, 659, 784, 1047], { step: 0.
 SFX.lose = () => play('lose', 0.5, () => chime([392, 330, 262, 196], { step: 0.2, dur: 0.5, vol: 0.13, type: 'triangle' }));
 
 // ---- 画面の操作 ----
+SFX.skill = () => play('sk', 0.06, () => { chime([988, 1319], { step: 0.06, dur: 0.22, vol: 0.12, type: 'triangle' }); noise(0.06, { vol: 0.05, from: 5000, to: 2500 }); });
 SFX.link = n => play('lk' + Math.min(n, 6), 0.05, () => { noise(0.1, { vol: 0.09, from: 3500, to: 900 }); chime([784 * Math.pow(1.1225, Math.min(n, 6) - 1)], { step: 0, dur: 0.38, vol: 0.14, type: 'triangle' }); });
 SFX.linkEnd = n => play('lke', 0.3, () => { boom(0.3, 0, 0.5); chime([784, 988, 1175, 1568, 1976].slice(0, n + 1), { step: 0.07, dur: 0.6, vol: 0.14 }); noise(0.5, { vol: 0.12, from: 6000, to: 400, echo: 0.4 }); });
 SFX.doodle = k => play('dd' + k, 0.08, () => { noise(0.22, { vol: 0.16, from: k === 'tate' ? 2500 : 4200, to: 500 }); if (k === 'en') chime([523, 784, 1047], { step: 0.07, dur: 0.4, vol: 0.12 }); else { boom(0.2, 0, 0.3); tone(k === 'tate' ? 220 : 330, 0.2, { type: 'sawtooth', vol: 0.1, to: 120 }); } });

@@ -1,6 +1,7 @@
 // 画面を持たない計算部分（テストできるように分けている）
 (function (g) {
 const D = g.D || require('./data.js');
+if (!D.SKILL) require('./skill.js');
 const K = {};
 const KEY = 'sekai-kaikou-save', BAK = KEY + '-bak';
 const MAX = 1e300;
@@ -481,7 +482,7 @@ function make(s, n, rnd, info, scale) {
   });
   // 仲間の特性：数値で済むものはここで反映し、戦いの中で働くものは step と hit が見る
   const T = new Set(units.map(u => D.CTRAIT[u.id])), all = f => units.forEach(f);
-  units.forEach(u => { u.tr = D.CTRAIT[u.id]; u.dodge = 0; });
+  units.forEach(u => { u.tr = D.CTRAIT[u.id]; u.dodge = 0; const k = D.SKILL[u.id]; if (k) { u.sk = k.t; u.skName = k.name; u.skp = K.skillPow(u.stage, u.shu); u.skT = 0; u.skTick = 0; } });
   units.forEach(u => {
     if (u.tr === 'keen') u.crit += 0.15; if (u.tr === 'deduce') { u.crit += 0.25; u.weakUp += 0.2; } if (u.tr === 'weak') u.weakUp += 0.25;
     if (u.tr === 'boss') u.bossUp += 0.35; if (u.tr === 'big') u.bossUp += 0.5;
@@ -677,6 +678,74 @@ function useUlt(b, u, ev) {
   if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
   link(b, u, ev, p);
 }
+// ---- 友情スキル：仲間ひとりひとりの小技（data は skill.js）。条件を満たすと自動で出る。強さは進化と朱入れで上がる ----
+K.SK_TYPES = D.SK_TYPES;
+K.skillPow = (stage, shu) => 1 + 0.25 * (stage || 0) + (shu ? 0.5 : 0);
+K.skillOf = id => { const k = D.SKILL[id]; return k && { id: k.t, name: k.name, label: D.SK_TYPES[k.t].label, desc: D.SK_TYPES[k.t].desc }; };
+// 発動：名前を出し、効果の出来事に印（sk）を付ける。印の付いた出来事は、さらなる発動のきっかけにならない
+function skFire(b, u, ev, fn) {
+  if (u.hp <= 0 || b.noSk) return false;
+  ev.push({ type: 'skill', unit: u, name: u.skName });
+  const at = ev.length; fn(); for (let i = at; i < ev.length; i++) ev[i].sk = true;
+  b.skills = (b.skills || 0) + 1; return true;
+}
+const skReady = (b, u, t) => u.sk === t && u.hp > 0 && b.t >= u.skT;
+const skCool = (b, u) => { u.skT = b.t + (D.SK_TYPES[u.sk].cd || 0); };
+function skHeal(b, ev, a, ratio) { if (b.noheal || a.hp <= 0) return; const v = Math.min(a.max - a.hp, a.max * ratio); if (v > 1) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } }
+function skHit(b, u, ev, t, m) { if (t && t.hp > 0) hit(b, u, t, m, ev, false); }
+function skillWave(b, ev) {
+  for (const u of alive(b.units)) {
+    if (!u.sk || D.SK_TYPES[u.sk].trig !== 'wave') continue;
+    const p = u.skp;
+    if (u.sk === 'sho') skFire(b, u, ev, () => skHit(b, u, ev, alive(b.enemies).sort((x, y) => y.hp - x.hp)[0], 1.2 * p));
+    if (u.sk === 'tate') skFire(b, u, ev, () => { b.guard = Math.max(b.guard, 2.5 * p); });
+    if (u.sk === 'ino' && !b.noheal) skFire(b, u, ev, () => alive(b.units).forEach(a => skHeal(b, ev, a, 0.05 * p)));
+    if (u.sk === 'gou') skFire(b, u, ev, () => alive(b.units).forEach(a => { a.gauge = Math.min(100, a.gauge + 12 * p); }));
+  }
+}
+function skillTick(b, u, ev) {
+  if (u.hp <= 0 || !alive(b.enemies).length) return; const p = u.skp;
+  if (u.sk === 'ame') skFire(b, u, ev, () => { const l = alive(b.enemies); skHit(b, u, ev, l[Math.floor(b.rnd() * l.length)], 0.5 * p); });
+  if (u.sk === 'shi' && !b.noheal) { const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0]; if (low && low.hp < low.max * 0.95) skFire(b, u, ev, () => skHeal(b, ev, low, 0.07 * p)); }
+  if (u.sk === 'kus') skFire(b, u, ev, () => { u.gauge = Math.min(100, u.gauge + 8 * p); });
+}
+// 出来事を見て、きっかけに合うスキルを出す（スキル自身の出来事は見ない）
+function skillScan(b, ev, n) {
+  if (b.noSk) return;
+  for (const u of b.units) if (u.hp > 0) u.fell = false;
+  for (let i = 0; i < n; i++) {
+    const e = ev[i]; if (e.sk) continue;
+    const team = alive(b.units);
+    if (e.type === 'ult') {
+      for (const u of team) {
+        if (u === e.from) continue;
+        if (skReady(b, u, 'goh') && alive(b.enemies).length) { skCool(b, u); skFire(b, u, ev, () => { const l = alive(b.enemies); skHit(b, u, ev, l[Math.floor(b.rnd() * l.length)], 0.7 * u.skp); }); }
+        if (skReady(b, u, 'koe')) { skCool(b, u); skFire(b, u, ev, () => team.forEach(a => { if (a !== u) a.gauge = Math.min(100, a.gauge + 8 * u.skp); })); }
+      }
+    } else if (e.type === 'hit') {
+      const f = e.from, d = e.to;
+      if (f.side === 0 && d.side === 1) {
+        if (e.hp <= 0 && skReady(b, f, 'kari')) skFire(b, f, ev, () => { f.gauge = Math.min(100, f.gauge + 15 * f.skp); });
+        if (e.crit && skReady(b, f, 'saie')) { const o = alive(b.enemies).filter(x => x !== d); if (o.length) { skCool(b, f); skFire(b, f, ev, () => skHit(b, f, ev, o[Math.floor(b.rnd() * o.length)], 0.6 * f.skp)); } }
+      }
+      if (f.side === 1 && d.side === 0) {
+        if (d.hp > 0 && skReady(b, d, 'han') && f.hp > 0) { skCool(b, d); skFire(b, d, ev, () => skHit(b, d, ev, f, 0.6 * d.skp)); }
+        if (d.hp > 0 && e.hp < d.max * 0.35) {
+          if (d.sk === 'fum' && !d.skUsed) { d.skUsed = 1; skFire(b, d, ev, () => skHeal(b, ev, d, 0.25 * d.skp)); }
+          const g = team.find(u => u !== d && u.sk === 'kab' && !u.skUsed && !b.noheal);
+          if (g) { g.skUsed = 1; skFire(b, g, ev, () => skHeal(b, ev, d, 0.18 * g.skp)); }
+        }
+        if (d.hp <= 0 && !d.fell) {
+          d.fell = true;
+          for (const u of team) {
+            if (skReady(b, u, 'iji') && alive(b.enemies).length) { skCool(b, u); skFire(b, u, ev, () => alive(b.enemies).forEach(x => skHit(b, u, ev, x, 0.7 * u.skp))); }
+            if (u.sk === 'mod' && !u.skUsed && !b.noheal) { u.skUsed = 1; skFire(b, u, ev, () => { d.hp = d.max * Math.min(0.35, 0.2 * u.skp); d.cd = 0.8; d.fell = false; ev.push({ type: 'trait', unit: d, text: '呼び戻し！', id: 'revive', big: true }); }); break; }
+          }
+        }
+      }
+    }
+  }
+}
 // ---- 合いの手（連筆）：必殺のあと、縁のある仲間が順に筆をつないで追撃する ----
 // 縁＝同じ属性か、同じ種族（両方なら強い縁）。つながるほど威力が増し、3人以上つながると最後に全体へ「大団円」
 K.LINK_MAX = 4;
@@ -744,10 +813,12 @@ K.step = (b, dt) => {
   if (b.over) return ev;
   b.t += dt; b.guard -= dt; b.rally -= dt; b.curse -= dt; b.haste -= dt;
   b.ink = Math.min(K.INK_MAX, K.inkOf(b) + dt / K.INK_TIME);
+  if (!b.skInit) { b.skInit = 1; skillWave(b, ev); }
   for (const u of b.units) {
     if (u.hp <= 0) continue;
     u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)) * (b.gaugeRate || 1));
     if (u.regen && !b.noheal) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt);
+    if (u.sk && K.SK_TYPES[u.sk].every && (u.skTick += dt) >= K.SK_TYPES[u.sk].every) { u.skTick = 0; skillTick(b, u, ev); }
     if (u.hold && u.gauge >= 100) u.charge = Math.min(1, (u.charge || 0) + dt / K.CHARGE_TIME);
     u.cd -= dt * (b.haste > 0 ? 1.5 : 1);
     if (!alive(b.enemies).length) break;
@@ -775,9 +846,10 @@ K.step = (b, dt) => {
   }
   // 怒った瞬間を画面に知らせる
   for (const e of b.enemies) if (e.rage && !e.raged && e.hp > 0 && e.hp < e.max / 2) { e.raged = true; ev.push({ type: 'rage', from: e }); }
+  skillScan(b, ev, ev.length);
   if (!alive(b.units).length) b.over = -1;
   else if (!alive(b.enemies).length) {
-    if (b.wave >= b.waves) b.over = 1; else { spawn(b); ev.push({ type: 'wave' }); }
+    if (b.wave >= b.waves) b.over = 1; else { spawn(b); ev.push({ type: 'wave' }); skillWave(b, ev); }
   } else if (b.t > (b.limit || 90)) b.over = -1;
   if (b.over) ev.push({ type: 'end', win: b.over === 1 });
   return ev;

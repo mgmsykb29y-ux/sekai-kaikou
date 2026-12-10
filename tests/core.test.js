@@ -598,3 +598,18 @@ console.log('ok17');
   K.step(b2, K.INK_TIME); assert.ok(K.inkOf(b2) >= 1 - 1e-9 && K.doodle(b2, 'en'));
   console.log('ok-link');
 }
+
+// 友情スキル：全員が持ち、名前は重ならず、戦闘で発動し、進化と朱入れで強くなる
+{
+  const SK = require('../js/skill.js');
+  assert.deepStrictEqual(Object.keys(SK).sort(), D.CHARS.map(c => c.id).sort());
+  assert.strictEqual(new Set(Object.values(SK).map(x => x.name)).size, 227, '友情スキルの名前は重ならない');
+  Object.values(SK).forEach(x => assert(D.SK_TYPES[x.t]));
+  assert(K.skillPow(2, 1) > K.skillPow(2, 0) && K.skillPow(2, 0) > K.skillPow(0, 0));
+  const s = K.newState(1000); const ids = D.CHARS.slice(0, 5).map(c => c.id);
+  ids.forEach(id => { s.chars[id] = { lv: 40, stage: 1, ult: 1, aw: 0, br: 0, shu: 0, xp: 0, lb: 0 }; }); s.party = ids;
+  let used = 0; for (let i = 0; i < 6; i++) { const b = K.newBattle(s, 20); let g = 0; while (!b.over && g++ < 2000) K.step(b, 0.1); used += b.skills || 0; }
+  assert(used > 0, 'スキルが発動する');
+  const b = K.newBattle(s, 20); b.noSk = true; let g = 0; while (!b.over && g++ < 2000) K.step(b, 0.1); assert(!b.skills);
+  console.log('ok-skill');
+}

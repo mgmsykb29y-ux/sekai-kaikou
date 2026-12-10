@@ -609,6 +609,7 @@ function pressInfo(el) {
   const c = D.charById(id), t = K.stats(S, id), w = K.worn(S, id), type = o.stage === 2 && o.br === 1 ? 'burst' : c.ult;
   return `<b>${K.dispName(S, id)}</b> ${stars(c.rarity)} ${orb(c.attr)}<small>${K.formName(S, id)}・${raceIc(c.race)}${D.RACES[c.race].name}・${roleIc(c.role)}${D.ROLES[c.role].name}</small>
     <div class="sub">特性「${D.CTRAITS[D.CTRAIT[id]][0]}」${D.CTRAITS[D.CTRAIT[id]][1]}</div>
+    ${(k => k ? `<div class="sub">友情スキル「${k.name}」${k.desc}</div>` : '')(K.skillOf(id))}
     <div>Lv${o.lv}　戦力 ${f(K.charPower(S, id))}</div><div>攻撃 ${f(t.atk)}　体力 ${f(t.hp)}</div>
     <div class="u">必殺「${K.ultName(S, id)}」Lv${o.ult}<small>${D.ULTS[type]}</small></div>
     <div>${w ? K.charm(w.id).name + ' Lv' + w.lv : '飾りなし'}</div>${el.closest('.pad [data-slot], .pad [data-id]') ? '<small class="how">そのまま動かすと、編成の枠へ運べます</small>' : ''}`;
@@ -810,6 +811,15 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   };
   // ---- 必殺のカットイン ----
   const cutShown = new Set();
+  // 友情スキル：仲間の立ち絵が横から一瞬すべり込み、スキル名が出る（立て続けのときは間引く）
+  let skAt = 0;
+  const skillBanner = (u, name) => {
+    const now = performance.now(); if (now - skAt < 700 || !field.isConnected) return; skAt = now;
+    const v = els.get(u), th = D.ATTRS[u.attr].color, d = document.createElement('div'); d.className = 'skban' + (u.shu ? ' shu' : ''); d.style.setProperty('--a', th);
+    d.innerHTML = `<div class="art">${A.char(u.id, u.stage, u.br)}</div><div class="txt"><small>友情スキル</small><b>${name}</b></div>`;
+    field.appendChild(d); setTimeout(() => d.remove(), FX.dur(1300)); SFX.skill();
+    if (v && v.d.isConnected) { const p = center(v.d); FX.ring(p.x, p.y, th, 70, { width: 6, life: 420 }); FX.spark(p.x, p.y, FX.THEME[u.attr], 8, { speed: 170, size: 7, life: 600, bit: 'star' }); }
+  };
   const cutin = (u, name, tier, full) => {
     const d = document.createElement('div'); d.className = `cutin t${tier} ${full ? 'full' : 'mini'}`; d.style.setProperty('--a', D.ATTRS[u.attr].color);
     const ms = FX.dur(full ? 760 + tier * 140 : 620);
@@ -901,6 +911,8 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
         FX.speedlines('#fff', { x: cx, y: cy, life: 700 }); FX.spark(cx, cy, FX.THEME.kin, 40, { speed: 460, size: 10, life: 900, bit: 'star', grav: 0 }); shake(7, 320);
         popTop(cx, cy - 40, '書き換え！　時が止まる', 'crit');
         els.forEach((v, x) => { if (x.side) { v.d.classList.add('frozen'); setTimeout(() => v.d.classList.remove('frozen'), 1600); } });
+      } else if (e.type === 'skill') {
+        schedule(Math.max(queue, lastImpact - performance.now()) + FX.dur(60), () => skillBanner(e.unit, e.name));
       } else if (e.type === 'trait') {
         schedule(Math.max(queue, lastImpact - performance.now()) + FX.dur(80), () => {
           const v = els.get(e.unit); if (!v || !v.d.isConnected) return;
@@ -924,6 +936,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
         t.pend++;
         if (e.sig) { schedule(sigAt + (sigK++) * FX.dur(45), () => impact(e, t)); continue; }
         if (e.doodle) { schedule(FX.dur(280), () => impact(e, t)); continue; }
+        if (e.sk) { schedule(FX.dur(520), () => impact(e, t)); continue; }
         if (e.link && e.ult) { schedule((ult ? ult.at : 0) + FX.dur(300) * Math.min(e.link, 6) + FX.dur(120), () => impact(e, t)); continue; }
         if (e.link && a) {
           const T0 = (ult ? ult.at : 0) + FX.dur(300) * Math.min(e.link, 6); hold = Math.max(hold, performance.now() + T0 + FX.dur(500)); a.u = e.from;
@@ -967,7 +980,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
         popTop(r.left + r.width / 2, r.top + r.height * .32, `${K.DOODLES[e.kind][0]}！`, 'crit');
       } else if (e.type === 'heal') {
         const t = els.get(e.to); if (!t || e.v <= 1) continue;
-        const delay = ult && !e.from ? ult.at : FX.dur(120);
+        const delay = e.sk ? FX.dur(520) : ult && !e.from ? ult.at : FX.dur(120);
         const a = e.from && els.get(e.from);
         if (a) { a.u = e.from; motion(a, t, false, FX.dur(260)); const p = center(a.d), q = center(t.d); FX.shot(p.x, p.y, q.x, q.y, { c: ['#3ee686', '#b6ffcb', '#fff'], bit: 'cross' }, { bit: 'cross', size: 9, arc: 50, spin: 6, life: 220 }); }
         schedule(delay + (a ? FX.dur(100) : 0), () => { const p = center(t.d); FX.healFx(p.x, p.y, a ? a.tier : 1); popTop(p.x, p.y - 30, '+' + f(e.v), 'heal'); if (!t.pend) refresh(e.to, t); });
@@ -1301,6 +1314,7 @@ function detail(id) {
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
     <div class="card" data-g="trait"><h2>特性「${D.CTRAITS[D.CTRAIT[id]][0]}」</h2><div>${D.CTRAITS[D.CTRAIT[id]][1]}</div></div>
+    ${(k => k ? `<div class="card skcard" data-g="skill"><h2>友情スキル「${k.name}」</h2><div>${k.label}：${k.desc}</div><div class="sub">強さ ×${K.skillPow(o.stage, o.shu).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '　進化すると強くなる' : ''}</div></div>` : '')(K.skillOf(id))}
     <div class="card" data-g="ult"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < 10 ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card" data-g="charm"><h2>しおり飾り</h2>${(w => w ? `<div class="row">${charmIcon(K.charm(w.id), w.lv)}<div class="grow"><b>${K.charm(w.id).name}</b><br>${K.charmText(K.charm(w.id), w.lv)}</div></div>` : '<div class="sub">何も付けていません</div>')(K.worn(S, id))}<button class="btn blue wide" id="charm" style="margin-top:7px">飾りを選ぶ</button></div>
