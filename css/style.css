@@ -749,3 +749,5 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 
 .whale{display:block;width:min(78vw,330px);aspect-ratio:1;object-fit:cover;border-radius:22px;border:3px solid #f1c75a;box-shadow:0 0 28px #f1c75a88,0 6px 20px #000a;margin:0 auto}
 .tscr .whale.tem{width:min(70vw,290px)}
+
+#lptip .rwnow{font-size:12px;margin:3px 0;opacity:.85}#lptip .rwnow.ok{color:#ffe27a;font-weight:700}

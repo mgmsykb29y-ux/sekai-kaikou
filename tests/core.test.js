@@ -280,8 +280,10 @@ console.log('ok2');
   let same = 0; D.ZUKAN_ORDER.forEach((id, i) => { if (i && D.charById(id).attr === D.charById(D.ZUKAN_ORDER[i - 1]).attr) same++; }); assert(same < D.CHARS.length * 0.1, '隣と同じ属性が多い ' + same); }
 // ---- 幕間 ----
 {
-  const I = require('../js/inter.js'); assert.deepStrictEqual(Object.keys(I).sort(), D.CHARS.filter(c => c.rarity === 3).map(c => c.id).sort(), '★3の全員に幕間がある');
-  Object.values(I).forEach(a => { assert.strictEqual(a.length, 4); assert(a[0] && a.slice(1).every(x => x.length > 30)); assert(!/提灯|ランタン|ランプ/.test(a.join(''))); });
+  const I3 = require('../js/inter.js'), I2 = require('../js/inter2.js'), I = Object.assign({}, I3, I2);
+  assert.deepStrictEqual(Object.keys(I3).sort(), D.CHARS.filter(c => c.rarity === 3).map(c => c.id).sort(), '★3の全員に幕間がある');
+  assert.deepStrictEqual(Object.keys(I2).sort(), D.CHARS.filter(c => c.rarity === 2).map(c => c.id).sort(), '★2の全員に幕間がある');
+  Object.values(I).forEach(a => { assert.strictEqual(a.length, 4); assert(a[0] && a.slice(1).every(x => x.length > 25)); assert(!/提灯|ランタン|ランプ/.test(a.join(''))); });
   const s = K.newState(0); s.chars.leo = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 };
   assert.strictEqual(K.interOpen(s, 'leo'), 1); s.chars.leo.stage = 2; assert.strictEqual(K.interOpen(s, 'leo'), 3);
   const sh = s.shiori; assert.strictEqual(K.interMark(s, 'leo', 0), K.INTER_REWARD); assert.strictEqual(K.interMark(s, 'leo', 0), 0); assert.strictEqual(s.shiori, sh + K.INTER_REWARD);

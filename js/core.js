@@ -553,6 +553,21 @@ function spawn(b) {
     b.enemies.push({ side: 1, slot: i, name: e[0], attr: e[1], race: e[2], shape: e[3], img: e[4], boss: isBoss, hp, max: hp, atk, cd: 1 + b.rnd() * cd, spd: cd, taken, regen, pack, thorn, veil, rage, sig: isBoss && !!b.special, sigN: 0 });
   }
 }
+// 改稿の具体的な効き目（長押しで見せる）。m：性質が合うとき、x：合わないとき。道場の段階が高いほど合うときの効きがよくなる（enemy 生成の P と同じ式）
+K.RW_FX = {
+  fast: ['敵の行動の間隔', 2.1, 1.15, '（大きいほど遅い）'], hard: ['敵が受ける傷', 2.4, 1.15, ''], big: ['敵の体力', 0.45, 0.9, ''], sharp: ['敵の攻撃力', 0.45, 0.9, ''],
+  regen: ['敵の体力', 0.85, 0.95, '／毎秒3%の回復も止まる'], pack: ['敵の攻撃力', 0.85, 0.95, '／仲間が多いほど強くなる効果も消える'], thorn: ['敵が受ける傷', 1.2, 1.05, '／反撃（攻撃の4%）も消える'],
+  veil: ['敵が受ける傷', 1.15, 1.05, '／覆い（必殺以外の傷が半分）も消える'], rage: ['敵の攻撃力', 0.85, 0.95, '／追いつめられたときの強化も消える'],
+};
+K.rwEffect = (s, id, traits) => {
+  const fx = K.RW_FX[id], lab = K.shopLv(s, 'lab'), P = x => Math.pow(x, 1 + lab * 0.06), r = n => (Math.round(n * 100) / 100).toString();
+  if (id === 'hush') return { text: '特別な敵の大技の威力 ×0.5（どの敵にも効く）' };
+  if (id === 'blank') return { text: '敵の体力 ×0.85（どの敵にも効く）' };
+  if (id === 'rush') return { text: '開始時、味方の必殺が3割たまっている（どの敵にも効く）' };
+  if (!fx) return { text: '' };
+  const hit = `${fx[0]} ×${r(P(fx[1]))}${fx[3]}`, miss = `${fx[0]} ×${fx[2]}`;
+  return { match: hit, miss, now: traits ? (traits.includes(id) ? 'match' : 'miss') : '' };
+};
 K.affinity = (a, d, reverse) => {
   let up = D.ATTRS[a.attr].strong.includes(d.attr), down = D.ATTRS[d.attr].strong.includes(a.attr);
   // 金と紫のように互いに強い組は、逆さでは互いに弱くなる

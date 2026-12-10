@@ -263,7 +263,7 @@ function battleView() {
   if (trialSel === 'descent') return descentPage();
   if (trialSel === 'season') return seasonPage();
   if (trialSel) return trialSel === 'list' ? trialList() : trialSel === 'mat' ? matPage() : trialPage(K.charm(trialSel));
-  const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1), info = K.infoFor(S, n);
+  const n = stageSel || Math.min(K.MAX_STAGE, S.cleared + 1), info = K.infoFor(S, n); rwTraits = info.traits;
   if (!K.diffOpen(S, n, diffSel)) diffSel = 0; const diff = diffSel;
   const maxR = K.maxRewrites(S); S.rewrites = S.rewrites.slice(0, maxR);
   const boss = info.ch.boss;
@@ -281,7 +281,7 @@ function battleView() {
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
       <div class="sub">${n <= S.cleared ? `クリア済み（再勝利の${ic('shiori')}は今日あと${K.repeatLeft(S, Date.now())}回）` : '初クリアで' + ic('shiori') + 'と3倍の報酬' + (S.rev && K.sumiDrop(n) ? `。${SUMI(K.sumiDrop(n))}` : '')}</div></div>
     <div class="card" data-g="rw"><h2>${ic('rewrite')}改稿（${maxR}つまで）${maxR > 2 ? '' : ''}</h2><div class="rws">${D.REWRITES.filter(r => (r.unlock < K.MAX_STAGE || r.secret) && (S.rev || !r.rev)).map(r => K.rwOpen(S, r)
-      ? `<button class="btn small grow ${r.secret ? 'secretrw ' : ''}${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`
+      ? `<button class="btn small grow ${r.secret ? 'secretrw ' : ''}${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}" data-lp="rw:${r.id}">${r.from}→${r.to}</button>`
       : `<button class="btn small grow" disabled>？？？（${r.secret ? '裏の頁の主を倒す' : r.unlock + 'クリア'}）</button>`).join('')}</div>
       <div class="sub">敵の性質と合う改稿ほど効果が大きい</div></div>
     <div class="card"><h2>編成　戦力 ${f(K.power(S))}</h2>${partyCards('div', () => ({ attrs: '', cls: '' }), preview)}
@@ -423,6 +423,7 @@ function trialList() {
   $('#view').querySelectorAll('[data-trial]').forEach(b => b.onclick = () => { trialSel = b.dataset.trial; tierSel = K.trialMax(S, trialSel); render(); $('#view').scrollTop = 0; });
 }
 function trialPage(c) {
+  rwTraits = null;
   const max = K.trialMax(S, c.id); tierSel = Math.max(1, Math.min(max, tierSel));
   const ch = K.trialChapter(c), rec = K.trialRecommend(tierSel), pow = K.trialPower(S, c), n = K.TIERS[tierSel - 1];
   const traits = K.trialTraits(S, c), maxR = K.maxRewrites(S); S.rewrites = S.rewrites.slice(0, maxR);
@@ -438,7 +439,7 @@ function trialPage(c) {
     <div class="card"><h2>ごほうび</h2><div class="row">${charmIcon(c, myLv(c))}<div class="grow"><b>${c.name}</b> ×${K.trialCopies(tierSel)}${tierSel > (S.trial[c.id] || 0) ? '（初勝利は2倍）' : ''}<br>${K.charmText(c, myLv(c))}<div class="sub">${copyLine(c)}</div></div></div>${need ? `<div class="sub">${need}</div>` : ''}</div>
     <div class="card"><h2>戦力 ${f(pow)}</h2><div class="sub center">出撃のうち${match}体が強化中</div>${partyCards('div', () => ({ attrs: '', cls: '' }))}
       <div class="sub">敵の性質：${traits.map(traitTxt).join('・')}　合う仲間の所持：${own}体</div>
-      <div class="rws">${D.REWRITES.filter(r => !r.rev && K.rwOpen(S, r)).map(r => `<button class="btn small grow ${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}">${r.from}→${r.to}</button>`).join('')}</div>
+      <div class="rws">${D.REWRITES.filter(r => !r.rev && K.rwOpen(S, r)).map(r => `<button class="btn small grow ${S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}" data-lp="rw:${r.id}">${r.from}→${r.to}</button>`).join('')}</div>
       <button class="btn blue wide" id="tauto" style="margin-top:7px">この頁向けにおまかせ編成</button></div>
     <button class="btn red giant wide" id="tstart"><span class="cta">出撃！</span></button>
     <button class="btn wide" id="tback" style="margin-top:10px">◀ 特別な頁の一覧</button></div>`;
@@ -472,6 +473,7 @@ function swarmPage() {
 }
 // ---- 果てなき書庫 ----
 function towerPage() {
+  rwTraits = null;
   const n = S.tower + 1, info = K.towerInfo(n), cond = K.towerCond(n), rec = K.towerRecommend(n), maxR = K.maxRewrites(S);
   S.rewrites = S.rewrites.slice(0, maxR);
   const foes = info.boss ? [info.ch.enemies[0], info.ch.boss, info.ch.enemies[1]] : info.ch.enemies;
@@ -485,7 +487,7 @@ function towerPage() {
     <div class="card center"><h2>記録</h2><div>最高 <b class="big">${S.tower}</b> 階${title ? `　<b class="ttl">${title}</b>` : ''}</div>${next ? `<div class="sub">${next[0]}階で称号「${next[1]}」</div>` : ''}
       <div class="sub">負けても何も失いません。ほうびは初めて踏破した階だけ（10階ごとに${SHIORI(300)}）</div></div>
     <div class="card"><h2>敵の情報</h2>${powerLine(rec)}<div>性質：${info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${traitTxt(t)}</span> `).join('')}</div>
-      <div class="rws">${D.REWRITES.filter(r => K.rwOpen(S, r) && (S.rev || !r.rev)).map(r => `<button class="btn small grow ${cond.id !== 'norw' && S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}" ${cond.id === 'norw' ? 'disabled' : ''}>${r.from}→${r.to}</button>`).join('')}</div></div>
+      <div class="rws">${D.REWRITES.filter(r => K.rwOpen(S, r) && (S.rev || !r.rev)).map(r => `<button class="btn small grow ${cond.id !== 'norw' && S.rewrites.includes(r.id) ? 'on' : ''}" data-rw="${r.id}" data-lp="rw:${r.id}" ${cond.id === 'norw' ? 'disabled' : ''}>${r.from}→${r.to}</button>`).join('')}</div></div>
     <div class="card"><h2>編成　戦力 ${f(K.power(S))}</h2>${partyCards('div', () => ({ attrs: '', cls: '' }))}
       <button class="btn blue wide" id="tauto" style="margin-top:7px">この条件向けにおまかせ編成</button></div>
     <button class="btn red giant wide" id="tstart"><span class="cta">${n}階へ挑む</span></button>
@@ -529,7 +531,15 @@ function pickCharm(id) {
 // 朱入れした仲間は、どの画面でも朱の姿で描く
 A.isShu = id => !!(S.chars[id] && S.chars[id].shu);
 // 長押しの吹き出し
+let rwTraits = null; // いま見ている敵の性質（改稿の長押しで、合うかどうかを示す）
+function rwInfo(id) {
+  const r = D.REWRITES.find(x => x.id === id), e = K.rwEffect(S, id, rwTraits); if (!r) return null;
+  if (!e.match) return `<b>${r.from} → ${r.to}</b><div class="sub">${e.text}</div>`;
+  const tr = { 'match': '<div class="rwnow ok">いまの敵の性質と合う：この効果が出る</div>', 'miss': '<div class="rwnow">いまの敵には合わない：小さな効果になる</div>', '': '' }[e.now];
+  return `<b>${r.from} → ${r.to}</b><small>${r.desc}</small>${tr}<div class="${e.now === 'miss' ? '' : 'u'}">合うとき：${e.match}</div><div class="${e.now === 'miss' ? 'u' : ''}">合わないとき：${e.miss}</div><small class="how">道場の段階が高いほど、合うときの効きが強まります</small>`;
+}
 function pressInfo(el) {
+  if ((el.dataset.lp || '').startsWith('rw:')) return rwInfo(el.dataset.lp.slice(3));
   const id = el.dataset.lp, o = S.chars[id]; if (!o) return null;
   const c = D.charById(id), t = K.stats(S, id), w = K.worn(S, id), type = o.stage === 2 && o.br === 1 ? 'burst' : c.ult;
   return `<b>${K.dispName(S, id)}</b> ${stars(c.rarity)} ${orb(c.attr)}<small>${K.formName(S, id)}・${raceIc(c.race)}${D.RACES[c.race].name}・${roleIc(c.role)}${D.ROLES[c.role].name}</small>
@@ -1337,8 +1347,8 @@ function more() {
     bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
-    interlude: `<div class="card" data-g="inter"><h2>幕間</h2><div class="sub">仲間ひとりずつの、本編では語られない話。入手・最初の進化・最後の姿で一話ずつ開き、初めて読むたびにしおり${K.INTER_REWARD}。</div>
-      <div class="grid">${Object.keys(D.INTER).map(id => { const o = S.chars[id], n = K.interOpen(S, id), r = K.interRead(S, id); return o ? `<div class="cell r${D.charById(id).rarity}" data-in="${id}"><div class="pic">${A.char(id, o.stage, o.br)}</div><span class="nm">${D.charById(id).name}</span><span class="in" style="background:${n > r ? '#d8323a' : '#2c2766'}">${r}/3${n > r ? '！' : ''}</span></div>` : `<div class="cell hidden r3"><div class="pic">${A.shadow(id)}</div><span class="nm">？？？</span></div>`; }).join('')}</div></div>`,
+    interlude: `<div class="card" data-g="inter"><h2>幕間</h2><div class="sub">★3と★2の仲間ひとりずつの、本編では語られない話。入手・最初の進化・最後の姿で一話ずつ開き、初めて読むたびにしおり${K.INTER_REWARD}。</div>
+      <div class="grid">${lazy(Object.keys(D.INTER).map(id => { const o = S.chars[id], n = K.interOpen(S, id), r = K.interRead(S, id); return o ? `<div class="cell r${D.charById(id).rarity}" data-in="${id}"><div class="pic">${A.char(id, o.stage, o.br)}</div><span class="nm">${D.charById(id).name}</span><span class="in" style="background:${n > r ? '#d8323a' : '#2c2766'}">${r}/3${n > r ? '！' : ''}</span></div>` : `<div class="cell hidden r3"><div class="pic">${A.shadow(id)}</div><span class="nm">？？？</span></div>`; }).join(''))}</div></div>`,
     rev: `    <div class="card" data-g="revcard"><h2>改訂版</h2><img class="emblem small" src="img/ui/bk_emblem.webp" alt="">${S.rev ? `<div><b class="ttl">${K.title(S)}</b>　第${S.rev + 1}版</div><div class="sub">永久の強化：攻撃と体力 +${Math.round(K.REV_BONUS * S.rev * 100)}%、巡回 +${Math.round(K.REV_IDLE * S.rev * 100)}%<br>${SUMI(S.sumi)}　朱入れした仲間 ${Object.values(S.chars).filter(o => o.shu).length}/${Object.keys(D.SHU).length}</div>
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
