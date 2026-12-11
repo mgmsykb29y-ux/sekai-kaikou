@@ -20,7 +20,7 @@ K.fmt = n => {
 K.newState = now => ({
   v: 1, hero: null, ink: 200, paper: 0, shiori: 1000,
   chars: { natsuki: c0(), poston: c0(), pukari: c0() },
-  party: ['poston', null, 'natsuki', 'pukari', null],
+  party: ['poston', null, 'natsuki', 'pukari', null], pre: [null, null, null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
   mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0 }, lim: {}, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: [0, 0, 0], f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
@@ -171,6 +171,9 @@ K.trainAll = s => {
   }
   return n;
 };
+// 編成の保存（3組）
+K.presetSave = (s, i) => { if (i < 0 || i > 2) return false; s.pre[i] = s.party.slice(); return true; };
+K.presetLoad = (s, i) => { const a = s.pre && s.pre[i]; if (!a) return 0; const used = new Set(); const l = [0, 1, 2, 3, 4].map(j => { const id = a[j]; if (!id || !s.chars[id] || used.has(id)) return null; used.add(id); return id; }); if (!l.some(Boolean)) return 0; s.party = l; return l.filter(Boolean).length; };
 K.autoParty = (s, weight = () => 1) => {
   const score = id => K.charPower(s, id) * weight(D.charById(id));
   const own = Object.keys(s.chars).sort((a, b) => score(b) - score(a));
@@ -1131,6 +1134,7 @@ K.dqReady = (s, now) => { if (!K.shopOpen(s)) return false; const l = K.dqList(s
 K.achHave = (s, kind) => ({ own: Object.keys(s.chars).length, star3: Object.keys(s.chars).filter(id => D.charById(id).rarity === 3).length,
   final: Object.values(s.chars).filter(o => o.stage === 2).length, reach: K.reach(s), rev: s.rev, pulls: s.pulls, wins: s.wins || 0,
   hidden: Object.keys(s.beaten).length, tower: s.tower, login: s.login.total, ev: s.stat.ev || 0, ss: s.stat.ss || 0, fes: Object.keys(s.fsd || {}).length, fesbig: Object.values(s.fsd || {}).filter(v => v & 2).length ? 1 : 0, xt: ((s.xt || {}).f || []).filter(x => x).length, sfuyu: (K.seaRec(s, 'fuyu').m & 7) ? 1 : 0, sharu: (K.seaRec(s, 'haru').m & 7) ? 1 : 0, snatsu: (K.seaRec(s, 'natsu').m & 7) ? 1 : 0, saki: (K.seaRec(s, 'aki').m & 7) ? 1 : 0,
+  shu: Object.values(s.chars).filter(o => o.shu).length, aw: Object.values(s.chars).reduce((a, o) => a + (o.aw || 0), 0), lbs: Object.values(s.chars).reduce((a, o) => a + (o.lb || 0), 0), charm: Object.keys(s.charms || {}).filter(k => s.charms[k] > 0).length, dsn: ((s.ds || {}).f || []).filter(x => x).length, rank: K.heroRank(s),
   sall: D.SEASONS.filter(x => K.seaRec(s, x.id).m & 7).length, syr: D.SEASONS.filter(x => K.seaRec(s, x.id).m & 8).length, syears: new Set(D.SEASONS.flatMap(x => K.seaRec(s, x.id).yrs)).size })[kind] || 0;
 K.achList = s => D.ACH.map(a => { const have = K.achHave(s, a[2]); return { id: a[0], name: a[1], goal: a[3], have: Math.min(have, a[3]), shiori: a[4], done: have >= a[3], got: !!s.ach[a[0]] }; });
 K.achClaim = (s, id) => { const a = K.achList(s).find(x => x.id === id); if (!a || !a.done || a.got) return 0; s.ach[id] = 1; s.shiori += a.shiori; return a.shiori; };
@@ -1315,6 +1319,7 @@ K.sanitize = (raw, now) => {
   s.trial = Object.fromEntries(D.CHARMS.map(c => [c.id, Math.min(K.TIERS.length, Math.floor(K.num(raw.trial && raw.trial[c.id])))]).filter(x => x[1] > 0));
   const worn = new Set();
   s.wear = Object.fromEntries(Object.entries(raw.wear || {}).filter(([id, c]) => s.chars[id] && s.charms[c] && !worn.has(c) && worn.add(c)));
+  s.pre = [0, 1, 2].map(i => { const a = raw.pre && raw.pre[i]; if (!Array.isArray(a)) return null; const used = new Set(); const l = [0, 1, 2, 3, 4].map(j => { const id = a[j]; if (!id || !s.chars[id] || used.has(id)) return null; used.add(id); return id; }); return l.some(Boolean) ? l : null; });
   const mat = raw.mat || { n: K.MAT_MAX, t: now };
   s.mat = { n: Math.min(K.MAT_MAX, Math.floor(K.num(mat.n))), t: mat.t > 0 && mat.t <= now ? mat.t : now };
   const rep = raw.rep || {};

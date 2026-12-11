@@ -598,7 +598,10 @@ console.log('ok17');
   const e1 = K.doodle(b2, 'line'); assert.ok(e1 && e1.some(e => e.type === 'hit' && e.doodle)); assert.ok(K.doodle(b2, 'tate')); assert.strictEqual(K.doodle(b2, 'en'), null);
   K.step(b2, K.INK_TIME); assert.ok(K.inkOf(b2) >= 1 - 1e-9 && K.doodle(b2, 'en'));
   assert.ok(D.NOTES.every(n => n.length === 3 && typeof n[1] === 'string' && Array.isArray(n[2])), '更新情報は [版, 日付, 一覧] の形');
-  console.log('ok-link');
+  { const s = K.newState(0); s.chars.leo = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; s.chars.mio = Object.assign({}, s.chars.leo); s.party = ['leo', null, 'mio', null, null];
+  assert.ok(K.presetSave(s, 1)); s.party = [null, null, null, null, null]; assert.strictEqual(K.presetLoad(s, 1), 2); assert.deepStrictEqual(s.party, ['leo', null, 'mio', null, null]); assert.strictEqual(K.presetLoad(s, 0), 0);
+  const r = K.sanitize(JSON.parse(JSON.stringify(s)), 0); assert.deepStrictEqual(r.pre[1], ['leo', null, 'mio', null, null]); assert.strictEqual(r.pre[0], null); console.log('ok-preset'); }
+console.log('ok-link');
 }
 
 // 友情スキル：全員が持ち、名前は重ならず、戦闘で発動し、進化と朱入れで強くなる

@@ -1228,6 +1228,7 @@ function result() {
     ${rankUp ? `<div class="card center"><b>能力が進化：「${rankUp.name}」</b><br>${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b></div>` : ''}
     ${canNext ? '<button class="btn pri" id="a">次のステージへ</button>' : b.hidden ? '' : '<div>物語を最後まで読みました。裏の頁や特別な頁は、このあとも挑めます。</div>'}<button class="btn" id="b" data-g="back">もどる</button>`);
   $('#b', o).onclick = close;
+  if (!b.hidden) { const rb = document.createElement('button'); rb.className = 'btn small'; rb.id = 'rep'; rb.textContent = 'もう一度（同じステージ）'; $('#b', o).before(rb); rb.onclick = () => { closeOverlay(); stopBattle(); mainDiff = b.diff || 0; diffSel = mainDiff; enterStage(b.n); }; }
   // この勝利で開いたものは、大きく知らせる
   const news = [];
   if (rankUp) news.push({ kind: 'rank', kicker: '能力が進化', title: '書き換え：' + rankUp.name, sub: `${rankUp.note}<br>戦力 ${f(before)} → <b>${f(K.power(S))}</b>`, art: A.hero(HERO().g, K.heroRank(S)) });
@@ -1293,6 +1294,7 @@ function team() {
     extra: (S.party.includes(id) ? '<span class="in">出撃中</span>' : '') + (K.canEvolve(S, id) ? '<span class="up">進化できる</span>' : K.canAwaken(S, id) ? '<span class="up">覚醒できる</span>' : K.canShu(S, id) ? '<span class="up">朱入れできる</span>' : ''), name: `${D.charById(id).name} Lv${o.lv}` }); };
   $('#view').innerHTML = `<div class="pad">
     <div class="card"><h2>編成</h2>${partyCards('button', i => ({ attrs: `data-slot="${i}"`, cls: slotSel === i ? 'sel' : '' }))}
+      <div class="row presets" style="margin-top:9px">${[0, 1, 2].map(i => `<span class="pset"><button class="btn small" data-pl="${i}" ${S.pre[i] ? '' : 'disabled'}>編成${i + 1}${S.pre[i] ? '呼ぶ' : '（空）'}</button><button class="btn small ghost" data-ps="${i}">保存</button></span>`).join('')}</div>
       <div class="row" style="margin-top:9px"><button class="btn blue small grow" id="auto-p">おまかせ編成</button><button class="btn pri small grow" id="train">まとめて強化</button>${Object.keys(S.charms).length ? '<button class="btn green small grow" id="autow">飾りおまかせ</button>' : ''}${slotSel !== null && S.party[slotSel] ? '<button class="btn small" id="off">外す</button>' : ''}</div>
       <div class="row" style="margin-top:6px"><button class="btn small grow" id="bondgo">相性と組み合わせを見る</button></div><div class="sub center" style="margin-top:6px">${slotSel !== null ? '入れたい仲間か、入れ替える枠を押す' : '枠を押すと入れ替え。下の仲間を押すと育成'}</div></div>
     <div class="row" style="margin-bottom:8px;gap:4px">${[['all', '全']].concat(Object.entries(D.ATTRS).map(([k, v]) => [k, v.name])).map(([k, n]) => `<button class="btn small grow ${tf.attr === k ? 'on' : ''}" data-f="${k}">${k === 'all' ? n : orb(k)}</button>`).join('')}</div>
@@ -1312,6 +1314,8 @@ function team() {
     if (slotSel !== null) { const j = S.party.indexOf(id); if (j >= 0) S.party[j] = S.party[slotSel]; S.party[slotSel] = id; slotSel = null; save(); render(); }
     else { sel = id; render(); v.scrollTop = 0; } });
   $('#auto-p').onclick = () => { K.autoParty(S); slotSel = null; save(); render(); };
+  document.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { if (K.presetLoad(S, +b.dataset.pl)) { slotSel = null; save(); SFX.tap(); render(); } });
+  document.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { K.presetSave(S, +b.dataset.ps); save(); SFX.page && SFX.page(); render(); });
   $('#bondgo').onclick = () => { go('more'); sub('bond'); };
   $('#train').onclick = () => boostAll();
   const off = $('#off'); if (off) off.onclick = () => { if (S.party.filter(Boolean).length > 1) S.party[slotSel] = null; slotSel = null; save(); render(); };

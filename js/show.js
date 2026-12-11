@@ -160,11 +160,12 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     stopAll();
     stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${TIER[plan.colors[0]].c}"></div>
       <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BK(plan.colors[0])}</div>
-      <div class="up-text" id="ut"></div><div class="tapnext big2">本をタップ！</div><button class="btn small skipbtn">スキップ</button>`, 'sum book');
+      <div class="up-text" id="ut"></div><div class="tapnext big2">本をタップ！</div><button class="btn small skipbtn">スキップ</button><button class="btn small skipall" id="skipall">結果へ直行</button>`, 'sum book');
     const bk = $('#bk');
     const sparkle = () => { const p = mid(bk), t = TIER[plan.colors[step]]; FX.gather(p.x, p.y, t.th, 6 + plan.colors[step] * 5, { r: 150, life: 900 }); later(sparkle, 800); };
     sparkle();
     $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); };
+    $('#skipall').onclick = e => { e.stopPropagation(); skipping = true; results(); };
     el.onclick = () => {
       if (locked) return;
       const p = mid(bk);
