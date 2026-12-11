@@ -23,14 +23,15 @@ const CIRCLE = `<svg viewBox="-100 -100 200 200" fill="none" stroke="#ffe9a0"><c
 
 // ---- 召喚 ----
 // out: K.pull の結果、plan: K.showPlan の結果。終わると結果一覧を出し、done(again) を呼ぶ
-SHOW.summon = (out, plan, { again, againOk, done }) => {
+SHOW.summon = (out, plan, { again, againOk, done, attr = '', picks = [], left = 99, limLeft = 99 }) => {
   stopAll();
   let step = 0, locked = false, skipping = false;
   const finalTier = TIER[plan.best];
   const shown = new Set();
   const results = () => {
     stopAll();
-    stage(`<div class="title">召喚の結果</div><div class="resbook">${BK(Math.max(1, ...out.map(x => x.rarity)))}</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
+    const nearTxt = limLeft <= 10 && limLeft > 0 ? `限定の確定まで あと${limLeft}回` : left <= 10 && left > 0 ? `★3の確定まで あと${left}回` : '';
+    stage(`<div class="title">召喚の結果</div>${nearTxt ? `<div class="nearline" style="--near:${(11 - Math.min(left, limLeft || 99)) / 10}">${nearTxt}</div>` : ''}<div class="resbook">${BK(Math.max(1, ...out.map(x => x.rarity)))}</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
       return `<div class="cell r${x.rarity} reveal" style="--a:${D.ATTRS[c.attr].color};animation-delay:${i * .04}s"><div class="pic">${A.char(x.id, 0, 0)}</div>${orb(c.attr)}<span class="st"><span class="star">${'★'.repeat(x.rarity)}</span></span><span class="nm">${c.name}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : `<span class="in">${x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span>`}</div>`; }).join('')}</div>
       <button class="btn pri wide" id="gok">OK</button><button class="btn wide" id="gagain" ${againOk ? '' : 'disabled'}>もう一度</button>`, 'sum result');
     $('#gok').onclick = e => { e.stopPropagation(); SHOW.close(); done(); };
@@ -80,7 +81,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       <div class="hero-pic dark wait" id="hp">${A.char(x.id, 0, 0)}</div>
       <div class="plate2 wait" id="pl">${x.isNew ? '<span class="newtag">NEW!</span>' : `<span class="newtag old">${x.bonus ? '紙+' + x.bonus : '限界突破 ' + x.lb}</span>`}
         ${stars(3)}<div class="nm2">${orb(c.attr)} ${c.name}</div><div class="form">${c.forms[0]}　／　攻撃：${FX.STYLES[style].name}</div>
-        <div class="e-voice">${D.LORE[c.id][0]}</div></div>
+        ${x.isNew ? '<div class="e-voice typed" id="ev"></div>' : ''}</div>
       <div class="tapnext wait" id="tn">タップで次へ</div>`, `sum showcase r3 epic${FX.lite ? ' lite' : ''}`);
     const W = innerWidth, H = innerHeight, cx = W / 2, cy = H * .42;
     let burst = false, ready = false;
@@ -114,6 +115,8 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       later(() => {
         ['#pl', '#tn'].forEach(k => $(k).classList.remove('wait'));
         for (let k = 0; k < 3; k++) later(() => { SFX.star(k); quake(); }, 330 + k * 220);
+        // 初めて出会った★3は、ひとこと話しかける
+        const ev = $('#ev'); if (ev) { const txt = D.LORE[c.id][0]; let n = 0; const type = () => { if (n > txt.length) return; ev.textContent = txt.slice(0, n++); if (n % 3 === 1) SFX.star(0); later(type, 55); }; later(type, 900); }
       }, 650);
       later(() => FX.attack(style, { x: p.x - 140, y: p.y + 70 }, { x: p.x + 100, y: p.y - 50 }, th, 2), 1500);
       later(() => { ready = true; }, 2000);
@@ -125,12 +128,58 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
   };
   // 裏向きの札を順にめくる。★3と初めての仲間は大きく登場
   // ★3の札の一部は、めくる前に色が昇格する（確率は低め。★3の出やすさは変わらない）
-  const promo = out.map(x => x.rarity === 3 && Math.random() < 0.22 ? (Math.random() < 0.6 ? 2 : 1) : 0), promoDone = new Set();
+  const promo = out.map((x, i) => x.rarity === 3 && !(out.length === 10 && i === 9) && Math.random() < 0.22 ? (Math.random() < 0.6 ? 2 : 1) : 0), promoDone = new Set();
+
+  // 同じ回に絆の組み合わせがそろったら、並んで登場する特別カット
+  const bonds = D.BONDS.filter(b => b.need.every(id => out.some(x => x.id === id)));
+  const bondCut = k => {
+    if (skipping || k >= Math.min(2, bonds.length)) return results();
+    const b = bonds[k];
+    stopAll();
+    stage(`<div class="sunburst" style="--c:#ffd66b"></div><div class="band" style="top:12%">ひみつの絆</div>
+      <div class="bondpair">${b.need.map(id => `<div class="bp">${A.char(id, 2, 0)}<span>${D.charById(id).name}</span></div>`).join('<i>＋</i>')}</div>
+      <div class="plate2" style="top:56%;bottom:auto"><div class="nm2">${b.name}</div><div class="form">${b.atk ? '攻撃 +' + Math.round(b.atk * 100) + '％　' : ''}${b.hp ? '体力 +' + Math.round(b.hp * 100) + '％' : ''}</div></div><div class="tapnext">タップで次へ</div>`, 'sum showcase r2 bondcut');
+    SFX.upgrade(2); FX.flash('#ffd66b', { alpha: .5 });
+    const c = { x: innerWidth / 2, y: innerHeight * .42 };
+    FX.ring(c.x, c.y, '#ffd66b', 300, { width: 18, life: 800 }); FX.spark(c.x, c.y, TIER[2].th, 60, { speed: 520, size: 11, life: 1100 }); FX.confetti(70);
+    let ok = false; later(() => { ok = true; }, 900);
+    el.onclick = () => { if (ok) bondCut(k + 1); };
+  };
+  // 10連の最後の1枚：レア度が分からない札を、ゆっくり引いてめくる
+  const lastIdx = out.length === 10 ? 9 : -1;
+  const lastCard = (i, turn) => {
+    const x = out[i], card = $('#f' + i); if (!card) return results();
+    const hint = document.createElement('div'); hint.className = 'lasthint'; hint.innerHTML = '最後の1枚<small>ゆっくり引いてめくろう（タップでも）</small>'; el.querySelector('.box').appendChild(hint);
+    card.classList.add('lastwait'); SFX.bookTap();
+    let p = 0, start = null, moved = 0, busy = false, shown3 = false;
+    const apply = v => {
+      p = Math.max(0, Math.min(1, v)); card.classList.add('still');
+      card.querySelector('.back').style.transform = `rotateY(${p * 180}deg)`; card.querySelector('.front').style.transform = `rotateY(${180 - p * 180}deg)`;
+      if (p > .5 && !shown3) { shown3 = true; card.className = `flip r${x.rarity} last still`; card.style.setProperty('--c', TIER[x.rarity].c); card.style.setProperty('--a', D.ATTRS[D.charById(x.id).attr].color); SFX.flip(x.rarity); }
+    };
+    const fin = () => {
+      if (busy) return; busy = true; hint.remove();
+      const t0 = performance.now(), from = p;
+      const step = now => { if (!el || el.hidden || !el.contains(card)) return; const u = Math.min(1, (now - t0) / (1500 * (1 - from) + 200)); apply(from + (1 - from) * u * u * (3 - 2 * u)); if (u < 1) requestAnimationFrame(step); else done2(); };
+      requestAnimationFrame(step);
+    };
+    const done2 = () => {
+      card.classList.remove('still', 'lastwait'); card.querySelector('.back').style.transform = ''; card.querySelector('.front').style.transform = ''; card.classList.add('open');
+      const pp = mid(card), t = TIER[x.rarity];
+      FX.spark(pp.x, pp.y, t.th, 10 + x.rarity * 10, { speed: 160 + x.rarity * 80, size: 6 + x.rarity * 2 }); if (x.rarity >= 2) { FX.ring(pp.x, pp.y, t.c, 60 + x.rarity * 20); FX.glow(pp.x, pp.y, t.c, 60 + x.rarity * 20); FX.flash(t.c, { alpha: .25 + x.rarity * .1 }); }
+      if (x.rarity === 3) later(() => { shown.add(i); showcase(i, () => turn(i + 1)); }, 800); else later(() => turn(i + 1), 1000);
+    };
+    const down = e => { if (busy) return; start = { x: e.clientX, y: e.clientY }; moved = 0; card.setPointerCapture && card.setPointerCapture(e.pointerId); };
+    const move = e => { if (!start || busy) return; const d = Math.hypot(e.clientX - start.x, e.clientY - start.y); moved = Math.max(moved, d); apply(d / 150); };
+    const up = () => { if (!start || busy) return; start = null; if (moved < 8) { apply(0); fin(); } else if (p > .5) fin(); else apply(0); };
+    card.addEventListener('pointerdown', down); card.addEventListener('pointermove', move); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
+  };
+  const card3 = i => false;
   const cards = () => {
     stopAll();
     if (out.length === 1) return showcase(0, results);
     const board = () => stage(`<div class="title">ページから仲間が現れる</div><div class="grid">${out.map((x, i) => { const c = D.charById(x.id);
-      const pv = promo[i] && !promoDone.has(i) ? promo[i] : x.rarity; return `<div class="flip r${pv}" id="f${i}" style="--c:${TIER[pv].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : ''}</div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
+      const pv = promo[i] && !promoDone.has(i) ? promo[i] : x.rarity, hid = i === lastIdx && !card3(i); return `<div class="flip ${hid ? 'last' : 'r' + pv}" id="f${i}" style="--c:${hid ? '#b3a6e6' : TIER[pv].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : ''}</div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
     const bind = () => { $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); }; };
     const flip = i => {
       const x = out[i], card = $('#f' + i);
@@ -141,8 +190,9 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       if (x.rarity >= 2) { FX.ring(p.x, p.y, t.c, 40 + x.rarity * 18); FX.glow(p.x, p.y, t.c, 40 + x.rarity * 20); }
     };
     const turn = i => {
-      if (i >= out.length) return later(results, 700);
+      if (i >= out.length) return later(() => bondCut(0), 700);
       const x = out[i];
+      if (i === lastIdx) return lastCard(i, turn);
       if (promo[i] && !promoDone.has(i)) {
         const card = $('#f' + i), p = mid(card); promoDone.add(i);
         card.classList.add('shine'); SFX.bookTap(); FX.gather(p.x, p.y, TIER[3].th, 40, { r: 140, life: 420 });
@@ -168,11 +218,15 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     const i = out.findIndex((x, k) => x.rarity === 3 && !shown.has(k));
     if (i >= 0) showcase(i, skip); else results();
   };
+  const nearTxt0 = () => limLeft <= 10 && limLeft > 0 ? `限定の確定まで あと${limLeft}回` : left <= 10 && left > 0 ? `★3の確定まで あと${left}回` : '';
   // 本を開く前：色が昇格していく
   const book = () => {
     stopAll();
     stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${TIER[plan.colors[0]].c}"></div>
       <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BK(plan.colors[0])}</div>
+      ${attr ? `<div class="attrhalo" style="--at:${D.ATTRS[attr].color}"><b>${D.ATTRS[attr].name}の召喚</b></div>` : ''}
+      ${picks.length ? `<div class="spine">${picks.map(id => `<div class="sil" id="sil_${id}">${A.char(id, 0, 0)}</div>`).join('')}</div>` : ''}
+      ${nearTxt0() ? `<div class="nearglow" style="--near:${(11 - Math.min(left, limLeft || 99)) / 10}">${nearTxt0()}</div>` : ''}
       <div class="up-text" id="ut"></div><div class="tapnext big2">本をタップ！</div><button class="btn small skipbtn">スキップ</button><button class="btn small skipall" id="skipall">結果へ直行</button>`, 'sum book');
     const bk = $('#bk'), bornBook = performance.now();
     const sparkle = () => { const p = mid(bk), t = TIER[plan.colors[step]]; FX.gather(p.x, p.y, t.th, 6 + plan.colors[step] * 5, { r: 150, life: 900 }); later(sparkle, 800); };
@@ -202,6 +256,7 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
       // 開く
       locked = true; bk.classList.add('opening');
       SFX.open(plan.best);
+      out.filter(x => x.rarity === 3 && picks.includes(x.id)).forEach(x => { const n = $('#sil_' + x.id); if (n) { n.classList.add('rev'); n.style.setProperty('--a', D.ATTRS[D.charById(x.id).attr].color); } });
       FX.gather(p.x, p.y, finalTier.th, 50, { r: 240, life: 500 });
       later(() => {
         FX.pillar(p.x, innerHeight, finalTier.th, { w: 90 + plan.best * 30, h: innerHeight, life: 900 });
