@@ -1267,14 +1267,24 @@ function result() {
 
 // ---- 仲間 ----
 // 仲間の絞り込みと並べ替え（dir: -1 が降順）
-const TF0 = { attr: 'all', race: 'all', rarity: 'all', role: 'all', ult: 'all', tr: 'all', st: 'all' };
+const TF0 = { attr: 'all', race: 'all', rarity: 'all', role: 'all', ult: 'all', tr: 'all', st: 'all', q: '' };
+const kana = t => String(t || '').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)).toLowerCase().replace(/\s+/g, '');
+const nameHit = (id, q) => !q || kana(D.charById(id).name).includes(kana(q));
+// 名前の検索欄：変換中は待ち、入力が止まったら絞り込む（入力欄の位置は保つ）
+function bindNameSearch(get, set) {
+  const el = document.querySelector('#tq'); if (!el) return; let timer = 0, comp = false;
+  const go = () => { set(el.value.trim()); render(); const n = document.querySelector('#tq'); if (n) { n.focus(); const l = n.value.length; try { n.setSelectionRange(l, l); } catch (e) {} } };
+  el.addEventListener('compositionstart', () => { comp = true; }); el.addEventListener('compositionend', () => { comp = false; clearTimeout(timer); timer = setTimeout(go, 150); });
+  el.addEventListener('input', () => { if (comp) return; clearTimeout(timer); timer = setTimeout(go, 250); });
+}
+const nameBox = (v) => `<div class="row" style="margin-bottom:6px"><input id="tq" class="grow" type="search" value="${esc(v)}" placeholder="名前で探す（ひらがなでもOK）" autocomplete="off" style="border:2px solid var(--line,#8a7a52);border-radius:10px;padding:8px 10px;font-size:15px;background:#fffaf0;color:#2b2140"></div>`;
 let tf = Object.assign({}, TF0), tsort = 'power', tdir = -1, topen = false;
 const SORTS = { power: ['戦力', (id, o) => K.charPower(S, id)], lv: ['レベル', (id, o) => o.lv], rarity: ['★の数', (id, o) => D.charById(id).rarity], stage: ['進化の段階', (id, o) => o.stage * 2 + (o.br ? 1 : 0)],
   aw: ['覚醒', (id, o) => o.aw || 0], atk: ['攻撃', id => K.stats(S, id).atk], hp: ['体力', id => K.stats(S, id).hp], attr: ['属性', id => Object.keys(D.ATTRS).indexOf(D.charById(id).attr)],
   race: ['種族', id => Object.keys(D.RACES).indexOf(D.charById(id).race)], role: ['役割', id => Object.keys(D.ROLES).indexOf(D.charById(id).role)], name: ['名前順', id => D.charById(id).name],
   added: ['追加順', id => D.CHARS.indexOf(D.charById(id))], zukan: ['図鑑の配置', id => D.ZUKAN_ORDER.indexOf(id)] };
 const teamList = () => {
-  const keep = id => { const c = D.charById(id), o = S.chars[id]; return (tf.attr === 'all' || c.attr === tf.attr) && (tf.race === 'all' || c.race === tf.race) && (tf.rarity === 'all' || c.rarity === +tf.rarity) && (tf.role === 'all' || c.role === tf.role)
+  const keep = id => { const c = D.charById(id), o = S.chars[id]; return nameHit(id, tf.q) && (tf.attr === 'all' || c.attr === tf.attr) && (tf.race === 'all' || c.race === tf.race) && (tf.rarity === 'all' || c.rarity === +tf.rarity) && (tf.role === 'all' || c.role === tf.role)
     && (tf.ult === 'all' || c.ult === tf.ult) && (tf.tr === 'all' || D.CTRAIT[id] === tf.tr)
     && (tf.st === 'all' || (tf.st === 'in' ? S.party.includes(id) : tf.st === 'out' ? !S.party.includes(id) : tf.st === 'up' ? (K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)) : tf.st === 'max' ? o.stage === 2 : tf.st === 'new' ? !!S.fresh[id] : true)); };
   const f = SORTS[tsort][1];
@@ -1283,7 +1293,7 @@ const teamList = () => {
 const sel1 = (key, label, opts) => `<label class="fsel"><small>${label}</small><select data-tf="${key}">${opts.map(([v, n]) => `<option value="${v}" ${String(tf[key]) === String(v) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 function teamFilterCard(total, shown) {
   const on = Object.keys(TF0).filter(k => tf[k] !== TF0[k]).length, usedTr = [...new Set(Object.keys(S.chars).map(id => D.CTRAIT[id]))].filter(k => D.CTRAITS[k]), usedUlt = [...new Set(Object.keys(S.chars).map(id => D.charById(id).ult))];
-  return `<div class="card fcard"><div class="row" style="align-items:center"><button class="btn small grow" id="fopen">${topen ? '▲' : '▼'} 絞り込み・並べ替え${on ? `（${on}件）` : ''}</button><span class="sub" style="margin:0 6px">${shown}/${total}体</span></div>
+  return `<div class="card fcard">${nameBox(tf.q)}<div class="row" style="align-items:center"><button class="btn small grow" id="fopen">${topen ? '▲' : '▼'} 絞り込み・並べ替え${on ? `（${on}件）` : ''}</button><span class="sub" style="margin:0 6px">${shown}/${total}体</span></div>
     ${topen ? `<div class="fgrid">
       ${sel1('attr', '属性', [['all', 'すべて']].concat(Object.entries(D.ATTRS).map(([k, v]) => [k, v.name])))}${sel1('race', '種族', [['all', 'すべて']].concat(Object.entries(D.RACES).map(([k, v]) => [k, v.name])))}
       ${sel1('rarity', '★', [['all', 'すべて'], [3, '★3'], [2, '★2'], [1, '★1']])}${sel1('role', '役割', [['all', 'すべて']].concat(Object.entries(D.ROLES).map(([k, v]) => [k, v.name])))}
@@ -1308,6 +1318,7 @@ function team() {
   const v = $('#view');
   v.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { tf.attr = b.dataset.f; render(); });
   v.querySelectorAll('[data-tf]').forEach(e => e.onchange = () => { tf[e.dataset.tf] = e.value; render(); });
+  bindNameSearch(() => tf.q, v => { tf.q = v; });
   $$('#fopen').onclick = () => { topen = !topen; render(); }; $$('#tsort') && ($$('#tsort').onchange = e => { tsort = e.target.value; render(); });
   $$('#tdir') && ($$('#tdir').onclick = () => { tdir = -tdir; render(); }); $$('#freset') && ($$('#freset').onclick = () => { tf = Object.assign({}, TF0); tsort = 'power'; tdir = -1; render(); });
   v.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => {
@@ -1522,18 +1533,18 @@ function menuView() {
     else if (it.st === false) lockInfo(it.lk);
     else it.go(); });
 }
-let zsort = 'rec';
+let zsort = 'rec', zq = '';
 const zukanList = () => {
   const ai = Object.keys(D.ATTRS), ri = Object.keys(D.RACES), idx = c => D.ZUKAN_ORDER.indexOf(c.id);
   const by = { rec: (a, b) => idx(a) - idx(b), added: () => 0, attr: (a, b) => ai.indexOf(a.attr) - ai.indexOf(b.attr) || b.rarity - a.rarity || idx(a) - idx(b), race: (a, b) => ri.indexOf(a.race) - ri.indexOf(b.race) || b.rarity - a.rarity || idx(a) - idx(b),
     kana: (a, b) => !!S.chars[b.id] - !!S.chars[a.id] || (S.chars[a.id] ? a.name.localeCompare(b.name, 'ja') : idx(a) - idx(b)), own: (a, b) => !!S.chars[b.id] - !!S.chars[a.id] || idx(a) - idx(b) };
-  return D.CHARS.slice().sort(by[zsort]);
+  return D.CHARS.filter(c => nameHit(c.id, zq)).sort(by[zsort]);
 };
 function more() {
   if (!msub) return menuView();
   const own = Object.keys(S.chars).length;
   const C = {
-    zukan: `    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div><div class="row" style="margin:6px 0;align-items:center"><label class="fsel grow"><small>並び</small><select id="zsort">${[['rec', 'おすすめ配置'], ['added', '追加順'], ['attr', '属性別'], ['race', '種族別'], ['kana', '名前順'], ['own', '持っている順']].map(([k, n]) => `<option value="${k}" ${zsort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><div class="grid">${lazy(zukanList().map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
+    zukan: `    <div class="card"><h2>図鑑 ${own}/${D.CHARS.length}</h2><div class="sub center">仲間を押すと、人物帳が読めます</div>${nameBox(zq)}<div class="row" style="margin:6px 0;align-items:center"><label class="fsel grow"><small>並び</small><select id="zsort">${[['rec', 'おすすめ配置'], ['added', '追加順'], ['attr', '属性別'], ['race', '種族別'], ['kana', '名前順'], ['own', '持っている順']].map(([k, n]) => `<option value="${k}" ${zsort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div><div class="grid">${lazy(zukanList().map(c => { const o = S.chars[c.id]; return o ? card(c.id, o.stage, o.br, { tag: 'button', attrs: `data-prof="${c.id}"` })
       : `<div class="cell hidden r${c.rarity}"><div class="pic">${A.shadow(c.id)}</div><span class="st">${stars(c.rarity)}</span><span class="nm">？？？</span></div>`; }).join(''))}</div></div>`,
     ach: `${achCard()}`,
     bond: `    <div class="card"><h2>相性と組み合わせ</h2><div class="sub">紅→翠→蒼→紅（矢印の先に強い）。金と紫は互いに強い。同じ属性3体、または5色そろいで効果。</div>
@@ -1573,6 +1584,7 @@ function more() {
   const ab = $('#abil'); if (ab) ab.onclick = abilityPop;
   const lgo = $('#lgo'); if (lgo) lgo.onclick = () => { loginPopup(); };
   $$('#zsort').onchange = e => { zsort = e.target.value; render(); };
+  bindNameSearch(() => zq, v => { zq = v; });
   $('#view').querySelectorAll('[data-prof]').forEach(b => b.onclick = () => profile(b.dataset.prof));
   const rw = $('#rewrite'); if (rw) rw.onclick = writeLine;
   const r2 = $('#revise2'); if (r2) r2.onclick = reviseAsk;

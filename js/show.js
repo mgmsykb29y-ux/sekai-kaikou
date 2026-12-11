@@ -155,7 +155,7 @@ SHOW.summon = (out, plan, { again, againOk, done, attr = '', picks = [], left = 
     const apply = v => {
       p = Math.max(0, Math.min(1, v)); card.classList.add('still');
       card.querySelector('.back').style.transform = `rotateY(${p * 180}deg)`; card.querySelector('.front').style.transform = `rotateY(${180 - p * 180}deg)`;
-      if (p > .5 && !shown3) { shown3 = true; card.className = `flip r${x.rarity} last still`; card.style.setProperty('--c', TIER[x.rarity].c); card.style.setProperty('--a', D.ATTRS[D.charById(x.id).attr].color); SFX.flip(x.rarity); }
+      if (p > .5 && !shown3) { shown3 = true; card.className = `flip r${x.rarity} last still${x.rarity === 3 ? ' mask' : ''}`; card.style.setProperty('--c', TIER[x.rarity].c); card.style.setProperty('--a', D.ATTRS[D.charById(x.id).attr].color); SFX.flip(x.rarity); }
     };
     const fin = () => {
       if (busy) return; busy = true; hint.remove();

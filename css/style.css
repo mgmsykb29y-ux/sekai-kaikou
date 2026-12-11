@@ -874,3 +874,8 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .lasthint{position:absolute;left:0;right:0;bottom:8%;text-align:center;font:19px var(--m);color:#fff;text-shadow:0 0 8px #a89ad8}
 .lasthint small{display:block;font:12px system-ui,sans-serif;opacity:.85;margin-top:2px}
 #show .e-voice.typed{min-height:1.6em;margin-top:6px;animation:none}
+
+/* 最後の1枚が虹のとき：めくっても中身は伏せたまま、大登場で初めて見せる */
+.flip.mask .front{background:conic-gradient(from 0deg,#ff4fa8,#ffe65a,#5fd8ff,#8b5bd1,#ff4fa8);animation:hue 1.2s linear infinite}
+.flip.mask .front>*{visibility:hidden}
+.flip.mask .front::after{content:'★★★';position:absolute;inset:0;display:grid;place-items:center;font:20px var(--m);color:#fff;text-shadow:0 0 10px #fff}
