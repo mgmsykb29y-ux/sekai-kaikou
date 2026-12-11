@@ -674,9 +674,11 @@ function target(b, side, who) {
 // ため撃ち：長押しの間は必殺を出さず、満タンから CHARGE_TIME でためきる（威力は最大 1+CHARGE_UP 倍）
 K.CHARGE_TIME = 2.5; K.CHARGE_UP = 0.8;
 K.hold = (b, slot, on) => { const u = b.units.find(x => x.slot === slot); if (u) u.hold = !!on && u.hp > 0; return u; };
+// ★3の攻撃役は必殺を1.15倍（支援・蘇生役との差を縮める調整）
+K.ultBoost = u => { const c = D.charById(u.id); return c && c.rarity === 3 && c.role === 'atk' ? 1.15 : 1; };
 function useUlt(b, u, ev) {
   u.gauge = 0; const charge = u.charge || 0; u.charge = 0;
-  const p = (1 + (u.ultLv - 1) * 0.12 + u.stage * 0.25) * (1 + (u.ultUp || 0)) * (1 + K.CHARGE_UP * charge);
+  const p = (1 + (u.ultLv - 1) * 0.12 + u.stage * 0.25) * (1 + (u.ultUp || 0)) * (1 + K.CHARGE_UP * charge) * K.ultBoost(u);
   ev.push({ type: 'ult', from: u, name: u.ultName, charge });
   if (u.ult === 'burst') { const l = alive(b.enemies).sort((x, y) => y.hp - x.hp); if (l[0]) hit(b, u, l[0], 9 * p, ev, true); }
   if (u.ult === 'nova') alive(b.enemies).forEach(e => hit(b, u, e, 3.6 * p, ev, true));
@@ -692,8 +694,8 @@ function useUlt(b, u, ev) {
   if (u.ult === 'haste') { b.haste = 6; foes().forEach(e => hit(b, u, e, 2.2 * p, ev, true)); }
   if (u.ult === 'revive' && !b.noheal) {
     const dead = b.units.filter(a => a.hp <= 0);
-    dead.forEach(a => { a.hp = a.max * 0.4; a.cd = 0.8; ev.push({ type: 'trait', unit: a, text: '復活！', id: 'revive', big: true }); });
-    team().forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 4.5 * p); if (v > 0) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } });
+    dead.forEach(a => { a.hp = a.max * 0.3; a.cd = 0.8; ev.push({ type: 'trait', unit: a, text: '復活！', id: 'revive', big: true }); });
+    team().forEach(a => { const v = Math.min(a.max - a.hp, u.atk * 4 * p); if (v > 0) { a.hp += v; ev.push({ type: 'heal', to: a, v }); } });
   }
   if (u.ult === 'rally') { b.rally = 6; b.rallyPow = 0.4 * p; alive(b.enemies).forEach(e => hit(b, u, e, 1.5 * p, ev, true)); }
   link(b, u, ev, p);
