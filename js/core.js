@@ -29,11 +29,11 @@ function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 };
 
 // ---- 改訂版（転生） ----
 // 版を重ねるとステージは最初に戻るが、仲間・育成・解放したものは残る。解放の判定は K.reach を使う
-K.reach = s => s.rev ? K.MAX_STAGE : s.cleared;
+K.reach = s => s.rev ? K.MAIN_MAX : s.cleared;
 K.REV_BONUS = 0.25; K.REV_IDLE = 0.1; K.REV_GROW = 1.5; K.REV_GROW_MAX = 5;
 K.REV_BASE = 1; // 改訂版の敵の強さの全体倍率（自動プレイの結果を見て調整）
 K.revMult = rev => K.REV_BASE * Math.pow(K.REV_GROW, Math.max(0, Math.min(rev, K.REV_GROW_MAX) - 1));
-K.canRevise = s => s.cleared >= K.MAX_STAGE;
+K.canRevise = s => s.cleared >= K.MAIN_MAX;
 K.revise = (s, vow = '') => {
   if (!K.canRevise(s)) return false;
   if (s.vow) s.vowsDone[s.vow] = (s.vowsDone[s.vow] || 0) + 1; // 前の版を誓約のまま読み切った
@@ -329,6 +329,7 @@ K.helperPick = (s, id, now) => { if (!K.helperList(now).some(c => c.id === id)) 
 
 // ---- ステージ ----
 K.MAX_STAGE = D.CHAPTERS.length * D.STAGES_PER_CHAPTER;
+K.MAIN_MAX = K.MAX_STAGE; // 本編の最後（物語の終わり・改訂版・果てなき書庫の基準）。後日譚の章を足しても動かさない
 K.stageInfo = n => {
   const ci = Math.min(D.CHAPTERS.length - 1, Math.floor((n - 1) / D.STAGES_PER_CHAPTER));
   const ch = D.CHAPTERS[ci], no = (n - 1) % D.STAGES_PER_CHAPTER + 1;
@@ -351,12 +352,13 @@ K.infoFor = (s, n) => {
   info.label = '改・' + info.label;
   return info;
 };
-K.enemyScaleFor = (s, n) => !s.rev ? K.enemyScale(n) : (D.SCALE_REV && D.SCALE_REV[n] || K.enemyScale(Math.min(K.MAX_STAGE, 100 + Math.round(n / 3)))) * K.revMult(s.rev);
+K.enemyScaleFor = (s, n) => !s.rev ? K.enemyScale(n) : (D.SCALE_REV && D.SCALE_REV[n] || K.enemyScale(Math.min(K.MAIN_MAX, 100 + Math.round(n / 3)))) * K.revMult(s.rev);
 K.recommendFor = (s, n, diff = 0) => (!s.rev ? K.recommend(n) : (D.REC_REV && D.REC_REV[n] || K.recommend(n)) * K.revMult(s.rev)) * D.DIFFS[diff].mult;
 // 51ステージからは伸びをゆるめる（育成の中心が覚醒になるため）
 K.PART2_GROW = 1.15;
 // 敵の強さは tools/balance.js が自動プレイから決めた表（js/balance.js）を使う。表が無い所は下の式
-K.enemyScale = n => D.SCALE && D.SCALE[n] ? D.SCALE[n] : K.baseScale(n);
+K.EPI_GROW = 1.22; // 本編のあとの後日譚（151〜）は1ステージごとにこれだけ伸びる
+K.enemyScale = n => D.SCALE && D.SCALE[n] ? D.SCALE[n] : n > K.MAIN_MAX && D.SCALE && D.SCALE[K.MAIN_MAX] ? D.SCALE[K.MAIN_MAX] * Math.pow(K.EPI_GROW, n - K.MAIN_MAX) : K.baseScale(n);
 K.baseScale = n => n > 50 ? K.enemyScale(50) * Math.pow(K.PART2_GROW, n - 50) : 9 * Math.pow(1.34, n - 1) * (1 + n * 0.12) * (n > 10 ? 1.6 : 1) * (n > 20 ? 1.8 : 1) * (n > 30 ? 2 : 1) * (n > 40 ? 2 : 1);
 K.reward = n => ({ ink: Math.floor(60 * Math.pow(1.17, n - 1) * (1 + n * 0.15)), paper: Math.floor(8 + n * n * 0.9) });
 K.idleRate = s => { // 1秒あたり
@@ -474,7 +476,7 @@ K.rwOpen = (s, r) => r.secret ? !!s.beaten[r.secret] : r.unlock <= K.reach(s);
 K.maxRewrites = s => K.heroRank(s) >= 5 ? 3 : K.heroRank(s) >= 2 ? 2 : 1;
 // 特別なボス：部の区切りの章の10話目と、裏の頁。数回に一度、全体への大技を出す
 K.SIG_EVERY = 4; K.SIG_POWER = 0.45;
-K.special = info => info.boss && info.no === D.STAGES_PER_CHAPTER && info.ci % 5 === 4 ? D.SIGS[['part1', 'part2', 'final'][Math.floor(info.ci / 5)]] : null;
+K.special = info => info.boss && info.no === D.STAGES_PER_CHAPTER && info.ch.sig ? D.SIGS[info.ch.sig] : info.boss && info.no === D.STAGES_PER_CHAPTER && info.ci % 5 === 4 ? D.SIGS[['part1', 'part2', 'final'][Math.floor(info.ci / 5)]] : null;
 K.diffOpen = (s, n, d) => d === 0 || (d === 1 ? n <= s.cleared : n <= s.hard);
 K.newBattle = (s, n, rnd = Math.random, diff = 0) => {
   const info = K.infoFor(s, n), m = D.DIFFS[diff].mult;
@@ -618,7 +620,7 @@ K.tapBattle = b => {
   return true;
 };
 // 推奨戦力：この戦力を目安に挑むと勝ち目がある（表は tools/balance.js が作る）
-K.recommend = n => D.REC && D.REC[n] || 0;
+K.recommend = n => D.REC && D.REC[n] || (n > K.MAIN_MAX && D.REC && D.REC[K.MAIN_MAX] ? D.REC[K.MAIN_MAX] * Math.pow(K.EPI_GROW, n - K.MAIN_MAX) : 0);
 K.hiddenRecommend = id => D.REC_HIDDEN && D.REC_HIDDEN[id] || 0;
 K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >= rec * 0.9 ? 'ok' : 'hard';
 const alive = l => l.filter(x => x.hp > 0);
@@ -930,16 +932,16 @@ K.newSwarm = (s, tier, rnd = Math.random) => {
 };
 // ---- 果てなき書庫：終わりのない階。敵は1階ごとに強くなり続ける ----
 K.TOWER_GROW = 1.08; K.TOWER_BASE = 0.45;
-K.towerOpen = s => K.reach(s) >= K.MAX_STAGE;
+K.towerOpen = s => K.reach(s) >= K.MAIN_MAX;
 K.towerCond = n => {
   const x = D.TOWER_CONDS[Math.floor((n - 1) / 10) % D.TOWER_CONDS.length];
   if (x.id !== 'color') return x;
   const attr = Object.keys(D.ATTRS)[Math.floor((n - 1) / 80) % 5];
   return Object.assign({}, x, { attr, text: D.ATTRS[attr].name + x.text });
 };
-K.towerScale = n => K.enemyScale(K.MAX_STAGE - (n % 5 === 0 ? 0 : 1)) * K.TOWER_BASE * Math.pow(K.TOWER_GROW, n - 1) * K.towerCond(n).k * (n % 5 === 0 ? K.TOWER_BOSS : 1);
+K.towerScale = n => K.enemyScale(K.MAIN_MAX - (n % 5 === 0 ? 0 : 1)) * K.TOWER_BASE * Math.pow(K.TOWER_GROW, n - 1) * K.towerCond(n).k * (n % 5 === 0 ? K.TOWER_BOSS : 1);
 K.TOWER_BOSS = 0.6;
-K.towerRecommend = n => (K.recommend(K.MAX_STAGE) || 0) * K.TOWER_BASE * Math.pow(K.TOWER_GROW, n - 1);
+K.towerRecommend = n => (K.recommend(K.MAIN_MAX) || 0) * K.TOWER_BASE * Math.pow(K.TOWER_GROW, n - 1);
 // 同じ階には、いつも同じ敵と性質が出る
 K.towerInfo = n => {
   const mobs = D.CHAPTERS.flatMap(c => c.enemies), bosses = D.CHAPTERS.map(c => c.boss);
@@ -948,10 +950,10 @@ K.towerInfo = n => {
   const traits = [];
   for (let i = 0; traits.length < count; i++) { const t = all[(n * 5 + i * 3 + Math.floor(i / all.length)) % all.length]; if (!traits.includes(t)) traits.push(t); }
   const enemies = [0, 1, 2, 3].map(i => mobs[(n * 11 + i * 23) % mobs.length]);
-  return { n: K.MAX_STAGE, ci: 0, no: 0, boss, traits, label: `書庫 ${n}階`, ch: { id: bg, name: '果てなき書庫', enemies, boss: bosses[(n / 5 | 0) * 4 % bosses.length] } };
+  return { n: K.MAIN_MAX, ci: 0, no: 0, boss, traits, label: `書庫 ${n}階`, ch: { id: bg, name: '果てなき書庫', enemies, boss: bosses[(n / 5 | 0) * 4 % bosses.length] } };
 };
 K.newTower = (s, n, rnd = Math.random) => {
-  const cond = K.towerCond(n), b = make(s, K.MAX_STAGE, rnd, K.towerInfo(n), K.towerScale(n));
+  const cond = K.towerCond(n), b = make(s, K.MAIN_MAX, rnd, K.towerInfo(n), K.towerScale(n));
   b.tower = n; b.cond = cond; b.waves = 1; b.wave = 0; b.special = null;
   if (cond.id === 'norw') b.rw = [];
   if (cond.id === 'noheal') b.noheal = true;
@@ -1243,7 +1245,7 @@ K.finish = (s, b, now = Date.now()) => {
   }
   if (b.tower) {
     // 初めて踏破した階だけ報酬。能力が際限なく伸びないよう、ほうびは控えめにして記録と称号を中心にする
-    const n = b.tower, first = n === s.tower + 1, r = K.reward(K.MAX_STAGE);
+    const n = b.tower, first = n === s.tower + 1, r = K.reward(K.MAIN_MAX);
     const got = { ink: first ? Math.floor(r.ink * loot) : 0, paper: first ? Math.floor(r.paper * loot) : 0, shiori: first ? (n % 10 === 0 ? 300 : 20) : 0, first, tower: n, title: '' };
     if (first) { const before = K.towerTitle(s.tower); s.tower = n; s.wins = (s.wins || 0) + 1; if (K.towerTitle(n) !== before) got.title = K.towerTitle(n); }
     s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
@@ -1264,13 +1266,13 @@ K.finish = (s, b, now = Date.now()) => {
     return got;
   }
   if (b.diff) {
-    const df = D.DIFFS[b.diff], key = b.diff === 1 ? 'hard' : 'vhard', r = K.reward(s.rev ? K.MAX_STAGE : b.n), first = b.n > s[key];
+    const df = D.DIFFS[b.diff], key = b.diff === 1 ? 'hard' : 'vhard', r = K.reward(s.rev ? K.MAIN_MAX : b.n), first = b.n > s[key];
     const got = { ink: Math.floor(r.ink * df.reward * loot), paper: Math.floor(r.paper * df.reward * loot), shiori: first ? (b.info.boss ? df.firstBoss : df.first) : 0, first: false, diff: b.diff, firstDiff: first };
     if (first) { s[key] = b.n; s.wins = (s.wins || 0) + 1; }
     s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
     return got;
   }
-  const first = b.n > s.cleared, r = K.reward(s.rev ? K.MAX_STAGE : b.n);
+  const first = b.n > s.cleared, r = K.reward(s.rev ? K.MAIN_MAX : b.n);
   const got = { ink: Math.floor(r.ink * loot), paper: Math.floor(r.paper * loot), shiori: 0, first };
   if (first && s.rev) { const vw = K.vowOf(s); got.sumi = Math.ceil(K.sumiDrop(b.n) * (1 + (vw ? vw.sumi : 0))); s.sumi += got.sumi; }
   if (first) { s.cleared = b.n; got.ink *= 3; got.paper *= 3; got.shiori = b.info.boss ? K.SHIORI_BOSS : K.SHIORI_FIRST; s.wins = (s.wins || 0) + 1; }

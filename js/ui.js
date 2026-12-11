@@ -1252,7 +1252,7 @@ function result() {
   if (got.first && info.no === D.STAGES_PER_CHAPTER) {
     const end = D.PART_END.find(p => p.at === b.n);
     close();
-    const last = b.n === K.MAX_STAGE;
+    const last = b.n === K.MAIN_MAX;
     // 改訂版では物語は読み返さず、章の読了だけ知らせる。最後は続きの一行を書き直す
     if (S.rev) return SHOW.cards([{ kind: 'clear', kicker: `第${S.rev + 1}版　第${info.ci + 1}章`, title: info.ch.name + '　読了', sub: '', bg: info.ch.id }].concat(news), last ? writeLine : null);
     const part = () => end && story(end.title, end.lines, () => last ? writeLine() : SHOW.cards([{ kind: 'part', kicker: '読了', title: end.title, sub: '物語は、次の頁へ', bg: 'title' }]), last ? 'asa' : undefined);
@@ -1613,7 +1613,7 @@ function more() {
 function titleScreen() {
   titleUp = true; BGM.play('title');
   const n = D.NOTES[0];
-  const o = overlay(`<div class="tscr">${K.reach(S) >= K.MAX_STAGE ? '<img class="whale tem" src="img/ui/whale.webp" alt="">' : '<img class="emblem tem" src="img/ui/bk_emblem.webp" alt="">'}<div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(HERO().name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
+  const o = overlay(`<div class="tscr">${K.reach(S) >= K.MAIN_MAX ? '<img class="whale tem" src="img/ui/whale.webp" alt="">' : '<img class="emblem tem" src="img/ui/bk_emblem.webp" alt="">'}<div class="logo tlogo">セカイ改稿録</div><div class="tsub">${esc(HERO().name || '')}${S.rev ? `　${K.title(S)}　第${S.rev + 1}版` : ''}</div>
     <div class="ttap">タップしてはじめる</div>
     <button class="btn small tnews" id="tnews">おしらせ${K.newsCount ? '' : ''}</button><div class="tpanel" id="tpanel" hidden><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">・${x}</div>`).join('')}</div>
     <div class="tver">Ver.${D.VERSION}</div></div>`, 'title');

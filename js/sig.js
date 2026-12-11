@@ -206,6 +206,31 @@ const FXS = {
     FX.glow(rect.left + rect.width * .5, rect.bottom, '#d8ffb0', 360, { delay: hit - FX.dur(200), life: 700 });
     burst(targets, t, hit, true);
   },
+  // 逆さ文字の梟：翠の大きな目が開き、左右反転した文字が降る
+  owl({ from, targets, rect, hit }) {
+    const t = th(['#3a9a6a', '#e8ffd0', '#ffffff'], 'paper', 260); omen(from, t);
+    each(3, i => FX.ring(from.x, from.y, i % 2 ? '#e8ffd0' : '#3a9a6a', 70 + i * 90, { width: 9, delay: FX.dur(250 + i * 140), life: 900, squash: .8 }));
+    each(46, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: 'paper', size: rand(12, 24), life: 600, delay: FX.dur(300 + i * 18), from: rect.height * .95, spin: -3 }));
+    targets.forEach((q, i) => FX.glow(q.x, q.y - 30, '#e8ffd0', 90, { delay: hit - FX.dur(150) + FX.dur(i * 40), life: 500 }));
+    burst(targets, t, hit, true);
+  },
+  // 空洞の紐騎士：蒼い栞の紐が走り、鎧の形に編まれて薙ぐ
+  knight({ from, targets, rect, hit }) {
+    const t = th(['#3a58c8', '#c8d8ff', '#ffffff'], 'frame', 200); omen(from, t);
+    each(10, i => FX.line(from.x, from.y, rect.left + rand(0, rect.width), rect.top + rand(.4, 1) * rect.height, th(['#1a2a7a', '#8aa8ff', '#ffffff']), { width: 6, delay: FX.dur(250 + i * 45), life: 520 }));
+    targets.forEach((q, i) => each(3, k => FX.slash(q.x - 80, q.y - 50 + k * 28, th(['#8aa8ff', '#ffffff', '#ffffff']), 0, 170, { width: 8, delay: hit - FX.dur(140) + FX.dur(i * 30 + k * 25), life: 400 })));
+    FX.glow(from.x, from.y, '#c8d8ff', 300, { delay: hit - FX.dur(250), life: 600 });
+    burst(targets, t, hit, true);
+  },
+  // 栞の鎖の釣り鐘：鐘が鳴り、金の輪が広がって鎖が降る
+  bell({ from, targets, rect, hit }) {
+    const t = th(['#e0a820', '#fff0a0', '#ffffff'], 'star', 120); omen(from, t);
+    each(9, i => FX.ring(from.x, from.y, i % 2 ? '#fff0a0' : '#e0a820', 60 + i * 58, { width: 10, delay: FX.dur(280 + i * 105), life: 950, squash: .6 }));
+    each(7, i => FX.line(rect.left + rect.width * (.08 + i * .14), rect.top, rect.left + rect.width * (.08 + i * .14), rect.bottom, th(['#8a6a10', '#ffe070', '#ffffff']), { width: 6, delay: FX.dur(420 + i * 55), life: 520 }));
+    FX.flash('#fff0a0', { alpha: .5, life: 480, delay: hit - FX.dur(120) });
+    FX.glow(rect.left + rect.width * .5, rect.top + rect.height * .45, '#ffffff', 460, { delay: hit - FX.dur(250), life: 900 });
+    burst(targets, t, hit, true);
+  },
   // 花冷えの吹雪：桜の花びらが渦を巻いて吹きつける
   sakura({ from, targets, rect, hit }) {
     const t = th(['#ff8fb8', '#ffe0ec', '#ffffff'], 'petal', 340); omen(from, t);

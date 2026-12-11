@@ -1,8 +1,8 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.strictEqual(D.CHARS.length, 227);
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), [108, 70, 49]);
+assert.ok(D.CHARS.length === 227 || D.CHARS.length === 237, '仲間の数（下準備を当てると237）');
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : [108, 76, 53]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -20,14 +20,15 @@ const e = K.newState(0); e.cleared = 50; e.ink = 1e12; e.paper = 1e9; K.levelUp(
 assert(K.evolve(e, 'poston', 0)); assert(K.charPower(e, 'poston') / before >= 19.9);
 const fs = require('fs');
 assert(fs.readFileSync(__dirname + '/../sw.js', 'utf8').includes(`const VERSION = '${D.VERSION}';`), 'sw.js の版をそろえる');
-D.IMAGES.forEach(k => assert(fs.existsSync(__dirname + `/../img/c/${k}.webp`), k + ' の絵がない'));
+const NX = global.__next || { img: new Set(), ch: new Set() };
+D.IMAGES.forEach(k => NX.img.has(k) || assert(fs.existsSync(__dirname + `/../img/c/${k}.webp`), k + ' の絵がない'));
 D.CHAPTERS.forEach(c => c.enemies.concat([c.boss]).forEach(e => assert(D.IMAGES.includes(e[4]), e[0] + ' の絵が未登録')));
-D.CHARS.forEach(c => assert(fs.existsSync(__dirname + `/../img/s/${c.id}.webp`), c.id + ' の影絵がない（tools/silhouette.py）'));
+D.CHARS.forEach(c => NX.ch.has(c.id) || assert(fs.existsSync(__dirname + `/../img/s/${c.id}.webp`), c.id + ' の影絵がない（tools/silhouette.py）'));
 const have = new Set(fs.readFileSync(__dirname + '/../fonts/chars.txt', 'utf8'));
 const used = ['data', 'core', 'art', 'scene', 'ui', 'show', 'guide'].map(n => fs.readFileSync(__dirname + `/../js/${n}.js`, 'utf8')).join('');
 const lack = [...new Set([...used].filter(c => /[\u3040-\u30ff\u4e00-\u9fff]/.test(c) && !have.has(c)))];
 assert.strictEqual(lack.join(''), '', 'フォントに無い字（tools/font.py）');
-D.BGS.forEach(k => assert(fs.existsSync(__dirname + `/../img/bg/${k}.webp`), k + ' の背景がない'));
+D.BGS.forEach(k => k === 'tenkai' && global.__next || assert(fs.existsSync(__dirname + `/../img/bg/${k}.webp`), k + ' の背景がない'));
 assert.strictEqual(D.HIDDEN.length, 9);
 D.CHAPTERS.slice(5).forEach(c => ['intro', 'mid', 'pre', 'outro'].forEach(k => assert(Array.isArray(c[k]) && c[k].length >= 4, c.name + ' ' + k)));
 D.HIDDEN.forEach(h => assert(D.IMAGES.includes(h.img) && D.BGS.includes(h.bg), h.name));
@@ -54,7 +55,7 @@ const rb = mk('regen', false); rb.enemies[0].hp = rb.enemies[0].max / 2; rb.unit
 const th = mk('thorn', false); th.units.forEach(u => { u.cd = 0; }); K.step(th, 0.01); assert(th.units.some(u => u.hp < u.max) , '反撃'); assert(th.units.every(u => u.hp > 0));
 D.HIDDEN[0].traits = keep;
 // 第2部
-assert.strictEqual(K.MAX_STAGE, 150);
+assert.strictEqual(K.MAIN_MAX, 150);
 // 人物帳は全員分
 const GR = require('../js/lore2.js'); D.CHARS.forEach(c => assert(GR.G[c.id] && GR.G[c.id].length === 4 && GR.G[c.id].every(Boolean), c.id + ' の進化後の人物帳'));
 Object.keys(D.BRANCH).forEach(id => assert(GR.B[id] && GR.B[id].length === 2, id + ' の分岐の人物帳'));
@@ -89,7 +90,8 @@ for (let i = 0; i < 3000; i++) {
 }
 // 難易度の表：全ステージにあって、先ほど強い
 require('../js/balance.js');
-for (let n = 1; n <= K.MAX_STAGE; n++) { assert(D.SCALE[n] > 0 && D.REC[n] > 0, 'balance ' + n); assert(n === 1 || D.REC[n] >= D.REC[n - 1], 'grow ' + n); const m = n % 5 ? n - (n % 5 === 1 ? 2 : 1) : n - 5; assert(m < 1 || D.SCALE[n] >= D.SCALE[m], 'scale ' + n); }
+for (let n = 1; n <= K.MAIN_MAX; n++) { assert(D.SCALE[n] > 0 && D.REC[n] > 0, 'balance ' + n); assert(n === 1 || D.REC[n] >= D.REC[n - 1], 'grow ' + n); const m = n % 5 ? n - (n % 5 === 1 ? 2 : 1) : n - 5; assert(m < 1 || D.SCALE[n] >= D.SCALE[m], 'scale ' + n); }
+for (let n = K.MAIN_MAX + 1; n <= K.MAX_STAGE; n++) assert(K.enemyScale(n) > K.enemyScale(n - 1) && K.recommend(n) > K.recommend(n - 1), '後日譚 ' + n);
 D.HIDDEN.forEach(h => assert(K.hiddenRecommend(h.id) > 0));
 assert.deepStrictEqual([K.danger(120, 100), K.danger(95, 100), K.danger(50, 100)], ['easy', 'ok', 'hard']);
 // タップは連打しても頭打ち
@@ -131,7 +133,7 @@ console.log('ok');
 
 // ---- しおり飾り・特別な頁・ため撃ち ----
 {
-  assert.strictEqual(D.CHARMS.length, 20);
+  assert.strictEqual(D.CHARMS.length, D.CHARS.length === 237 ? 21 : 20);
   assert.deepStrictEqual([0, 1, 2, 4, 45, 46].map(K.charmLv), [0, 1, 2, 3, 9, 10]);
   const s = K.newState(0); s.cleared = 30;
   assert(!K.setCharm(s, 'poston', 'c_beni'));
@@ -204,13 +206,13 @@ console.log('ok2');
 
 // ---- 改訂版 ----
 {
-  const s = K.newState(0); s.cleared = K.MAX_STAGE - 1;
+  const s = K.newState(0); s.cleared = K.MAIN_MAX - 1;
   assert.strictEqual(K.revise(s), false);
-  s.cleared = K.MAX_STAGE; const p0 = K.power(s), idle = K.idleRate(s).ink;
+  s.cleared = K.MAIN_MAX; const p0 = K.power(s), idle = K.idleRate(s).ink;
   assert(K.revise(s)); assert.strictEqual(s.cleared, 0); assert.strictEqual(s.rev, 1);
-  assert(K.power(s) > p0); assert(K.idleRate(s).ink > idle); assert.strictEqual(K.reach(s), K.MAX_STAGE);
+  assert(K.power(s) > p0); assert(K.idleRate(s).ink > idle); assert.strictEqual(K.reach(s), K.MAIN_MAX);
   assert(K.shopOpen(s)); assert.strictEqual(K.awMax(s), K.AW_MAX); assert.strictEqual(K.title(s), D.TITLES[0]);
-  assert.strictEqual(K.scenesBefore(s, 1).length, 0); assert(K.library(s).length === D.CHAPTERS.length);
+  assert.strictEqual(K.scenesBefore(s, 1).length, 0); assert(K.library(s).length === K.MAIN_MAX / D.STAGES_PER_CHAPTER);
   assert(K.infoFor(s, 10).traits.includes('rage')); assert(K.infoFor(s, 5).traits.includes('veil'));
   assert(K.newBattle(s, 1).enemies[0].max > K.plainBattle(s, 1).enemies[0].max);
   const got = K.finish(s, Object.assign(K.newBattle(s, 5), { over: 1 }), 0); assert.strictEqual(got.sumi, 2); assert.strictEqual(s.sumi, 2);
@@ -221,7 +223,7 @@ console.log('ok2');
   assert.strictEqual(K.shu(s, 'natsuki'), false);
   const r = K.decode(K.encode(s), 1); assert.strictEqual(r.rev, 1); assert.strictEqual(r.chars.natsuki.shu, 1);
   assert.strictEqual(Object.keys(D.SHU).length, 54); Object.keys(D.SHU).forEach(id => assert(D.charById(id) && D.SHU[id].length === 4));
-  for (let n = 1; n <= K.MAX_STAGE; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
+  for (let n = 1; n <= K.MAIN_MAX; n++) assert(D.SCALE_REV[n] > 0 && D.REC_REV[n] > 0);
   console.log('ok6');
 }
 
@@ -237,7 +239,7 @@ console.log('ok2');
 
 // ---- 果てなき書庫 ----
 {
-  const s = K.newState(0); assert(!K.towerOpen(s)); s.cleared = K.MAX_STAGE; assert(K.towerOpen(s));
+  const s = K.newState(0); assert(!K.towerOpen(s)); s.cleared = K.MAIN_MAX; assert(K.towerOpen(s));
   ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => s.chars[id] = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); s.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
   assert(K.towerScale(300) > K.towerScale(200) * 1000 && isFinite(K.towerScale(2000)));
   assert.strictEqual(K.towerCond(1).id, 'none'); assert.strictEqual(K.towerCond(81).id, 'none');
@@ -364,9 +366,9 @@ console.log('ok2');
   // 隠し改稿語は裏の主を倒すまで使えない
   s.rewrites = ['blank']; assert(!K.newBattle(s, 3).rw.includes('blank')); s.beaten.draft = 1; assert(K.newBattle(s, 3).rw.includes('blank'));
   // 誓約
-  const r = K.newState(0); r.cleared = K.MAX_STAGE; ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => r.chars[id] = { lv: 5, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); r.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
+  const r = K.newState(0); r.cleared = K.MAIN_MAX; ['leo', 'mio', 'moko', 'fuku', 'zero'].forEach(id => r.chars[id] = { lv: 5, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }); r.party = ['leo', 'mio', 'moko', 'fuku', 'zero'];
   assert(K.revise(r, 'few')); assert.strictEqual(K.newBattle(r, 3).units.length, 3); assert.strictEqual(K.theme(r).id, 'thorn');
-  r.cleared = K.MAX_STAGE; K.revise(r, ''); assert.strictEqual(r.vowsDone.few, 1); assert.strictEqual(K.vowTotal(r), 1);
+  r.cleared = K.MAIN_MAX; K.revise(r, ''); assert.strictEqual(r.vowsDone.few, 1); assert.strictEqual(K.vowTotal(r), 1);
   assert.strictEqual(K.decode(K.encode(r), 1).vowsDone.few, 1);
   console.log('ok14');
 }
@@ -444,8 +446,8 @@ console.log('ok17');
 }
 { // 週替わりイベント
   const mon = Date.UTC(2026, 11, 6, 16), now = i => mon + i * 7 * 86400000; // 2026-12-07(月) JST 1:00
-  const seq = [0, 1, 2, 3, 4, 5, 6].map(i => K.evNow(now(i)).id);
-  assert.strictEqual(seq[0], seq[6]); assert.strictEqual(new Set(seq.slice(0, 6)).size, 6);
+  const NE = D.EVENTS.length, seq = Array.from({ length: NE + 1 }, (_, i) => K.evNow(now(i)).id);
+  assert.strictEqual(seq[0], seq[NE]); assert.strictEqual(new Set(seq.slice(0, NE)).size, NE);
   assert.strictEqual(K.evNow(now(0) + 5 * 86400000).id, seq[0]); // 同じ週のあいだは同じ
   assert.ok(K.evLeft(now(0)) > 6 * 86400000 && K.evLeft(now(0)) <= 7 * 86400000);
   D.EVENTS.forEach(e => { assert.ok(D.IMAGES.includes(e.img)); assert.ok(D.SIGS[e.sig] && require('../js/sig.js').names.includes(D.SIGS[e.sig].fx)); assert.ok(K.charm('c_' + e.attr)); });
@@ -480,7 +482,7 @@ console.log('ok17');
   const t = Date.UTC(2026, 11, 10, 3), g = K.finish(s, b, t); assert.ok(g.first && g.shiori === K.DS[0].shiori && s.charms.c_kami >= 3);
   for (let i = 0; i < 5; i++) { const b2 = K.newDescent(s, 0, () => 0.5); b2.over = 1; K.finish(s, b2, t); }
   assert.strictEqual(s.ds.n, K.DS_DAILY); assert.strictEqual(K.dsLeft(s, t), 0); assert.strictEqual(K.dsLeft(s, t + 86400000), K.DS_DAILY);
-  assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), t).ds.f, [1, 0, 0]);
+  assert.deepStrictEqual(K.sanitize(JSON.parse(JSON.stringify(s)), t).ds.f, D.DESCENTS.map((_, i) => i === 0 ? 1 : 0));
   console.log('ok24');
 }
 { // 季節の年版・幕間・称号
@@ -567,7 +569,7 @@ console.log('ok17');
   g = run(0, 3); assert.ok(!g.first && K.dsTc(s, 0) === 4);
   assert.ok(K.dsRecommend(K.newDescent(s, 0, Math.random, 3)) > K.dsRecommend(K.newDescent(s, 0, Math.random, 0)) * 4);
   const z = K.sanitize(JSON.parse(JSON.stringify(s)), now); assert.deepStrictEqual(z.ds.tc, s.ds.tc); assert.deepStrictEqual(z.emb, s.emb);
-  assert.ok(D.EMBLEMS.length === 3 && D.DESCENTS.every(e => K.charm(e.gold)));
+  assert.ok(D.EMBLEMS.length === D.DESCENTS.length && D.DESCENTS.every(e => K.charm(e.gold)));
   console.log('ok-dstier');
 }
 // ---- 撃破の一幕 ----
@@ -609,7 +611,7 @@ console.log('ok-link');
 {
   const SK = require('../js/skill.js');
   assert.deepStrictEqual(Object.keys(SK).sort(), D.CHARS.map(c => c.id).sort());
-  assert.strictEqual(new Set(Object.values(SK).map(x => x.name)).size, 227, '友情スキルの名前は重ならない');
+  assert.strictEqual(new Set(Object.values(SK).map(x => x.name)).size, D.CHARS.length, '友情スキルの名前は重ならない');
   Object.values(SK).forEach(x => assert(D.SK_TYPES[x.t]));
   assert(K.skillPow(2, 1) > K.skillPow(2, 0) && K.skillPow(2, 0) > K.skillPow(0, 0));
   const s = K.newState(1000); const ids = D.CHARS.slice(0, 5).map(c => c.id);
