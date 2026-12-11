@@ -4,3 +4,7 @@ chars_A〜E：仲間10体（各シート 上段・下段の2体×3段階）。mo
 2026-12-11 祭り追加（1日目）：sheet_*.webp が元シート、cut/ が切り抜き。
  世界本の日：mob_a1_{thorn,letter,wrap}・boss_a1_rosebook・item_a1_rose、仲間 sanjo/sasae/ibara/musha ×{0,1,2}
  月例：karuta/fuki/awase/shabo ×{0,1,2}
+2026-12-11 祭り追加（2日目）：
+ 子どもの日：mob_a2_{koi,turtle,iris}・boss_a2_koi・item_a2_koi、仲間 daisho/shoki ×{0,1,2}
+ 七夕：mob_a3_{tanzaku,sasa,spider}・boss_a3_loom・item_a3_tanzaku、仲間 kasasagi/negai ×{0,1,2}
+ 月例：daruma/june ×{0,1,2}
