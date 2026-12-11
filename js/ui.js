@@ -56,7 +56,16 @@ function drawTabs() {
   nav.hidden = !show; if (!show) return;
   nav.innerHTML = `<button id="nvMenu"><img class="tic" src="img/ui/ui_menu.webp" alt="">メニューへ</button><button id="nvHome"><img class="tic" src="img/ui/ui_home.webp" alt="">ホームへ</button>`;
 }
-function go(t) { if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; msub = null; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
+const OPLOG = [], ERRLOG = [];
+const logOp = t => { OPLOG.push(new Date().toTimeString().slice(0, 8) + ' ' + t); if (OPLOG.length > 30) OPLOG.shift(); };
+window.addEventListener('error', e => { ERRLOG.push((e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); if (ERRLOG.length > 5) ERRLOG.shift(); });
+function bugMemo() {
+  const p = S.party.filter(Boolean).map(id => { const c = D.charById(id), o = S.chars[id] || {}; return c.name + ' Lv' + (o.lv || '?'); }).join('、');
+  return ['【セカイ改稿録 不具合メモ】', '版：' + D.VERSION, '日時：' + new Date().toLocaleString('ja-JP'), '端末：' + navigator.userAgent.slice(0, 120), '画面：' + tab + (msub ? '/' + msub : ''),
+    '進行：読了' + S.cleared + '／版' + ((S.rev || 0) + 1) + '／' + (S.hero ? S.hero.name : '未作成'), '編成：' + p, '設定：速度×' + S.speed + (S.lite ? '／ひかえめ' : ''),
+    '直前の操作：', ...OPLOG.slice(-12), ERRLOG.length ? 'エラー：' : '', ...ERRLOG, '', '（ここに、何が起きたかを書いてください）'].filter(x => x !== '').join('\n');
+}
+function go(t) { logOp('画面:' + t); if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; msub = null; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.id === 'nvHome' ? 'home' : 'more'); });
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.tap(); });
 function setBg() {
@@ -735,6 +744,7 @@ function questNews() { // 頼まれごとの報酬で新しい仲間が加わっ
 }
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
+  logOp('戦闘:' + n + (hid ? ' 裏' + hid : '') + (trial ? ' 特別' : '') + (mat ? ' 曜日' : '') + (tower ? ' 書庫' : '') + (swarm ? ' 群れ' : ''));
   stopBattle(); PRESS.reset();
   battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ss:') ? K.newSeason(S, +mat.slice(3)) : String(mat).startsWith('ds:') ? K.newDescent(S, K.dsIdx(mat), undefined, K.dsTier(mat)) : String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('fs:') ? K.newFest(S, +mat.slice(3)) : String(mat).startsWith('xt:') ? K.newExtreme(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
   const me = battle, info = battle.info;
@@ -1538,7 +1548,7 @@ function more() {
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
     ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}`,
-    set: `<div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div>${K.redoOpen(S) ? '<button class="btn small wide" id="redo2" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}</div>`,
+    set: `<div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div> <button class="btn small wide" id="bugmemo" style="margin-top:8px">不具合メモをコピー</button>${K.redoOpen(S) ? '<button class="btn small wide" id="redo2" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}</div>`,
     data: `<div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
@@ -1574,6 +1584,7 @@ function more() {
   });
   $('#view').querySelectorAll('[data-st]').forEach(b => b.onclick = () => { const [i, j] = b.dataset.st.split('-').map(Number), x = lib[i].list[j]; story(lib[i].name + '　' + x.title, x.lines); });
   { const r2 = $('#redo2'); if (r2) r2.onclick = redoAsk; }
+  { const bm = $('#bugmemo'); if (bm) bm.onclick = () => { const t = bugMemo(); const done = () => { bm.textContent = 'コピーしました。連絡に貼りつけてください'; setTimeout(() => { bm.textContent = '不具合メモをコピー'; }, 2500); }; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(done).catch(() => { const o = overlay(`<div class="box"><h2>不具合メモ</h2><textarea readonly rows="9" style="width:100%">${esc(t)}</textarea><button class="btn pri wide" id="c">閉じる</button></div>`); $('#c', o).onclick = closeOverlay; $('textarea', o).select(); }); }; }
   $$('#replay').onclick = () => { go('home'); GUIDE.start(true); };
   $$('#bgm').onclick = () => { S.bgm = (BGM.volume + 2) % 3; BGM.volume = S.bgm; SFX.unlock(); BGM.setVolume(S.bgm); save(); render(); };
   $$('#se').onclick = () => { SFX.volume = S.se = (SFX.volume + 2) % 3; save(); SFX.unlock(); setTimeout(() => SFX.levelUp(), 80); render(); };
