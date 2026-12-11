@@ -1335,7 +1335,7 @@ function detail(id) {
       ${row('攻撃', f(t.atk), '体力', f(t.hp))}
       ${row('種族', raceIc(c.race) + D.RACES[c.race].name, '役割', roleIc(c.role) + D.ROLES[c.role].name)}
       ${row('得意属性', D.ATTRS[c.attr].strong.map(a => D.ATTRS[a].name).join(''), '得意種族', D.RACES[D.RACES[c.race].strong].name)}
-      ${row('限界突破', `${o.lb}/5（+${Math.round(D.RARITY[c.rarity].lb * o.lb * 100)}%）`, '必殺Lv', o.ult)}
+      ${row('限界突破', `${o.lb}/${K.LB_MAX}（+${Math.round(D.RARITY[c.rarity].lb * K.lbSteps(o.lb) * 100)}%）`, '必殺Lv', o.ult)}
       ${row('覚醒', `${o.aw}/${K.awMax(S)}`, 'Lv上限', cap)}
       ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', D.ULT_SHORT[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
@@ -1400,7 +1400,7 @@ function summon() {
     ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="plaunch" style="margin-top:8px">配信記念の無料10連（1日1回・★3 6%）</button>' : ''}
     ${K.freeReady(S, Date.now()) ? '<button class="btn pri wide" id="pfree" style="margin-top:8px">今日の無料召喚（1日1回）</button>' : ''}
     <div class="row" style="margin-top:10px;align-items:stretch"><button class="btn blue giant grow" id="p1" ${S.shiori >= 100 ? '' : 'disabled'}>1回<small>${SHIORI(100)}</small></button><button class="btn green giant grow" id="p10" ${S.shiori >= 1000 ? '' : 'disabled'}>10回<small>${SHIORI(1000)}</small></button></div>
-    <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大5段）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
+    <div class="center" style="font-size:11px;margin-top:10px">10回は★2以上を1体保証<br>重なると限界突破（1段で ${[3, 2, 1].map(r => `★${r} +${Math.round(D.RARITY[r].lb * 100)}%`).join('・')}、最大${K.LB_MAX}段。6段目からは伸びがゆるやか）<br>${ic('shiori')}はステージの勝利と仲間の巡回で手に入る</div></div></div>`;
   $('#view').querySelectorAll('[data-b]').forEach(x => x.onclick = () => { banner = +x.dataset.b; render(); });
   const doPull = n => {
     const r = K.pull(S, b, n); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite;

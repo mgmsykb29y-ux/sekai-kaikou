@@ -118,7 +118,8 @@ assert.strictEqual(K.sanitize(Object.assign({}, sh, { shop: { shelf: 99, bad: 1 
 const old = K.newState(0); delete old.shop; delete old.claimed; assert.strictEqual(K.sanitize(old, 0).shop.tea, 0);
 // 出現率と重なり
 assert(Math.abs([1, 2, 3].reduce((a, r) => a + D.RARITY[r].rate, 0) - 1) < 1e-9);
-assert(D.RARITY[1].base * (1 + 5 * D.RARITY[1].lb) < D.RARITY[3].base);
+assert(D.RARITY[1].base * (1 + K.lbSteps(K.LB_MAX) * D.RARITY[1].lb) < D.RARITY[3].base);
+assert.strictEqual(K.LB_MAX, 10); assert.ok(K.lbSteps(10) > K.lbSteps(5) && K.lbSteps(10) < 7);
 // 絵の印（js/artrev.js）が、置いてある絵と一致している
 {
   const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = path.join(__dirname, '..');

@@ -54,13 +54,15 @@ K.shu = (s, id) => { if (!K.canShu(s, id)) return false; s.sumi -= K.shuCost(id)
 K.EVO_MULT = [1, 20, 600];
 K.LV_CAP = [30, 80, 150];
 // 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10。6段階目からは第1部（50ステージ）を読み終えると解放
-K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => K.reach(s) >= 100 ? K.AW_MAX : K.reach(s) >= 50 ? 10 : K.AW_PART; K.AW_MULT = 2; K.AW_LV = 10;
+K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => K.reach(s) >= 100 ? K.AW_MAX : K.reach(s) >= 50 ? 10 : K.AW_PART; K.LB_MAX = 10; // 限界突破の上限（v1.1：5→10）。6段目以降は1段あたり2割の伸び
+K.lbSteps = lb => Math.min(lb, 5) + 0.2 * Math.max(0, lb - 5);
+K.AW_MULT = 2; K.AW_LV = 10;
 K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0) + (o.shu ? K.SHU_LV : 0);
 K.heroRank = s => D.HERO_RANKS.reduce((r, h, i) => K.reach(s) >= h.at ? i : r, 0);
 K.stats = (s, id) => {
   const c = D.charById(id), o = s.chars[id], role = D.ROLES[c.role];
   const lv = o.lv - 1;
-  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * o.lb) * (o.shu ? K.SHU_MULT : 1) * ((D.BOOST && D.BOOST[id]) || 1);
+  let m = D.RARITY[c.rarity].base * (1 + 0.15 * lv) * Math.pow(1.035, lv) * K.EVO_MULT[o.stage] * Math.pow(K.AW_MULT, o.aw || 0) * (1 + D.RARITY[c.rarity].lb * K.lbSteps(o.lb)) * (o.shu ? K.SHU_MULT : 1) * ((D.BOOST && D.BOOST[id]) || 1);
   let atk = m * role.atk, hp = m * role.hp * 9;
   if (o.br === 1) { atk *= 0.85; hp *= 1.5; }
   const w = K.worn(s, id);
@@ -292,7 +294,7 @@ K.pull = (s, banner, n, rnd = Math.random, free = false) => {
       if (banner.lim && banner.picks.length && (forced || rnd() < banner.pickRate)) { const un = banner.picks.filter(id => !s.chars[id]), arr = un.length ? un : banner.picks; c = D.charById(arr[Math.floor(rnd() * arr.length)]); s.lim[banner.key] = 0; } }
     const isNew = !s.chars[c.id]; let bonus = 0;
     if (isNew) { s.chars[c.id] = c0(); s.fresh[c.id] = 1; } // fresh：まだ開いて見ていない仲間（NEWの印）
-    else if (s.chars[c.id].lb < 5) s.chars[c.id].lb++;
+    else if (s.chars[c.id].lb < K.LB_MAX) s.chars[c.id].lb++;
     else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
     out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
   }
@@ -1058,7 +1060,7 @@ K.FS_TIERS = [
 ];
 K.FS_DAILY = 3;
 K.giveChar = (s, id) => { const c = D.charById(id), isNew = !s.chars[id]; let bonus = 0;
-  if (isNew) { s.chars[id] = c0(); s.fresh[id] = 1; } else if (s.chars[id].lb < 5) s.chars[id].lb++; else { bonus = [0, 50, 200, 1000][c.rarity]; s.paper += bonus; }
+  if (isNew) { s.chars[id] = c0(); s.fresh[id] = 1; } else if (s.chars[id].lb < K.LB_MAX) s.chars[id].lb++; else { bonus = [0, 50, 200, 1000][c.rarity]; s.paper += bonus; }
   return { id, isNew, bonus, lb: s.chars[id].lb }; };
 K.fesNow = now => { for (const f of D.FESTS) { if (f.id === 'anniv' && !K.annivOn(now)) continue; const r = K.seasonAt(now, f); if (r) return r; } return null; };
 K.fesNext = now => { const d = new Date(now); d.setHours(0, 0, 0, 0); for (let i = 1; i <= 400; i++) { const t = d.getTime() + i * 86400000; const r = K.fesNow(t); if (r) return { fes: r.sea, days: i }; } return null; };
@@ -1301,7 +1303,7 @@ K.sanitize = (raw, now) => {
     o.stage = Math.min(2, Math.floor(K.num(o.stage))); o.aw = o.stage === 2 ? Math.min(K.AW_MAX, Math.floor(K.num(o.aw))) : 0;
     o.shu = o.shu && o.stage === 2 && D.SHU[id] ? 1 : 0;
     o.lv = Math.max(1, Math.min(K.cap(o), Math.floor(K.num(o.lv, 1))));
-    o.lb = Math.min(5, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(10, Math.floor(K.num(o.ult, 1))));
+    o.lb = Math.min(K.LB_MAX, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(10, Math.floor(K.num(o.ult, 1))));
     chars[id] = o;
   }
   s.chars = Object.keys(chars).length ? chars : K.newState(now).chars;
