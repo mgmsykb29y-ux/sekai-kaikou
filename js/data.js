@@ -2,7 +2,7 @@
 (function (g) {
 const D = {};
 D.VERSION = '1.0.0'; // 画面に出す版
-D.BUILD = '1.0.0.4'; // キャッシュ更新用の通し番号（sw.js の VERSION と同じ値。公開のたびに上げる）
+D.BUILD = '1.0.0.5'; // キャッシュ更新用の通し番号（sw.js の VERSION と同じ値。公開のたびに上げる）
 D.ATTRS = {
   beni: { name: '紅', color: '#e5483f', strong: ['sui'] },
   sui:  { name: '翠', color: '#35b36b', strong: ['sou'] },
