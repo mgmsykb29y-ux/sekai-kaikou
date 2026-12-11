@@ -262,6 +262,17 @@ K.today = (s, now) => { // 「予定」の画面のための情報
   const next = []; for (let i = 1; i <= 7; i++) { const w = (dow + i) % 7; next.push({ dow: w, text: w === 0 ? '日曜の特別召喚' : w === 6 ? '土曜は全属性の召喚' : D.ATTRS[D.WEEK[w]].name + 'の召喚' }); }
   return { date: `${d.getMonth() + 1}月${d.getDate()}日`, dow, name: D.DAYS[dow], banners: ban, next, ready: K.questReady(s), left: K.repeatLeft(s, now) };
 };
+// ホームの「カレンダー」：今日から7日分
+K.calendar = (s, now) => Array.from({ length: 7 }, (_, i) => {
+  const d = new Date(now); d.setDate(d.getDate() + i); d.setHours(12, 0, 0, 0); const t = d.getTime(), dow = d.getDay();
+  const items = [];
+  items.push({ k: 'sum', t: dow === 0 ? '日曜の特別召喚' : dow === 6 ? '全属性の召喚' : D.ATTRS[D.WEEK[dow]].name + 'の召喚' });
+  K.gachaNow(t, s).forEach(g => items.push({ k: 'lim', t: g.name }));
+  const ev = K.evNow(t); items.push({ k: 'ev', t: ev.week + '：' + ev.name, mon: dow === 1 });
+  const sea = K.seasonNow(t); if (sea) items.push({ k: 'sea', t: sea.sea.name });
+  const fes = K.fesNow(t); if (fes) items.push({ k: 'fes', t: fes.sea.name });
+  return { i, date: `${d.getMonth() + 1}/${d.getDate()}`, dow, name: D.DAYS[dow], items };
+});
 K.rates = b => { const r3 = b && b.r3 || D.RARITY[3].rate; return { 3: r3, 2: D.RARITY[2].rate, 1: 1 - r3 - D.RARITY[2].rate }; };
 // ---- ログインボーナス・毎日の無料召喚 ----
 K.LOGIN = [200, 200, 300, 300, 400, 500, 1500]; // 連続1〜7日目（7日目のあとは1日目に戻る）

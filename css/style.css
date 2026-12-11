@@ -827,3 +827,20 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 
 .presets{gap:6px}.presets .pset{flex:1;display:flex;flex-direction:column;gap:3px}.presets .btn{font-size:11.5px;padding:6px 2px}.presets .btn:disabled{opacity:.4}
 #show .skipall{position:absolute;left:0;top:0;z-index:5;opacity:.85}
+.worktip{padding:8px 10px}.worktip .wk{padding:2px 0;font-size:12px;line-height:1.3}.worktip .wk b{width:2.4em}.worktip em{font-style:normal;color:#fff0bd;margin-right:.3em}.worktip small{opacity:.8}
+
+.calcard{max-height:78vh;overflow:auto;padding:10px}.calrow{display:flex;gap:8px;padding:5px 4px;border-bottom:1px solid #ffffff22;align-items:flex-start}
+.calrow.today{background:linear-gradient(90deg,#ffd34d33,transparent);border-radius:8px}
+.cald{flex:none;width:54px;text-align:center;line-height:1.15}.cald b{display:block;font-size:17px;color:#fff0bd}.cald small{font-size:11px;opacity:.85}
+.calrow.sun .cald b{color:#ff8a8a}.calrow.sat .cald b{color:#8ac4ff}
+.calc{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}.calc .chip{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;line-height:1.2;padding:2px 7px 2px 3px;border-radius:99px;background:#2b2150;border:1px solid #ffffff33}
+.calc .chip i{font-style:normal;font-size:10px;padding:1px 5px;border-radius:99px;background:#6b5bd8;color:#fff}
+.chip.lim i{background:#e0457b}.chip.ev i{background:#2f9d6b}.chip.sea i{background:#d98a1f}.chip.fes i{background:#c43bd1}.chip.new{border-color:#ffd34d}
+.hubL{flex-direction:column}
+.hubL .hubb span{white-space:nowrap;font-size:10.5px;letter-spacing:0}
+/* 画面をつめる：見やすさは保ち、スクロールを減らす */
+.pad .card{margin-bottom:8px;padding-top:10px;padding-bottom:10px}
+.pad .card h2{font-size:15px;padding:4px 28px 5px;margin-bottom:8px}
+.pad .shoprow{padding-top:5px;padding-bottom:5px}
+.pad .btn.wide{padding-top:8px;padding-bottom:8px}
+.pad .btn.giant{padding-top:10px;padding-bottom:10px;font-size:18px}

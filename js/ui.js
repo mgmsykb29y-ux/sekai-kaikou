@@ -135,6 +135,10 @@ function noticePop() { const t = K.today(S, Date.now());
       <div class="sub" style="margin-top:8px">これからの召喚</div>${t.next.map(n => `<div class="shoprow"><div class="grow">${D.DAYS[n.dow]}曜　${n.text}</div></div>`).join('')}
       <div class="sub" style="margin-top:8px">更新情報</div>${D.NOTES.map(n => `<div class="shoprow"><div class="grow"><b>v${n[0]}（${n[1]}）</b>${n[2].map(x => `<div class="sub">${x}</div>`).join('')}</div></div>`).join('')}
     </div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
+function calendarPop() {
+  const cal = K.calendar(S, Date.now()), TAG = { sum: '召喚', lim: '限定', ev: '週替', sea: '季節', fes: '祭り' };
+  const o = overlay(`<div class="card calcard"><h2>これからの1週間</h2>${cal.map(d => `<div class="calrow ${d.i === 0 ? 'today' : ''} ${d.dow === 0 ? 'sun' : d.dow === 6 ? 'sat' : ''}"><div class="cald"><b>${d.date}</b><small>${d.name}${d.i === 0 ? '・今日' : ''}</small></div><div class="calc">${d.items.map(x => `<span class="chip ${x.k}${x.mon ? ' new' : ''}"><i>${TAG[x.k]}</i>${esc(x.t)}</span>`).join('')}</div></div>`).join('')}
+    <div class="sub" style="margin-top:6px">週替わりは月曜に切り替わります。季節・祭りは開催期間のあいだだけ並びます。</div></div><button class="btn pri" id="c">閉じる</button>`); $('#c', o).onclick = closeOverlay; }
 function abilityPop() {
   const next = D.HERO_RANKS[K.heroRank(S) + 1], rank = D.HERO_RANKS[K.heroRank(S)];
   const o = overlay(`<div class="card"><h2>${esc(HERO().name)}の能力「書き換え」</h2><b>${rank.name}</b><div class="sub">${rank.note}</div>
@@ -181,7 +185,7 @@ function home() {
       ${actor(0, 220, 'data-hero' + (S.rev ? ' data-title="' + Math.min(4, S.rev) + '"' : ''), A.hero(HERO().g, K.heroRank(S)))}
       ${ids.map((id, i) => actor(i + 1, 180, `data-c="${id}"`, A.char(id, S.chars[id].stage, S.chars[id].br))).join('')}
     </div>
-    <div class="hub hubL"><button class="hubb ${nn ? 'new' : ''}" id="sched">${A.mi('bell', 'know')}<span>おしらせ</span>${nn ? `<b class="mb">${nn}</b>` : ''}</button></div>
+    <div class="hub hubL"><button class="hubb" id="calBtn">${A.mi('sched', 'know')}<span>カレンダー</span></button><button class="hubb ${nn ? 'new' : ''}" id="sched">${A.mi('bell', 'know')}<span>おしらせ</span>${nn ? `<b class="mb">${nn}</b>` : ''}</button></div>
     <div class="hub hubM"><button class="hubb ${K.helperToday(S, Date.now()) ? '' : 'new'}" id="hpBtn">${A.mi('person', 'know')}<span>助っ人</span>${K.helperToday(S, Date.now()) ? '' : '<b class="mb">!</b>'}</button></div>
     <div class="hub hubR">      <button class="hubb big" id="menuBtn">${A.mi('menu', 'play')}<span>メニュー</span></button></div>
     <div class="tip">町をタップでインク集め</div>
@@ -211,6 +215,7 @@ function home() {
   $('#toBattle').onclick = () => go('battle');
   if (K.loginReady(S, Date.now()) && !loginShown && !titleUp && S.hero && S.hero.name) { loginShown = true; setTimeout(loginLater, 350); }
   $('#sched').onclick = noticePop;
+  $('#calBtn').onclick = calendarPop;
   $('#menuBtn').onclick = () => go('more');
   $('#hpBtn').onclick = helperPop;
   $('#goal').onclick = () => GOTO(K.nextGoal(S, Date.now()).to);
@@ -283,10 +288,10 @@ function questView() {
   const list = K.quests(S);
   $('#view').innerHTML = `<div class="pad">
     <div class="card center"><h2>頼まれごと</h2><div class="sub">達成するとしおりがもらえます。日替わり・週替わり・ずっと続くものがあります</div></div>
+    ${K.questReady(S) ? '<button class="btn pri wide" id="qall" style="margin-bottom:8px">頼まれごとをまとめて受け取る</button>' : ''}
     ${dqCard()}
     <div class="card" data-g="quest"><h2>頼まれごと</h2>${list.map(q => `<div class="shoprow" data-row="${q.id}"><div class="grow"><b>${q.name}</b>${q.end ? '<div class="sub">すべて達成</div>' : `<div class="meter"><i style="width:${q.have / q.goal * 100}%"></i></div><div class="sub">${f(q.have)}/${f(q.goal)}${q.unit}${q.chr ? `　<b style="color:#ffe27a">報酬：仲間「${D.charById(q.chr).name}」</b>` : ''}</div>`}</div>
       ${q.end ? '' : `<button class="btn pri small" data-q="${q.id}" ${q.done ? '' : 'disabled'}>${SHIORI(q.shiori)}</button>`}</div>`).join('')}</div>
-    ${K.questReady(S) ? '<button class="btn pri wide" id="qall">頼まれごとをまとめて受け取る</button>' : ''}
     </div>`;
   const burst = (el, th, text) => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     FX.rate = 1; FX.lite = !!S.lite; FX.glow(x, y, th.c[0], 90); FX.ring(x, y, th.c[1], 110, { width: 10 }); FX.spark(x, y, th, 36, { speed: 360, size: 10, life: 900 }); popTop(x, y - 40, text, 'crit'); };
@@ -1344,9 +1349,7 @@ function detail(id) {
       ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', D.ULT_SHORT[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
-    <div class="card worktip" data-g="work"><h2>戦闘での働き</h2><div class="wk"><b>必殺</b><span>ゲージがたまると「${K.ultName(S, id)}」</span></div><div class="wk"><b>特性</b><span>「${D.CTRAITS[D.CTRAIT[id]][0]}」：常に効く</span></div>${(k => k ? `<div class="wk"><b>友情</b><span>「${k.name}」：${k.label}</span></div>` : '')(K.skillOf(id))}<div class="wk"><b>連筆</b><span>${K.reach(S) < K.LINK_OPEN ? 'ステージ' + K.LINK_OPEN + 'で開く' : `必殺のあと、同じ${D.ATTRS[c.attr].name}属性か「${D.RACES[c.race].name}」の仲間が追撃${(n => n ? '（出撃中の縁：' + n + '体）' : '')(S.party.filter(x => x && x !== id && (D.charById(x).attr === c.attr || D.charById(x).race === c.race)).length)}`}</span></div></div>
-    <div class="card" data-g="trait"><h2>特性「${D.CTRAITS[D.CTRAIT[id]][0]}」</h2><div>${D.CTRAITS[D.CTRAIT[id]][1]}</div></div>
-    ${(k => k ? `<div class="card skcard" data-g="skill"><h2>友情スキル</h2><div class="big">「${k.name}」</div><div>${k.label}：${k.desc}</div><div class="sub">強さ ×${K.skillPow(o.stage, o.shu).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '　進化すると強くなる' : ''}</div></div>` : '')(K.skillOf(id))}
+    <div class="card worktip" data-g="work"><h2>戦闘での働き</h2><div class="wk"><b>必殺</b><span>ゲージがたまると「${K.ultName(S, id)}」</span></div><div class="wk"><b>特性</b><span><em>「${D.CTRAITS[D.CTRAIT[id]][0]}」</em>${D.CTRAITS[D.CTRAIT[id]][1]}</span></div>${(k => k ? `<div class="wk" data-g="skill"><b>友情</b><span><em>「${k.name}」</em>${k.label}：${k.desc}　<small>強さ×${K.skillPow(o.stage, o.shu).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '・進化で強化' : ''}</small></span></div>` : '')(K.skillOf(id))}<div class="wk"><b>連筆</b><span>${K.reach(S) < K.LINK_OPEN ? 'ステージ' + K.LINK_OPEN + 'で開く' : `必殺のあと、同じ${D.ATTRS[c.attr].name}属性か「${D.RACES[c.race].name}」の仲間が追撃${(n => n ? '（出撃中の縁：' + n + '体）' : '')(S.party.filter(x => x && x !== id && (D.charById(x).attr === c.attr || D.charById(x).race === c.race)).length)}`}</span></div></div>
     <div class="card" data-g="ult"><h2>必殺技「${K.ultName(S, id)}」</h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < 10 ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card" data-g="charm"><h2>しおり飾り</h2>${(w => w ? `<div class="row">${charmIcon(K.charm(w.id), w.lv)}<div class="grow"><b>${K.charm(w.id).name}</b><br>${K.charmText(K.charm(w.id), w.lv)}</div></div>` : '<div class="sub">何も付けていません</div>')(K.worn(S, id))}<button class="btn blue wide" id="charm" style="margin-top:7px">飾りを選ぶ</button></div>
