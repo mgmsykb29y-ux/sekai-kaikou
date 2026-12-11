@@ -119,7 +119,7 @@ const old = K.newState(0); delete old.shop; delete old.claimed; assert.strictEqu
 // 出現率と重なり
 assert(Math.abs([1, 2, 3].reduce((a, r) => a + D.RARITY[r].rate, 0) - 1) < 1e-9);
 assert(D.RARITY[1].base * (1 + K.lbSteps(K.LB_MAX) * D.RARITY[1].lb) < D.RARITY[3].base);
-assert.strictEqual(K.LB_MAX, 10); assert.ok(K.lbSteps(10) > K.lbSteps(5) && K.lbSteps(10) < 7);
+assert.ok(K.LB_MAX >= 5); assert.ok(K.lbSteps(10) > K.lbSteps(5) && K.lbSteps(10) < 7); assert.ok(D.RARITY[1].base * (1 + K.lbSteps(10) * D.RARITY[1].lb) < D.RARITY[3].base, '10段でも★1は★3を超えない');
 // 絵の印（js/artrev.js）が、置いてある絵と一致している
 {
   const fs = require('fs'), path = require('path'), crypto = require('crypto'), root = path.join(__dirname, '..');

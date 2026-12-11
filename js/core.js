@@ -54,7 +54,7 @@ K.shu = (s, id) => { if (!K.canShu(s, id)) return false; s.sumi -= K.shuCost(id)
 K.EVO_MULT = [1, 20, 600];
 K.LV_CAP = [30, 80, 150];
 // 覚醒：最終進化のあとの育成。1段階ごとに能力2倍、レベル上限+10。6段階目からは第1部（50ステージ）を読み終えると解放
-K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => K.reach(s) >= 100 ? K.AW_MAX : K.reach(s) >= 50 ? 10 : K.AW_PART; K.LB_MAX = 10; // 限界突破の上限（v1.1：5→10）。6段目以降は1段あたり2割の伸び
+K.AW_MAX = 20; K.AW_PART = 5; K.awMax = s => K.reach(s) >= 100 ? K.AW_MAX : K.reach(s) >= 50 ? 10 : K.AW_PART; K.LB_MAX = 5; // 限界突破の上限。次のアップデート（1.1.0）で10に上げる（6段目以降は1段あたり2割の伸び。準備済み：10にするだけ）
 K.lbSteps = lb => Math.min(lb, 5) + 0.2 * Math.max(0, lb - 5);
 K.AW_MULT = 2; K.AW_LV = 10;
 K.cap = o => K.LV_CAP[o.stage] + K.AW_LV * (o.aw || 0) + (o.shu ? K.SHU_LV : 0);
