@@ -601,6 +601,7 @@ console.log('ok17');
   { const s = K.newState(0); s.chars.leo = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; s.chars.mio = Object.assign({}, s.chars.leo); s.party = ['leo', null, 'mio', null, null];
   assert.ok(K.presetSave(s, 1)); s.party = [null, null, null, null, null]; assert.strictEqual(K.presetLoad(s, 1), 2); assert.deepStrictEqual(s.party, ['leo', null, 'mio', null, null]); assert.strictEqual(K.presetLoad(s, 0), 0);
   const r = K.sanitize(JSON.parse(JSON.stringify(s)), 0); assert.deepStrictEqual(r.pre[1], ['leo', null, 'mio', null, null]); assert.strictEqual(r.pre[0], null); console.log('ok-preset'); }
+assert.strictEqual(K.skillPow(2, 1, 5), K.skillPow(2, 1), '上限5までは友情スキルは変わらない'); assert.ok(K.skillPow(2, 1, 10) > K.skillPow(2, 1, 5));
 console.log('ok-link');
 }
 

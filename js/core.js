@@ -23,7 +23,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null], pre: [null, null, null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0 }, lim: {}, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: [0, 0, 0], f: [0, 0, 0], day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0 }, lim: {}, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: D.DESCENTS.map(() => 0), f: D.DESCENTS.map(() => 0), day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -492,13 +492,13 @@ function make(s, n, rnd, info, scale) {
     const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
     const w = K.worn(s, id), has = k => w && w.eff === k ? w.v : 0;
     units.push({ side: 0, slot, id, name: K.nameAt(id, o.stage, o.br, o.shu), attr: c.attr, race: c.race, role: c.role, ult: o.stage === 2 && o.br === 1 ? 'burst' : c.ult,
-      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, shu: o.shu || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
+      ultName: K.ultName(s, id), ultLv: o.ult, stage: o.stage, br: o.br, aw: o.aw || 0, shu: o.shu || 0, lb: o.lb || 0, atk: t.atk * mods.atk, hp: t.hp * mods.hp, max: t.hp * mods.hp,
       cd: 0.4 + rnd() * 0.8, spd: (c.role === 'atk' ? 1.1 : 1.35) * (1 - has('speed')), gauge: Math.min(95, has('start')),
       regen: has('regen'), crit: has('crit'), ward: has('ward'), ultUp: has('ult'), bossUp: has('boss'), weakUp: has('weak'), gaugeUp: has('gauge'), loot: has('loot'), hold: false, charge: 0 });
   });
   // 仲間の特性：数値で済むものはここで反映し、戦いの中で働くものは step と hit が見る
   const T = new Set(units.map(u => D.CTRAIT[u.id])), all = f => units.forEach(f);
-  units.forEach(u => { u.tr = D.CTRAIT[u.id]; u.dodge = 0; const k = D.SKILL[u.id]; if (k) { u.sk = k.t; u.skName = k.name; u.skp = K.skillPow(u.stage, u.shu); u.skT = 0; u.skTick = 0; } });
+  units.forEach(u => { u.tr = D.CTRAIT[u.id]; u.dodge = 0; const k = D.SKILL[u.id]; if (k) { u.sk = k.t; u.skName = k.name; u.skp = K.skillPow(u.stage, u.shu, u.lb); u.skT = 0; u.skTick = 0; } });
   units.forEach(u => {
     if (u.tr === 'keen') u.crit += 0.15; if (u.tr === 'deduce') { u.crit += 0.25; u.weakUp += 0.2; } if (u.tr === 'weak') u.weakUp += 0.25;
     if (u.tr === 'boss') u.bossUp += 0.35; if (u.tr === 'big') u.bossUp += 0.5;
@@ -697,7 +697,8 @@ function useUlt(b, u, ev) {
 }
 // ---- 友情スキル：仲間ひとりひとりの小技（data は skill.js）。条件を満たすと自動で出る。強さは進化と朱入れで上がる ----
 K.SK_TYPES = D.SK_TYPES;
-K.skillPow = (stage, shu) => 1 + 0.25 * (stage || 0) + (shu ? 0.5 : 0);
+K.skillLb = lb => Math.max(0, (lb || 0) - 5) * 0.04; // 限界突破の6段目から（上限が5のあいだは0）
+K.skillPow = (stage, shu, lb) => 1 + 0.25 * (stage || 0) + (shu ? 0.5 : 0) + K.skillLb(lb);
 K.skillOf = id => { const k = D.SKILL[id]; return k && { id: k.t, name: k.name, label: D.SK_TYPES[k.t].label, desc: D.SK_TYPES[k.t].desc }; };
 // 発動：名前を出し、効果の出来事に印（sk）を付ける。印の付いた出来事は、さらなる発動のきっかけにならない
 function skFire(b, u, ev, fn) {
@@ -1308,7 +1309,7 @@ K.sanitize = (raw, now) => {
   s.lim = {}; Object.keys(raw.lim || {}).slice(0, 40).forEach(k => { s.lim[String(k).slice(0, 30)] = Math.min(9999, Math.floor(K.num(raw.lim[k]))); });
   { const l0 = raw.lc || {}; s.lc = { got: Math.min(0x3fff, Math.floor(K.num(l0.got))), free: String(l0.free || '') }; }
   const ds0 = raw.ds || {}; s.emb = {}; D.EMBLEMS.forEach(em => { const r = Math.min(3, Math.floor(K.num((raw.emb || {})[em.id]))); if (r > 0) s.emb[em.id] = r; });
-  const dtc = [0, 1, 2].map(i => Math.max(ds0.f && ds0.f[i] ? 1 : 0, Math.min(4, Math.floor(K.num(ds0.tc && ds0.tc[i])))));
+  const dtc = D.DESCENTS.map((_, i) => Math.max(ds0.f && ds0.f[i] ? 1 : 0, Math.min(4, Math.floor(K.num(ds0.tc && ds0.tc[i])))));
   s.ds = { tc: dtc, f: dtc.map(x => x > 0 ? 1 : 0), day: String(ds0.day || ''), n: Math.min(99, Math.floor(K.num(ds0.n))) };
   const ev0 = raw.ev || {}; s.ev = { w: Math.floor(K.num(ev0.w, -1)), t: [0, 1, 2].map(i => ev0.t && ev0.t[i] ? 1 : 0) };
   const chars = {};

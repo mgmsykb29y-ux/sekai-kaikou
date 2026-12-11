@@ -197,6 +197,15 @@ const FXS = {
     each(36, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: 'star', size: rand(9, 16), life: 560, delay: FX.dur(300 + i * 22), from: rect.height * .9, spin: 2 }));
     burst(targets, t, hit, true);
   },
+  // 索引の大樹：足元から根が突き上げ、番号札と葉が降りそそぐ
+  tree({ from, targets, rect, hit }) {
+    const t = th(['#3fae5a', '#d8ffb0', '#ffffff'], 'petal', 200); omen(from, t);
+    each(8, i => FX.pillar(rect.left + rect.width * (.06 + i * .125), rect.bottom - 10, th(['#2a6a34', '#8fe08a', '#ffffff']), { w: 38, h: rect.height * (.45 + (i % 3) * .12), delay: FX.dur(260 + i * 70) }));
+    each(40, i => FX.fall(rect.left + rand(0, rect.width), rect.top, t, { bit: i % 2 ? 'petal' : 'paper', size: rand(10, 20), life: 600, delay: FX.dur(320 + i * 20), from: rect.height * .9, spin: 3 }));
+    each(4, i => FX.ring(from.x, from.y, i % 2 ? '#d8ffb0' : '#3fae5a', 90 + i * 70, { width: 7, delay: FX.dur(300 + i * 110), life: 800, squash: .55 }));
+    FX.glow(rect.left + rect.width * .5, rect.bottom, '#d8ffb0', 360, { delay: hit - FX.dur(200), life: 700 });
+    burst(targets, t, hit, true);
+  },
   // 花冷えの吹雪：桜の花びらが渦を巻いて吹きつける
   sakura({ from, targets, rect, hit }) {
     const t = th(['#ff8fb8', '#ffe0ec', '#ffffff'], 'petal', 340); omen(from, t);
