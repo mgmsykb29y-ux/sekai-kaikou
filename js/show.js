@@ -33,8 +33,8 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     stage(`<div class="title">召喚の結果</div><div class="resbook">${BK(Math.max(1, ...out.map(x => x.rarity)))}</div><div class="grid ${out.length > 1 ? '' : 'single'}">${out.map((x, i) => { const c = D.charById(x.id);
       return `<div class="cell r${x.rarity} reveal" style="--a:${D.ATTRS[c.attr].color};animation-delay:${i * .04}s"><div class="pic">${A.char(x.id, 0, 0)}</div>${orb(c.attr)}<span class="st"><span class="star">${'★'.repeat(x.rarity)}</span></span><span class="nm">${c.name}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : `<span class="in">${x.bonus ? '紙+' + x.bonus : '突破' + x.lb}</span>`}</div>`; }).join('')}</div>
       <button class="btn pri wide" id="gok">OK</button><button class="btn wide" id="gagain" ${againOk ? '' : 'disabled'}>もう一度</button>`, 'sum result');
-    $('#gok').onclick = () => { SHOW.close(); done(); };
-    $('#gagain').onclick = () => { SHOW.close(); done(); again(); };
+    $('#gok').onclick = e => { e.stopPropagation(); SHOW.close(); done(); };
+    $('#gagain').onclick = e => { e.stopPropagation(); SHOW.close(); done(); again(); };
   };
   // 1体ずつの登場
   const showcase = (i, next) => {
@@ -124,11 +124,13 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     el.onclick = () => { if (!burst) { if (performance.now() - born > 500) explode(); } else if (ready) next(); };
   };
   // 裏向きの札を順にめくる。★3と初めての仲間は大きく登場
+  // ★3の札の一部は、めくる前に色が昇格する（確率は低め。★3の出やすさは変わらない）
+  const promo = out.map(x => x.rarity === 3 && Math.random() < 0.22 ? (Math.random() < 0.6 ? 2 : 1) : 0), promoDone = new Set();
   const cards = () => {
     stopAll();
     if (out.length === 1) return showcase(0, results);
     const board = () => stage(`<div class="title">ページから仲間が現れる</div><div class="grid">${out.map((x, i) => { const c = D.charById(x.id);
-      return `<div class="flip r${x.rarity}" id="f${i}" style="--c:${TIER[x.rarity].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : ''}</div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
+      const pv = promo[i] && !promoDone.has(i) ? promo[i] : x.rarity; return `<div class="flip r${pv}" id="f${i}" style="--c:${TIER[pv].c};--a:${D.ATTRS[c.attr].color}"><div class="back">✦</div><div class="front">${A.char(x.id, 0, 0)}<span class="star">${'★'.repeat(x.rarity)}</span>${x.isNew ? '<span class="newbadge">NEW</span>' : ''}</div></div>`; }).join('')}</div><button class="btn small skipbtn">スキップ</button>`, 'sum cards');
     const bind = () => { $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); }; };
     const flip = i => {
       const x = out[i], card = $('#f' + i);
@@ -141,6 +143,17 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     const turn = i => {
       if (i >= out.length) return later(results, 700);
       const x = out[i];
+      if (promo[i] && !promoDone.has(i)) {
+        const card = $('#f' + i), p = mid(card); promoDone.add(i);
+        card.classList.add('shine'); SFX.bookTap(); FX.gather(p.x, p.y, TIER[3].th, 40, { r: 140, life: 420 });
+        later(() => {
+          card.classList.remove('shine', 'r1', 'r2'); card.classList.add('r3', 'promoted'); card.style.setProperty('--c', TIER[3].c);
+          SFX.upgrade(3); FX.flash(TIER[3].c, { alpha: .55 }); FX.ring(p.x, p.y, TIER[3].c, 200, { width: 16, life: 700 }); FX.spark(p.x, p.y, TIER[3].th, 40, { speed: 460, size: 11, life: 900 });
+          const tag = document.createElement('div'); tag.className = 'promotag'; tag.textContent = '昇格！'; card.appendChild(tag);
+        }, 520);
+        later(() => turn(i), 1300);
+        return;
+      }
       // ★3と初めての仲間は、札を伏せたまま先に登場させる（中身が先に分からないように）
       if (x.rarity === 3 || x.isNew) {
         const card = $('#f' + i), p = mid(card);
@@ -161,13 +174,13 @@ SHOW.summon = (out, plan, { again, againOk, done }) => {
     stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${TIER[plan.colors[0]].c}"></div>
       <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BK(plan.colors[0])}</div>
       <div class="up-text" id="ut"></div><div class="tapnext big2">本をタップ！</div><button class="btn small skipbtn">スキップ</button><button class="btn small skipall" id="skipall">結果へ直行</button>`, 'sum book');
-    const bk = $('#bk');
+    const bk = $('#bk'), bornBook = performance.now();
     const sparkle = () => { const p = mid(bk), t = TIER[plan.colors[step]]; FX.gather(p.x, p.y, t.th, 6 + plan.colors[step] * 5, { r: 150, life: 900 }); later(sparkle, 800); };
     sparkle();
     $('.skipbtn').onclick = e => { e.stopPropagation(); skipping = true; skip(); };
     $('#skipall').onclick = e => { e.stopPropagation(); skipping = true; results(); };
     el.onclick = () => {
-      if (locked) return;
+      if (locked || performance.now() - bornBook < 450) return; // 押した指がそのまま本に届かないように
       const p = mid(bk);
       SFX.bookTap();
       bk.classList.remove('hit'); void bk.offsetWidth; bk.classList.add('hit');
