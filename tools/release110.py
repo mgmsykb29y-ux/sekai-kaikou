@@ -36,9 +36,9 @@ edit('sw.js', lambda t: need(t, "'js/core.js',").replace("'js/core.js',", "'js/c
 edit('js/core.js', lambda t: need(t, 'K.LB_MAX = 5;').replace('K.LB_MAX = 5;', 'K.LB_MAX = 10;', 1))
 edit('tests/core.test.js', lambda t: need(t, "const D = require('../js/data.js'), K = require('../js/core.js');").replace("const D = require('../js/data.js'), K = require('../js/core.js');", "const D = require('../js/data.js'), K = require('../js/core.js');\nif (require('../js/next.js').ACTIVE) require('../tools/preapply.js'); // 1.1.0 以降は下準備を当てた状態が本番", 1))
 # 版とお知らせ
-ver = re.search(r"D.VERSION = '([\d.]+)'", open('js/data.js', encoding='utf-8').read()).group(1)
+ver = re.search(r"D.BUILD = '([\d.]+)'", open('js/data.js', encoding='utf-8').read()).group(1)
 note = "  ['1.1.0', '%s', ['新しい仲間10人（★2が6人、★3が4人）','第16章「栞の天空回廊」（150を読み終えたら）','降臨の4体目「索引の大樹」（絶の初回クリアで化身ネノコが仲間に）','週替わりイベントが8種に','限界突破が10段まで','朱入れできる仲間が6人増えた']],\n" % os.popen('date +%m/%d').read().strip()
-edit('js/data.js', lambda t: need(t, "D.NOTES = [\n").replace("D.NOTES = [\n", "D.NOTES = [\n" + note, 1).replace(f"D.VERSION = '{ver}';", "D.VERSION = '1.1.0';", 1))
+edit('js/data.js', lambda t: need(t, "D.NOTES = [\n").replace("D.NOTES = [\n", "D.NOTES = [\n" + note, 1).replace("D.VERSION = '1.0.0';", "D.VERSION = '1.1.0';", 1).replace(f"D.BUILD = '{ver}';", "D.BUILD = '1.1.0';", 1))
 edit('sw.js', lambda t: t.replace(f"'{ver}';", "'1.1.0';", 1))
 if not dry:
     for cmd in (['tools/artrev.py'], ['tools/font.py']): subprocess.run([sys.executable, '-I'] + cmd, check=True)

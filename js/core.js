@@ -290,12 +290,13 @@ K.freePull = (s, banner, now, rnd) => { if (!K.freeReady(s, now)) return null; c
 K.pull = (s, banner, n, rnd = Math.random, free = false) => {
   const cost = free ? 0 : K.PULL_COST * n; if (s.shiori < cost) return null;
   if (s.pulls === 0) s.redo = { snap: JSON.stringify({ shiori: s.shiori, pity: s.pity, paper: s.paper, free: s.free, chars: s.chars, party: s.party, fresh: s.fresh }), after: -1 }; // 最初の召喚のやり直し用
-  s.shiori -= cost; const out = [];
+  s.shiori -= cost; const out = [], firstTen = s.pulls === 0 && n >= 10; // 最初の10連（チュートリアル）は、10体目が★3確定
   for (let i = 0; i < n; i++) {
     s.pity++; s.pulls++;
     const x = rnd(), rt = K.rates(banner);
     let r = x < rt[3] ? 3 : x < rt[3] + rt[2] ? 2 : 1;
     if (s.pity >= K.PITY) r = 3;
+    if (firstTen && i === n - 1) r = 3;
     let forced = false; if (banner.lim) { s.lim[banner.key] = (s.lim[banner.key] || 0) + 1; if (s.lim[banner.key] >= banner.ceil) { r = 3; forced = true; } }
     if (n >= 10 && i === n - 1 && r === 1 && out.every(o => o.rarity === 1)) r = 2;
     let pool = D.CHARS.filter(c => c.rarity === r && K.gachaPool(c) && (!banner.attr || c.attr === banner.attr));

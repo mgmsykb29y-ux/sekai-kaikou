@@ -19,7 +19,7 @@ g.shiori = 1000; assert(K.pull(g, K.banners(0)[2], 10).every(x => x.rarity === 1
 const e = K.newState(0); e.cleared = 50; e.ink = 1e12; e.paper = 1e9; K.levelUp(e, 'poston', 999); const before = K.charPower(e, 'poston');
 assert(K.evolve(e, 'poston', 0)); assert(K.charPower(e, 'poston') / before >= 19.9);
 const fs = require('fs');
-assert(fs.readFileSync(__dirname + '/../sw.js', 'utf8').includes(`const VERSION = '${D.VERSION}';`), 'sw.js の版をそろえる');
+assert(fs.readFileSync(__dirname + '/../sw.js', 'utf8').includes(`const VERSION = '${D.BUILD}';`), 'sw.js の版（D.BUILD）をそろえる');
 const NX = global.__next || { img: new Set(), ch: new Set() };
 D.IMAGES.forEach(k => NX.img.has(k) || assert(fs.existsSync(__dirname + `/../img/c/${k}.webp`), k + ' の絵がない'));
 D.CHAPTERS.forEach(c => c.enemies.concat([c.boss]).forEach(e => assert(D.IMAGES.includes(e[4]), e[0] + ' の絵が未登録')));
@@ -604,6 +604,7 @@ console.log('ok17');
   assert.ok(K.presetSave(s, 1)); s.party = [null, null, null, null, null]; assert.strictEqual(K.presetLoad(s, 1), 2); assert.deepStrictEqual(s.party, ['leo', null, 'mio', null, null]); assert.strictEqual(K.presetLoad(s, 0), 0);
   const r = K.sanitize(JSON.parse(JSON.stringify(s)), 0); assert.deepStrictEqual(r.pre[1], ['leo', null, 'mio', null, null]); assert.strictEqual(r.pre[0], null); console.log('ok-preset'); }
 assert.strictEqual(K.skillPow(2, 1, 5), K.skillPow(2, 1), '上限5までは友情スキルは変わらない'); assert.ok(K.skillPow(2, 1, 10) > K.skillPow(2, 1, 5));
+{ for (let sd = 1; sd <= 40; sd++) { let x = sd * 7919; const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647, s = K.newState(0); s.shiori = 5000; const o = K.pull(s, { id: 'normal' }, 10, rnd); assert.strictEqual(o[9].rarity, 3, '最初の10連の10体目は★3'); const o2 = K.pull(s, { id: 'normal' }, 10, () => 0.99); assert.ok(o2.every(q => q.rarity < 3), '2回目以降は確定なし'); } }
 console.log('ok-link');
 }
 

@@ -8,7 +8,7 @@ const MAIN = [
   { sel: '#menuBtn', tap: true, text: 'ほとんどの機能は、この<b>「メニュー」</b>から行けます。押してください。' },
   { sel: '[data-m=summon]', tap: true, text: 'まずは仲間を増やしましょう。<br><b>「召喚」</b>を押してください。' },
   { sel: '.hero-banner', text: '呼べる仲間は★1〜★3。<br>★が多いほど強く、★3の確定まであと何回かも表示されます。' },
-  { sel: '#p10', tap: true, spend: true, text: 'しおりが1000あります。<br><b>「10回」</b>を押してみましょう。' },
+  { sel: '#p10', tap: true, spend: true, text: 'しおりが1000あります。<br><b>「10回」</b>を押してみましょう。<br>最初の10回は、10体目が<b>★3確定</b>です。' },
   { sel: '#show #gok', tap: true, optional: true, top: true, text: '新しい仲間が来ました。同じ仲間が重なると強くなります。<br><b>「OK」</b>を押してください。' },
   { sel: '#nvMenu', tap: true, text: '<b>「メニューへ」</b>で、メニューに戻れます。' },
   { sel: '[data-m=team]', tap: true, text: '次は<b>「仲間」</b>を押して、出撃する5体を決めます。' },
