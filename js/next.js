@@ -54,6 +54,15 @@ NEXT.GOLD = { id: 'c_gtree', kind: 'gold', key: 'gtree', mark: '索', name: '索
 NEXT.EMBLEM = { id: 'em_tree', ds: 3, name: '索引の刻印', atk: [0.03, 0.06, 0.1], hp: [0.04, 0.08, 0.14], text: '全員の攻撃と体力が上がる' };
 NEXT.TITLES = ['芽を探す者', '枝を見つける者', '索引を継ぐ者'];
 NEXT.SIG = { ds_tree: { name: '索引の大繁茂', fx: 'tree', bgm: 'ura3', title: '降臨' } };
+// 朱入れ6体 [姿名, 必殺名, ひとこと, 朱入れ後の話]。絵は img/_pending/cut/shu_◯◯（出すとき id_3 として img/c へ）
+NEXT.SHU = {
+  mikazuki: ['朱月を戴く聖獣', '朱月・満ちる光', '「欠けるのも、満ちるのも、同じ夜だよ」', '朱い満月を背に、四肢で地を踏みしめて立った。欠けたままの月が、いちばん明るい夜を知っている。'],
+  sazanami: ['朱波を泳ぐ大鯨', '朱波・空渡り', '「ここから先は、波の上だよ」', '朱の波紋を背負い、空を斜めに駆け上がった。尾びれから、頁をめくる音のような波が広がる。'],
+  daiku: ['朱梁を担ぐ大匠', '朱梁・天地打ち', '「柱を一本、立て直そうか」', '朱塗りの大梁を肩に担いだ。足場を蹴って飛び出し、大きな木槌を、まっすぐ振り下ろす。'],
+  minamo: ['朱珊瑚の歌姫', '朱珊瑚・潮騒の祈り', '「聞こえる？　海の底の、ずっと奥まで」', '朱い珊瑚の冠を戴き、水の渦の上に立ち上がった。胸に手を当てて歌うと、海が静まる。'],
+  houtai: ['朱砂の王', '朱砂・目覚めの杖', '「長く眠った。……さあ、起きようか」', '玉座から立ち上がり、朱の布と黄金の砂をまとった。杖を前へ突き出すと、砂の腕が世界をつかむ。'],
+  berna: ['朱綱の大鐘守', '朱綱・日曜の大鐘', '「みんな、起きて！　日曜の朝だよ！」', '朱の綱を両手で握りしめた。大きな鐘を力いっぱい引くと、その音は、書庫の隅々まで届く。'],
+};
 // 魔物の進化後の名前（stage1, stage2）
 NEXT.EVO = { hareboh: ['ハレ法師', 'ハレ晴神'], minomaru: ['ミノ剣士', 'ミノ蝶'], yata: ['ヤタ導烏', 'ヤタ日輪'], nenoko: ['ネノ若木', 'ネノ大樹'] };
 // 週替わりの新ボス2体（6→8種）
@@ -84,6 +93,7 @@ NEXT.apply = (D, K) => {
     { const O = D.ZUKAN_ORDER, at = i => O[i] && D.charById(O[i]).attr; let k = O.length; for (let i = 1; i < O.length; i++) if (at(i - 1) !== r[3] && at(i) !== r[3]) { k = i; break; } O.splice(k, 0, id); }
     if (NEXT.EVO[id]) D.EVO_NAMES[id] = NEXT.EVO[id];
     if (id === 'nenoko') D.FEST_ONLY.push(id); });
+  Object.keys(NEXT.SHU).forEach(id => { D.SHU[id] = NEXT.SHU[id]; D.IMAGES.push(id + '_3'); });
   // 降臨4
   D.CHARMS.push(NEXT.GOLD); D.EMBLEMS.push(NEXT.EMBLEM); D.DS_TITLES.push(NEXT.TITLES);
   D.IMAGES.push('ds_tree'); D.DESCENTS.push(NEXT.DESCENT); K.DS.push(NEXT.DS);

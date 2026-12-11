@@ -13,6 +13,7 @@ NEXT.CHARS.forEach(c => { const id = c.row[0], x = D.charById(id);
   assert.ok(D.LORE[id].length === 7 && D.GROWN[id].length === 4 && D.INTER[id].length === 4, id + ' の文');
   assert.ok(D.ATTRS[x.attr] && D.RACES[x.race] && D.ROLES[x.role] && D.ULTS[x.ult], id + ' の属性など');
   [0, 1, 2].forEach(i => assert.ok(FX.STYLES[D.styleOf(id, i, 0)], id + ' の攻撃の型')); });
+Object.keys(NEXT.SHU).forEach(id => assert.ok(D.charById(id) && D.SHU[id].length === 4 && D.SHU[id].every(x => x.length > 3), id + ' の朱入れ'));
 assert.ok(K.charm('c_gtree') && D.EMBLEMS[3] && D.DS_TITLES[3] && D.SIGS.ds_tree);
 Object.values(D.SIGS).forEach(x => { assert.ok(SIG.names.includes(x.fx), x.fx); assert.ok(BGM.TRACKS[x.bgm], x.bgm); });
 assert.ok(BGM.TRACKS.tenkai); D.EVENTS.forEach(e => assert.ok(D.SIGS[e.sig], e.id)); assert.strictEqual(D.EVENTS.length, 8);
