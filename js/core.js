@@ -623,6 +623,30 @@ K.tapBattle = b => {
 // 推奨戦力：この戦力を目安に挑むと勝ち目がある（表は tools/balance.js が作る）
 K.recommend = n => D.REC && D.REC[n] || (n > K.MAIN_MAX && D.REC && D.REC[K.MAIN_MAX] ? D.REC[K.MAIN_MAX] * Math.pow(K.EPI_GROW, n - K.MAIN_MAX) : 0);
 K.hiddenRecommend = id => D.REC_HIDDEN && D.REC_HIDDEN[id] || 0;
+// 安全圏：適正（推奨の90%）・余裕（115%）まで、あと戦力いくつか
+K.safeGap = (power, rec) => !rec ? null : { ok: Math.max(0, Math.ceil(rec * 0.9 - power)), easy: Math.max(0, Math.ceil(rec * 1.15 - power)), ratio: power / rec };
+// 入手の経路（図鑑・人物帳に出す）
+K.origin = id => { const c = D.charById(id); if (!c) return null;
+  if (D.DESCENTS.some(e => e.avatar === id)) return { k: 'rew', t: '報酬専用', d: '降臨の報酬' };
+  if (D.FESTS.some(e => e.ally === id)) return { k: 'rew', t: '報酬専用', d: 'おまつりの報酬' };
+  if (D.QUEST_ONLY.includes(id)) return { k: 'rew', t: '報酬専用', d: '頼まれごとの報酬' };
+  if (D.SUN_ONLY.includes(id)) return { k: 'day', t: '曜日召喚', d: '曜日の召喚で出る' };
+  if (D.SEASON_ONLY.includes(id)) return { k: 'lim', t: '季節限定', d: '季節の頁の報酬' };
+  if (D.FEST_ONLY.includes(id)) return { k: 'lim', t: 'おまつり限定', d: 'おまつりの報酬' };
+  const g = D.GACHAS.find(x => x.chars.includes(id)); if (g) return { k: 'lim', t: '限定', d: g.name + 'の召喚（交換所でも）' };
+  return { k: 'nor', t: '通常', d: '召喚で出る' }; };
+// 次の催しの予告（ホーム）
+K.nextPreview = now => { const a = K.fesNext(now), b = K.seasonNext(now), c = [];
+  if (a) c.push({ days: a.days, t: a.fes.name }); if (b) c.push({ days: b.days, t: b.sea.name });
+  c.sort((x, y) => x.days - y.days); const x = c[0]; return x ? { days: x.days, t: x.t } : null; };
+// ---- 交換所：しおりで限定の仲間を指名して交換（まだ持っていない仲間だけ） ----
+K.XCHG_OFF = 1.5; // 開催期間外は割増
+K.xchgList = (s, now) => { const out = [];
+  D.GACHAS.forEach(g => { if (g.id === 'anniv' && !K.annivOn(now)) return; const on = !!K.seasonAt(now, g);
+    g.chars.forEach(id => { if (!D.charById(id)) return; out.push({ id, g: g.id, gname: g.name, on, price: Math.round(g.ceil * 100 * (on ? 1 : K.XCHG_OFF)), owned: !!s.chars[id] }); }); });
+  return out; };
+K.xchg = (s, id, now) => { const it = K.xchgList(s, now).find(x => x.id === id); if (!it || it.owned || s.shiori < it.price) return null;
+  s.shiori -= it.price; const r = K.giveChar(s, id); return [{ id, rarity: D.charById(id).rarity, isNew: r.isNew, bonus: r.bonus, lb: r.lb }]; };
 K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >= rec * 0.9 ? 'ok' : 'hard';
 const alive = l => l.filter(x => x.hp > 0);
 K.DIGNITY_BOSS = 0.04; K.DIGNITY_MOB = 0.25;

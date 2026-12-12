@@ -879,3 +879,16 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 .flip.mask .front{background:conic-gradient(from 0deg,#ff4fa8,#ffe65a,#5fd8ff,#8b5bd1,#ff4fa8);animation:hue 1.2s linear infinite}
 .flip.mask .front>*{visibility:hidden}
 .flip.mask .front::after{content:'★★★';position:absolute;inset:0;display:grid;place-items:center;font:20px var(--m);color:#fff;text-shadow:0 0 10px #fff}
+
+/* 1.1.0.x UI：文字サイズ・安全圏・入手バッジ・次の催し */
+html.big #view{zoom:1.14}
+.safebar{position:relative;height:8px;border-radius:4px;background:rgba(0,0,0,.18);margin:6px 8px 2px;overflow:hidden}
+.safebar i{display:block;height:100%;border-radius:4px;background:#e8323f}
+.safebar i.p-ok{background:#e0a21c}.safebar i.p-easy{background:#3fae5a}
+.safebar u{position:absolute;left:78.3%;top:-1px;bottom:-1px;width:2px;background:#fff8}
+.cause{font-size:13px;line-height:1.6}
+.nextev{font-size:11px;color:#fff;text-align:center;margin:0 0 4px;text-shadow:0 1px 2px #000}
+.nextev b{color:var(--gold)}
+.obadge{position:absolute;left:2px;bottom:16px;font:700 9px/1 var(--g);padding:2px 4px;border-radius:5px;color:#fff;border:1px solid #fff;z-index:3;pointer-events:none}
+.obadge.o-lim{background:#d4457a}.obadge.o-rew{background:#3f7fc4}.obadge.o-day{background:#c08a1c}
+.xchg .shoprow small{opacity:.75}
