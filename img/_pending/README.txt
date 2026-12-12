@@ -13,3 +13,9 @@ chars_A〜E：仲間10体（各シート 上段・下段の2体×3段階）。mo
  月例：shimakoro/shukuta/akitsu/tsunagi/nishiki/konata、レギュラー mekuri/akashi/kakemi/hazama
  背景：bg_a1〜a4（世界本の日・子どもの日・七夕・夏の終わり）
  名前は直接の名詞を避けて付け直した。対応は NAMES_festival.txt（ファイルは新idに改名済み）。
+2026-12-12 追加の絵（全体指示文の1〜12枚目。未組み込み）：
+ chars17_A〜D：第17章の仲間8体（jura/hisoka、gagura/kotsukara、kokon/aria、bunma/pokori ×3段階）
+ mob6_ch17：第17章の敵6体
+ chars_F_hiiro_yojire：降臨5・6の化身（ヒイロ・ヨジレ）
+ boss4_set2：第19章ボス（牡鹿）・第20章ボス（カーテン）・降臨5（朱喰いの紙魚）・降臨6（千の栞の大渦）
+ shu_sheet1〜5：朱入れ20体（ツヅリ・オルゴ・ツキマ・グルリ／フウリン・ヒルル・ヨミテ・ユキハ／ボンボ・ミズキ・ハナビ・カリン／ジゲン・ホシハミ・ウチワ・ベルゼ／ラクゴ・クリス・ビーカ・ダイナ）。左上・右上・左下・右下の順
