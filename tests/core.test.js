@@ -652,3 +652,4 @@ console.log('ok-link');
   const s2 = K.newState(1000); assert(K.gpBuy(s2, nb, it.id) === null, 'ポイント不足');
   console.log('ok-gp');
 }
+{ const s = K.newState(1000); s.hero = { g: 'f', name: 'a' }; const b = K.banners(Date.now(), s).find(x => x.id === 'normal'); K.pull(s, b, 10, Math.random, true); assert(s.gp === 0, '無料召喚ではポイントが貯まらない'); console.log('ok-gpfree'); }

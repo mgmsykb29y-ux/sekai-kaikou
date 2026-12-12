@@ -327,7 +327,7 @@ K.pull = (s, banner, n, rnd = Math.random, free = false) => {
     else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
     out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
   }
-  let gain = 0; out.forEach(o => { gain += K.GP_GAIN[o.rarity]; }); s.gp = K.num((s.gp || 0) + gain); out.gp = gain;
+  let gain = 0; if (!free) out.forEach(o => { gain += K.GP_GAIN[o.rarity]; }); // 無料召喚では貯まらない s.gp = K.num((s.gp || 0) + gain); out.gp = gain;
   if (s.redo && s.redo.snap && s.redo.after < 0) s.redo.after = s.pulls;
   return out;
 };
@@ -657,7 +657,7 @@ K.nextPreview = now => { const a = K.fesNext(now), b = K.seasonNext(now), c = []
 // ---- 交換ポイント：召喚するたびに貯まり、そのとき開いている召喚に含まれる仲間と交換できる ----
 // 1回の平均は約10pt（10回で約100pt）。出た仲間の★が高いほど多い。たくさん引いても出なかった人のための救済
 K.GP_GAIN = { 1: 8, 2: 15, 3: 40 };
-K.GP_COST = { 1: 150, 2: 800, 3: 4000 }; K.GP_LIM = { 2: 5000, 3: 6000 }; // ★3より出にくい限定は高い
+K.GP_COST = { 1: 150, 2: 800, 3: 4000 }; K.GP_LIM = { 2: 5500, 3: 6600 }; // ★3より出にくい限定は高い
 K.GP_RES = 100, K.GP_RES_HOURS = 4; // 100ptで、巡回4時間ぶんのインクか紙
 K.gpList = (s, b) => { const ids = Object.keys(K.charRates(b)).filter(id => D.charById(id)), pk = b.lim ? b.picks : [];
   return ids.map(id => { const c = D.charById(id), lim = pk.includes(id), o = s.chars[id];
