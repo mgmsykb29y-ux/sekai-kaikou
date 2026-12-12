@@ -33,3 +33,14 @@ chars_A〜E：仲間10体（各シート 上段・下段の2体×3段階）。mo
  r_pachiri_123：パチリの段階1〜3（chars19_D の下段の代わり）
  r_nyurun_stage3：ニュルンの段階3（chars18_D の右下の代わり）
  r_mob_ch18_buoy：第18章の敵の「ブイの怪物」（mob6_ch18 の左上〜右上2番目の案山子の代わり）。骨組みを外した修正版（確定）
+2026-12-12 追加の絵（残り12枚。未組み込み）：
+ chars20_A〜D：第20章の仲間8体（noboru/bororo、gurifu/zuban、gatsumaru/kyata、shinshin/gachon ×3段階）
+ mob6_ch20：第20章の敵6体（ゴミ箱・ソファ・紙のクラゲ・眼鏡・指紋の霊・栞の蛇）
+ boss3_set_library200_kagi_fusha：書庫200階の主（頁の繭）・裏ボス（鍵束の巨人）・裏ボス（風車の風巨人）。左・中・右
+ items9：アイテムアイコン9個（金の栞／古地図／朱の角印／押し花の栞／白い栞／銀の紙魚の鱗／千の栞の結び目／記念章／本の鍵）
+ ending_window：エンディングの1枚
+ chars_G_nagori_ponpoko：ナゴリ（上）・ポンポコ（下）
+ ann_kotohogi_giruga：周年の限定 コトホギ（上）・ギルガ（下）
+ season_kezuri_tsubakuro：冬ケズリ（上）・春ツバクロ（下）
+ season_pyuru_kiriri：夏ピュル（上）・秋キリリ（下）
+ ※描き直し予定（届き次第、元より優先）：ブロロ・キャタ（前照灯）、コトホギ段階2・3、ギルガ段階2・3、ケズリ全段階（配色が被る）
