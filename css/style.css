@@ -898,3 +898,8 @@ html.big #view{zoom:1.14}
 .rlim{outline:2px solid var(--gold);box-shadow:0 0 14px #ffd34d99}.rlim .rp{font-size:16px;color:#c01f33}
 .bnb.limb{border-color:var(--gold);box-shadow:0 0 8px #ffd34dcc}
 .rrow{color:#cfc8f0}.rrow b{color:#ffd34d}.rrow .rn{color:#f1ecff}.rlim .rp{color:#ffd34d}
+
+.xtabs{margin:6px 0}
+.gpp{position:absolute;right:2px;top:2px;font:700 10px/1 var(--g);padding:2px 5px;border-radius:6px;background:#0009;color:#fff;border:1px solid #fff6;z-index:3;pointer-events:none}
+.gpp.ok{background:#1d7a35}.gpp.lim{border-color:var(--gold);color:var(--gold)}
+#gpline{margin-top:4px;color:#fff}#gpline b{color:var(--gold)}

@@ -642,3 +642,13 @@ console.log('ok-link');
   K.banners(now, s).forEach(b => { const cr = K.charRates(b), sum = Object.values(cr).reduce((a, x) => a + x, 0); assert(Math.abs(sum - 1) < 1e-9, '提供割合の合計 ' + b.id + ' ' + sum); });
   console.log('ok-rates');
 }
+{ // 交換ポイント
+  const s = K.newState(1000), now = new Date(2027, 0, 3).getTime(); s.shiori = 1e6; s.hero = { g: 'f', name: 'a' };
+  const b = K.banners(now, s)[0]; let r = K.pull(s, b, 10, () => 0.9); assert(r.gp > 0 && s.gp === r.gp, '引くとポイントが貯まる');
+  for (let i = 0; i < 30; i++) K.pull(s, K.banners(now, s).find(x => x.id === 'normal'), 10); const avg = s.gp / (s.pulls); assert(avg > 7 && avg < 14, '1回あたり約10pt ' + avg);
+  const nb = K.banners(now, s).find(x => x.id === 'normal'), l = K.gpList(s, nb); assert(l.length > 150, '通常召喚の全キャラが並ぶ');
+  s.gp = 1e5; const it = l.find(x => x.rarity === 3 && !x.owned); const g0 = s.gp; const rr = K.gpBuy(s, nb, it.id); assert(rr && s.gp === g0 - it.price && s.chars[it.id], 'ポイントで交換');
+  const ink0 = s.ink; assert(K.gpRes(s, 'ink') && s.ink > ink0, 'インクに替える'); assert(K.gpRes(s, 'x') === null);
+  const s2 = K.newState(1000); assert(K.gpBuy(s2, nb, it.id) === null, 'ポイント不足');
+  console.log('ok-gp');
+}

@@ -23,7 +23,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null], pre: [null, null, null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0 }, lim: {}, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: D.DESCENTS.map(() => 0), f: D.DESCENTS.map(() => 0), day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
+  mat: { n: 5, t: now }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0 }, lim: {}, gp: 0, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: D.DESCENTS.map(() => 0), f: D.DESCENTS.map(() => 0), day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -303,7 +303,7 @@ K.freeReady = (s, now) => s.free !== K.day(now);
 K.freePull = (s, banner, now, rnd) => { if (!K.freeReady(s, now)) return null; const r = K.pull(s, banner, 1, rnd, true); if (r) s.free = K.day(now); return r; };
 K.pull = (s, banner, n, rnd = Math.random, free = false) => {
   const cost = free ? 0 : K.PULL_COST * n; if (s.shiori < cost) return null;
-  if (s.pulls === 0) s.redo = { snap: JSON.stringify({ shiori: s.shiori, pity: s.pity, paper: s.paper, free: s.free, chars: s.chars, party: s.party, fresh: s.fresh }), after: -1 }; // 最初の召喚のやり直し用
+  if (s.pulls === 0) s.redo = { snap: JSON.stringify({ gp: s.gp, shiori: s.shiori, pity: s.pity, paper: s.paper, free: s.free, chars: s.chars, party: s.party, fresh: s.fresh }), after: -1 }; // 最初の召喚のやり直し用
   s.shiori -= cost; const out = [], firstTen = s.pulls === 0 && n >= 10; // 最初の10連（チュートリアル）は、10体目が★3確定
   for (let i = 0; i < n; i++) {
     s.pity++; s.pulls++;
@@ -327,6 +327,7 @@ K.pull = (s, banner, n, rnd = Math.random, free = false) => {
     else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
     out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
   }
+  let gain = 0; out.forEach(o => { gain += K.GP_GAIN[o.rarity]; }); s.gp = K.num((s.gp || 0) + gain); out.gp = gain;
   if (s.redo && s.redo.snap && s.redo.after < 0) s.redo.after = s.pulls;
   return out;
 };
@@ -653,6 +654,19 @@ K.origin = id => { const c = D.charById(id); if (!c) return null;
 K.nextPreview = now => { const a = K.fesNext(now), b = K.seasonNext(now), c = [];
   if (a) c.push({ days: a.days, t: a.fes.name }); if (b) c.push({ days: b.days, t: b.sea.name });
   c.sort((x, y) => x.days - y.days); const x = c[0]; return x ? { days: x.days, t: x.t } : null; };
+// ---- 交換ポイント：召喚するたびに貯まり、そのとき開いている召喚に含まれる仲間と交換できる ----
+// 1回の平均は約10pt（10回で約100pt）。出た仲間の★が高いほど多い。たくさん引いても出なかった人のための救済
+K.GP_GAIN = { 1: 8, 2: 15, 3: 40 };
+K.GP_COST = { 1: 150, 2: 800, 3: 4000 }; K.GP_LIM = { 2: 5000, 3: 6000 }; // ★3より出にくい限定は高い
+K.GP_RES = 100, K.GP_RES_HOURS = 4; // 100ptで、巡回4時間ぶんのインクか紙
+K.gpList = (s, b) => { const ids = Object.keys(K.charRates(b)).filter(id => D.charById(id)), pk = b.lim ? b.picks : [];
+  return ids.map(id => { const c = D.charById(id), lim = pk.includes(id), o = s.chars[id];
+    return { id, rarity: c.rarity, lim, price: lim ? K.GP_LIM[b.tier] || K.GP_LIM[2] : K.GP_COST[c.rarity], owned: !!o, full: !!o && o.lb >= K.LB_MAX }; })
+    .sort((a, c) => (c.lim - a.lim) || (c.rarity - a.rarity)); };
+K.gpBuy = (s, b, id) => { const it = K.gpList(s, b).find(x => x.id === id); if (!it || it.full || (s.gp || 0) < it.price) return null;
+  s.gp -= it.price; const r = K.giveChar(s, id); return [{ id, rarity: it.rarity, isNew: r.isNew, bonus: r.bonus, lb: r.lb }]; };
+K.gpRes = (s, kind) => { if ((s.gp || 0) < K.GP_RES || !['ink', 'paper'].includes(kind)) return null;
+  const r = K.idleRate(s), n = Math.floor(r[kind] * K.GP_RES_HOURS * 3600); s.gp -= K.GP_RES; s[kind] = K.num(s[kind] + n); return { kind, n }; };
 // ---- 交換所：しおりで限定の仲間を指名して交換（まだ持っていない仲間だけ） ----
 K.XCHG_OFF = 1.5; // 開催期間外は割増
 K.xchgList = (s, now) => { const out = [];
@@ -1340,7 +1354,7 @@ const sum = str => { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h 
 K.encode = s => { const j = JSON.stringify(s); return JSON.stringify({ h: sum(j), d: j }); };
 K.sanitize = (raw, now) => {
   const s = Object.assign(K.newState(now), raw);
-  ['ink', 'paper', 'shiori', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi', 'tower', 'hard', 'vhard'].forEach(k => s[k] = K.num(s[k]));
+  ['ink', 'paper', 'shiori', 'gp', 'cleared', 'pity', 'bank', 'rem', 'taps', 'pulls', 'wins', 'rev', 'sumi', 'tower', 'hard', 'vhard'].forEach(k => s[k] = K.num(s[k]));
   s.cleared = Math.min(K.MAX_STAGE, Math.floor(s.cleared)); s.rev = Math.min(999, Math.floor(s.rev)); s.sumi = Math.floor(s.sumi); s.tower = Math.min(5000, Math.floor(s.tower)); s.hard = Math.min(s.cleared, Math.floor(s.hard)); s.vhard = Math.min(s.hard, Math.floor(s.vhard));
   const lg = Object.assign({ day: '', streak: 0, total: 0 }, s.login || {}); s.login = { day: String(lg.day || ''), streak: Math.min(9999, Math.floor(K.num(lg.streak))), total: Math.min(99999, Math.floor(K.num(lg.total))) }; s.sea = Object.fromEntries(D.SEASONS.map(x => { const q = (raw.sea || {})[x.id] || {}; return [x.id, { m: Math.min(15, Math.max(0, Math.floor(K.num(q.m)))), yn: Math.min(9999, Math.floor(K.num(q.yn))), best: Math.min(99999, Math.floor(K.num(q.best))), yrs: (Array.isArray(q.yrs) ? q.yrs : []).map(Number).filter(y => y > 2000 && y < 3000).slice(0, 50) }]; })); s.free = String(s.free || ''); { const f0 = raw.fs || {}; s.fs = { k: String(f0.k || ''), t: [0, 1].map(i => f0.t && f0.t[i] ? 1 : 0), pt: 0, day: String(f0.day || ''), n: Math.min(99, Math.floor(K.num(f0.n))) }; s.fsd = Object.fromEntries(D.FESTS.map(x => [x.id, Math.min(3, Math.floor(K.num((raw.fsd || {})[x.id])))]).filter(x => x[1] > 0)); const x0 = raw.xt || {}; s.xt = { f: [0, 1, 2].map(i => x0.f && x0.f[i] ? 1 : 0), best: [0, 1, 2].map(i => Math.min(99999, Math.floor(K.num(x0.best && x0.best[i])))) }; s.intro = Object.fromEntries(Object.keys(raw.intro && typeof raw.intro === 'object' ? raw.intro : {}).filter(k => k === 'bonus' || D.INTRO.some(m => m[1] === k)).map(k => [k, 1])); s.born = Math.max(0, Math.floor(K.num(raw.born))); } const wd = Object.assign({ day: '', n: 0 }, s.wd || {}); s.wd = { day: String(wd.day || ''), n: Math.min(99, Math.floor(K.num(wd.n))) }; s.stat = { wd: Math.floor(K.num((s.stat || {}).wd)) }; s.ach = Object.fromEntries(Object.keys(s.ach && typeof s.ach === 'object' ? s.ach : {}).filter(k => D.ACH.some(a => a[0] === k)).map(k => [k, 1]));
   const dq = Object.assign({ d: '', w: '', b: {}, wb: {}, got: {} }, s.dq || {}); s.dq = { d: String(dq.d || ''), w: String(dq.w || ''), b: dq.b && typeof dq.b === 'object' ? dq.b : {}, wb: dq.wb && typeof dq.wb === 'object' ? dq.wb : {}, got: dq.got && typeof dq.got === 'object' ? dq.got : {} };
