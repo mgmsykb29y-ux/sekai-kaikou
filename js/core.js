@@ -327,7 +327,7 @@ K.pull = (s, banner, n, rnd = Math.random, free = false) => {
     else { bonus = [0, 50, 200, 1000][r]; s.paper += bonus; }
     out.push({ id: c.id, rarity: r, isNew, bonus, lb: s.chars[c.id].lb });
   }
-  let gain = 0; if (!free) out.forEach(o => { gain += K.GP_GAIN[o.rarity]; }); // 無料召喚では貯まらない s.gp = K.num((s.gp || 0) + gain); out.gp = gain;
+  let gain = 0; if (!free) out.forEach(o => { gain += K.GP_GAIN[o.rarity]; }); s.gp = K.num((s.gp || 0) + gain); out.gp = gain; // 無料召喚では貯まらない
   if (s.redo && s.redo.snap && s.redo.after < 0) s.redo.after = s.pulls;
   return out;
 };
