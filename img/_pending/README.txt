@@ -29,3 +29,7 @@ chars_A〜E：仲間10体（各シート 上段・下段の2体×3段階）。mo
  chars19_A〜D：第19章の仲間8体（kiron/miazu、nagashi/chokimaru、zunguri/nanaho、jaba/pachiri ×3段階）
  mob6_ch19：第19章の敵6体
  bg_ch19_ch20_library：背景3枚（第19章の庭園・第20章の部屋・書庫最上階）。左・中・右の順
+2026-12-12 描き直し3枚（元より優先）：
+ r_pachiri_123：パチリの段階1〜3（chars19_D の下段の代わり）
+ r_nyurun_stage3：ニュルンの段階3（chars18_D の右下の代わり）
+ r_mob_ch18_buoy：第18章の敵の「ブイの怪物」（mob6_ch18 の左上〜右上2番目の案山子の代わり）。※上部の骨組みが提灯に見えるため再修正予定。確定まで保留
