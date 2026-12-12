@@ -892,3 +892,9 @@ html.big #view{zoom:1.14}
 .obadge{position:absolute;left:2px;bottom:16px;font:700 9px/1 var(--g);padding:2px 4px;border-radius:5px;color:#fff;border:1px solid #fff;z-index:3;pointer-events:none}
 .obadge.o-lim{background:#d4457a}.obadge.o-rew{background:#3f7fc4}.obadge.o-day{background:#c08a1c}
 .xchg .shoprow small{opacity:.75}
+
+.rrow{padding:5px 0;border-top:1px solid #0002;font-size:12px}.rrow:first-of-type{border-top:0}
+.rrow b{color:#7a1f2c;font-size:14px;margin-right:6px}.rrow .rn{margin-top:2px;line-height:1.5;color:#4a3526}
+.rlim{outline:2px solid var(--gold);box-shadow:0 0 14px #ffd34d99}.rlim .rp{font-size:16px;color:#c01f33}
+.bnb.limb{border-color:var(--gold);box-shadow:0 0 8px #ffd34dcc}
+.rrow{color:#cfc8f0}.rrow b{color:#ffd34d}.rrow .rn{color:#f1ecff}.rlim .rp{color:#ffd34d}

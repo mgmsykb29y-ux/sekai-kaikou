@@ -637,3 +637,8 @@ console.log('ok-link');
   }
   console.log('ok-xchg');
 }
+{ // 提供割合の合計は1
+  const s = K.newState(1000), now = new Date(2027, 0, 3).getTime();
+  K.banners(now, s).forEach(b => { const cr = K.charRates(b), sum = Object.values(cr).reduce((a, x) => a + x, 0); assert(Math.abs(sum - 1) < 1e-9, '提供割合の合計 ' + b.id + ' ' + sum); });
+  console.log('ok-rates');
+}

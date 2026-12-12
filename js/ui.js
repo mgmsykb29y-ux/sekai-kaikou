@@ -1412,6 +1412,20 @@ function evolveShow(id, br) {
   SHOW.evolve({ oldHtml, newHtml: A.char(id, o.stage, o.br), name: K.dispName(S, id), stage: o.stage, br: o.br, attr: D.charById(id).attr, before, after: K.charPower(S, id), style: D.styleOf(id, o.stage, o.br), oldStyle }, f, () => render());
 }
 
+// ---- 提供割合 ----
+function ratesView(b) {
+  const cr = K.charRates(b), pct = v => v >= 0.01 ? (v * 100).toFixed(2) + '%' : (v * 100).toFixed(3) + '%';
+  const sec = r => { const ids = Object.keys(cr).filter(id => D.charById(id).rarity === r && !(b.lim && b.picks.includes(id)));
+    const g = {}; ids.forEach(id => { const k = pct(cr[id]); (g[k] = g[k] || []).push(id); });
+    return Object.keys(g).sort((x, y) => parseFloat(y) - parseFloat(x)).map(k => `<div class="rrow"><b>${k}</b><span>${g[k].length}体</span><div class="rn">${g[k].map(id => esc(D.charById(id).name)).join('・')}</div></div>`).join(''); };
+  const rt = K.rates(b);
+  const o = overlay(`<div class="big">提供割合</div><div class="sub center">${esc(b.name)}：1回の召喚で出る確率</div>
+    ${b.lim ? `<div class="card rlim"><h2>限定ピックアップ</h2>${b.picks.map(id => `<div class="shoprow"><div class="pic" style="width:48px">${A.char(id, 0, 0)}</div><div class="grow"><b>${esc(D.charById(id).name)}</b>${S.chars[id] ? '　<small>入手済み</small>' : ''}</div><b class="rp">${pct(cr[id])}</b></div>`).join('')}<div class="sub">${b.ceil}回で限定が必ず出ます（いま ${S.lim[b.key] || 0}回）</div></div>` : ''}
+    ${b.pick && !b.lim ? `<div class="card rlim"><h2>注目</h2><div class="shoprow"><div class="pic" style="width:48px">${A.char(b.pick, 0, 0)}</div><div class="grow"><b>${esc(D.charById(b.pick).name)}</b></div><b class="rp">${pct(cr[b.pick])}</b></div></div>` : ''}
+    ${[3, 2, 1].map(r => `<div class="card"><h2>${stars(r)}　合計 ${+(rt[r] * 100).toFixed(1)}%</h2>${sec(r)}</div>`).join('')}
+    <div class="sub center">天井・★3の確定・10連の保証は含みません。</div><button class="btn" id="c">閉じる</button>`);
+  $('#c', o).onclick = () => { closeOverlay(); render(); };
+}
 // ---- 交換所 ----
 function xchgView() {
   const now = Date.now(), l = K.xchgList(S, now);
@@ -1426,11 +1440,12 @@ function summon() {
   const figs = b.lim ? b.picks : b.pick ? [b.pick] : b.typo ? D.TYPO.filter(id => D.charById(id).rarity === 3).slice(0, 3).concat(['hoshihami']) : b.sun ? (D.SUN_ONLY.length ? D.SUN_ONLY.slice(0, 4) : ['hiruru']) : D.CHARS.filter(c => c.rarity === 3 && (!b.attr || c.attr === b.attr)).concat(D.CHARS.filter(c => c.rarity === 2 && c.attr === b.attr)).slice(0, 3).map(c => c.id);
   const color = b.lim ? (b.tier === 3 ? '#ffb02e' : '#e0508a') : b.pick ? attrColor(b.pick) : b.typo ? '#a05ae0' : b.sun ? '#f0b83a' : b.attr ? D.ATTRS[b.attr].color : '#7d4fc4';
   $('#view').innerHTML = `<div class="summon">${A.scene('summon')}<div class="pad">
-    <div class="banners">${list.map((x, i) => `<button class="btn small bnb ${i === banner ? 'on' : ''}" data-b="${i}">${bookImg(bookOf(x), 'bnbk')}${x.name}${x.day ? `<small>（${x.day}）</small>` : ''}</button>`).join('')}</div>
+    <div class="banners">${list.map((x, i) => `<button class="btn small bnb ${i === banner ? 'on' : ''} ${x.lim ? 'limb' : ''}" data-b="${i}">${bookImg(bookOf(x), 'bnbk')}${x.name}${x.day ? `<small>（${x.day}）</small>` : ''}</button>`).join('')}</div>
     <div class="hero-banner" style="--a:${color}"><div class="label stroke">${b.name}</div>
       <div class="figs ${figs.length > 1 ? 'trio' : ''}">${figs.map(id => `<div class="bob">${A.char(id, 0, 0)}</div>`).join('')}</div>
       <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.lim ? `★3が出ると${Math.round(b.pickRate * 100)}%で限定（${b.picks.map(id => D.charById(id).name).join('・')}）<br><b style="color:#ffe27a">あと${Math.max(0, b.ceil - (S.lim[b.key] || 0))}回で限定が必ず出る</b>　残り${b.left}日` : b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
     <div class="center pitybook ${K.PITY - S.pity <= 10 ? 'near' : ''}" style="--near:${Math.max(0, (11 - (K.PITY - S.pity)) / 10)}">${bookImg(S.pity / K.PITY >= .9 ? 'rainbow' : S.pity / K.PITY >= .5 ? 'gold' : 'silver', 'pbk')}<div>あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div></div>
+    <button class="btn wide small" id="rtbtn" style="margin-top:8px">提供割合を見る${b.lim ? '（限定は一番上）' : ''}</button>
     <button class="btn wide small" id="xchg" style="margin-top:8px">限定の交換所（しおりで指名して交換）</button>
     ${K.redoOpen(S) ? '<button class="btn wide" id="redo" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}
     ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="plaunch" style="margin-top:8px">配信記念の無料10連（1日1回・★3 6%）</button>' : ''}
@@ -1442,7 +1457,7 @@ function summon() {
     const r = K.pull(S, b, n); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite;
     SHOW.summon(r, K.showPlan(r), { againOk: S.shiori >= 100 * n, done: () => render(), again: () => doPull(n), attr: b.attr || '', picks: b.lim ? b.picks : [], left: K.PITY - S.pity, limLeft: b.lim ? Math.max(0, b.ceil - (S.lim[b.key] || 0)) : 0 });
   };
-  $('#xchg').onclick = xchgView;
+  $('#xchg').onclick = xchgView; $('#rtbtn').onclick = () => ratesView(b);
   const rb = $('#redo'); if (rb) rb.onclick = redoAsk;
   const fb = $('#pfree'); if (fb) fb.onclick = () => { const r = K.freePull(S, b, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); };
   const lb = $('#plaunch'); if (lb) lb.onclick = () => { const r = K.launchFree(S, Date.now()); if (!r) return; save(); drawTop(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); };

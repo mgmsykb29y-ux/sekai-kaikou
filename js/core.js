@@ -274,6 +274,20 @@ K.calendar = (s, now) => Array.from({ length: 7 }, (_, i) => {
   return { i, date: `${d.getMonth() + 1}/${d.getDate()}`, dow, name: D.DAYS[dow], items };
 });
 K.rates = b => { const r3 = b && b.r3 || D.RARITY[3].rate; return { 3: r3, 2: D.RARITY[2].rate, 1: 1 - r3 - D.RARITY[2].rate }; };
+// 提供割合：召喚1回で、その仲間が出る確率（pull と同じ規則。天井・★3確定・未所持の偏りは含まない）
+K.charRates = b => { const rt = K.rates(b), out = {}, add = (id, p) => { out[id] = (out[id] || 0) + p; };
+  [3, 2, 1].forEach(r => {
+    let pool = D.CHARS.filter(c => c.rarity === r && K.gachaPool(c) && (!b.attr || c.attr === b.attr));
+    if (!pool.length) pool = D.CHARS.filter(c => c.rarity === r && K.gachaPool(c));
+    if (b.sun) pool = D.CHARS.filter(c => c.rarity === r && (K.gachaPool(c) || D.SUN_ONLY.includes(c.id)));
+    const boost = b.typo ? D.TYPO : b.sun ? D.SUN_ONLY : null;
+    let dist = pool.map(c => [c.id, 1 / pool.length]);
+    if (boost) { const t = pool.filter(c => boost.includes(c.id)); if (t.length) dist = pool.map(c => [c.id, 0.5 / pool.length + (t.includes(c) ? 0.5 / t.length : 0)]); }
+    const p = rt[r];
+    if (r === 3 && b.pick && D.charById(b.pick)) { dist = dist.map(([id, q]) => [id, q * 0.5]); dist.push([b.pick, 0.5]); }
+    if (r === 3 && b.lim && b.picks && b.picks.length) { dist = dist.map(([id, q]) => [id, q * (1 - b.pickRate)]); b.picks.forEach(id => dist.push([id, b.pickRate / b.picks.length])); }
+    dist.forEach(([id, q]) => add(id, p * q)); });
+  return out; };
 // ---- ログインボーナス・毎日の無料召喚 ----
 K.LOGIN = [200, 200, 300, 300, 400, 500, 1500]; // 連続1〜7日目（7日目のあとは1日目に戻る）
 K.LOGIN_30 = 3000; // 通算30日ごとの特別
