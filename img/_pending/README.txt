@@ -23,3 +23,9 @@ chars_A〜E：仲間10体（各シート 上段・下段の2体×3段階）。mo
  r_jura_stage3：ジュラ丸の段階3（翼なし）。chars17_A の段階3の代わり
  r_shu_daina：ダイナの朱入れ（前照灯なし）。shu_sheet5 の右下の代わり
  r_yojire_stage23：ヨジレの段階2（左）・段階3（右）。chars_F の下段の段階2・3の代わり
+2026-12-12 追加の絵（全体指示文の13〜23枚目。未組み込み）：
+ chars18_A〜D：第18章の仲間8体（hayabu/nukite、sakamaru/hamaji、poyon/biidoro、rutora/nyurun ×3段階）
+ mob6_ch18：第18章の敵6体（砂の城・流木の案山子・紙の鷗・波の手・逆さ女・フジツボ岩）
+ chars19_A〜D：第19章の仲間8体（kiron/miazu、nagashi/chokimaru、zunguri/nanaho、jaba/pachiri ×3段階）
+ mob6_ch19：第19章の敵6体
+ bg_ch19_ch20_library：背景3枚（第19章の庭園・第20章の部屋・書庫最上階）。左・中・右の順
