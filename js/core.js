@@ -668,7 +668,7 @@ K.gpBuy = (s, b, id) => { const it = K.gpList(s, b).find(x => x.id === id); if (
 K.gpRes = (s, kind) => { if ((s.gp || 0) < K.GP_RES || !['ink', 'paper'].includes(kind)) return null;
   const r = K.idleRate(s), n = Math.floor(r[kind] * K.GP_RES_HOURS * 3600); s.gp -= K.GP_RES; s[kind] = K.num(s[kind] + n); return { kind, n }; };
 // ---- 交換所：しおりで限定の仲間を指名して交換（まだ持っていない仲間だけ） ----
-K.XCHG_OFF = 1.5; // 開催期間外は割増
+K.XCHG_OFF = 2.5; // 開催期間外は割増
 K.xchgList = (s, now) => { const out = [];
   D.GACHAS.forEach(g => { if (g.id === 'anniv' && !K.annivOn(now)) return; const on = !!K.seasonAt(now, g);
     g.chars.forEach(id => { if (!D.charById(id)) return; out.push({ id, g: g.id, gname: g.name, on, price: Math.round(g.ceil * 100 * (on ? 1 : K.XCHG_OFF)), owned: !!s.chars[id] }); }); });
