@@ -1426,9 +1426,9 @@ function ratesView(b) {
     <div class="sub center">天井・★3の確定・10連の保証は含みません。</div><button class="btn" id="c">閉じる</button>`);
   $('#c', o).onclick = () => { closeOverlay(); render(); };
 }
-// ---- 交換所（栞で指名／ポイントで交換） ----
+// ---- 交換所（ポイントで、限定を指名／召喚の仲間と交換） ----
 function xchgView(mode = 'shiori', bn) {
-  const now = Date.now(), tabs = `<div class="row xtabs"><button class="btn small grow ${mode === 'shiori' ? 'pri' : ''}" id="xt1">しおりで指名</button><button class="btn small grow ${mode === 'pt' ? 'pri' : ''}" id="xt2">ポイントで交換</button></div>`;
+  const now = Date.now(), tabs = `<div class="row xtabs"><button class="btn small grow ${mode === 'shiori' ? 'pri' : ''}" id="xt1">限定を指名</button><button class="btn small grow ${mode === 'pt' ? 'pri' : ''}" id="xt2">召喚の仲間</button></div>`;
   const bl = K.banners(now, S), bb = bn || bl[banner] || bl[0];
   if (mode === 'pt') {
     const l = K.gpList(S, bb), rs = k => `<button class="btn small ${(S.gp || 0) >= K.GP_RES ? 'pri' : ''}" data-r="${k}" ${(S.gp || 0) >= K.GP_RES ? '' : 'disabled'}>${k === 'ink' ? INK(Math.floor(K.idleRate(S).ink * K.GP_RES_HOURS * 3600)) : PAPER(Math.floor(K.idleRate(S).paper * K.GP_RES_HOURS * 3600))}<small>${K.GP_RES}pt</small></button>`;
@@ -1445,8 +1445,8 @@ function xchgView(mode = 'shiori', bn) {
     return;
   }
   const l = K.xchgList(S, now);
-  const o = overlay(`<div class="big">限定の交換所</div>${tabs}<div class="card xchg"><div class="sub center">しおりで、まだ持っていない限定の仲間を選んで迎えられます。開催期間外は ${K.XCHG_OFF}倍です。</div>
-    ${l.map(x => { const c = D.charById(x.id); return `<div class="shoprow"><div class="pic" style="width:54px">${A.char(x.id, 0, 0)}</div><div class="grow"><b>${esc(c.name)}</b><br><small>${esc(x.gname)}${x.on ? '（開催中）' : '（期間外）'}</small></div>${x.owned ? '<div class="sub">入手済み</div>' : `<button class="btn small ${S.shiori >= x.price ? 'pri' : ''}" data-x="${x.id}" ${S.shiori >= x.price ? '' : 'disabled'}>${SHIORI(x.price)}</button>`}</div>`; }).join('') || '<div class="sub center">いまは交換できる仲間がいません</div>'}</div><button class="btn" id="c">閉じる</button>`);
+  const o = overlay(`<div class="big">限定の指名交換</div>${tabs}<div class="card center"><div class="sub">交換ポイント</div><div class="big">${f(S.gp || 0)} pt</div></div><div class="card xchg"><div class="sub center">ポイントで、まだ持っていない限定の仲間を選んで迎えられます。開催期間外は ${K.XCHG_OFF}倍です。</div>
+    ${l.map(x => { const c = D.charById(x.id); return `<div class="shoprow"><div class="pic" style="width:54px">${A.char(x.id, 0, 0)}</div><div class="grow"><b>${esc(c.name)}</b><br><small>${esc(x.gname)}${x.on ? '（開催中）' : '（期間外）'}</small></div>${x.owned ? '<div class="sub">入手済み</div>' : `<button class="btn small ${(S.gp || 0) >= x.price ? 'pri' : ''}" data-x="${x.id}" ${(S.gp || 0) >= x.price ? '' : 'disabled'}>${f(x.price)} pt</button>`}</div>`; }).join('') || '<div class="sub center">いまは交換できる仲間がいません</div>'}</div><button class="btn" id="c">閉じる</button>`);
   $('#xt2', o).onclick = () => xchgView('pt', bb);
   $('#c', o).onclick = () => { closeOverlay(); render(); };
   o.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const r = K.xchg(S, b.dataset.x, Date.now()); if (!r) return; save(); drawTop(); closeOverlay(); FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(r, K.showPlan(r), { againOk: false, done: () => render(), again: () => render() }); });
@@ -1463,7 +1463,7 @@ function summon() {
       <div class="foot">${[3, 2, 1].map(r => `${stars(r)} ${+(K.rates(b)[r] * 100).toFixed(1)}%`).join('　')}<br>${b.lim ? `★3が出ると${Math.round(b.pickRate * 100)}%で限定（${b.picks.map(id => D.charById(id).name).join('・')}）<br><b style="color:#ffe27a">あと${Math.max(0, b.ceil - (S.lim[b.key] || 0))}回で限定が必ず出る</b>　残り${b.left}日` : b.pick ? `★3が出ると50%で「${D.charById(b.pick).name}」` : b.typo ? '敵の姿を持つ仲間が半分の確率で出る' : b.sun ? '★3が少し出やすい。この日だけの仲間が混ざる' : b.attr ? 'この属性の仲間だけが出る' : '全員が出る'}（絵は最初の姿）</div></div>
     <div class="center pitybook ${K.PITY - S.pity <= 10 ? 'near' : ''}" style="--near:${Math.max(0, (11 - (K.PITY - S.pity)) / 10)}">${bookImg(S.pity / K.PITY >= .9 ? 'rainbow' : S.pity / K.PITY >= .5 ? 'gold' : 'silver', 'pbk')}<div>あと<b style="font-size:20px;color:#ffe27a">${K.PITY - S.pity}</b>回で★3確定<div class="meter"><i style="width:${S.pity / K.PITY * 100}%"></i></div></div></div>
     <button class="btn wide small" id="rtbtn" style="margin-top:8px">提供割合を見る${b.lim ? '（限定は一番上）' : ''}</button>
-    <button class="btn wide small" id="xchg" style="margin-top:8px">交換所（しおり・ポイント）</button><div class="center sub" id="gpline">交換ポイント <b>${f(S.gp || 0)}pt</b>（召喚10回で約100pt）</div>
+    <button class="btn wide small" id="xchg" style="margin-top:8px">交換所（ポイント）</button><div class="center sub" id="gpline">交換ポイント <b>${f(S.gp || 0)}pt</b>（召喚10回で約100pt）</div>
     ${K.redoOpen(S) ? '<button class="btn wide" id="redo" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}
     ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="plaunch" style="margin-top:8px">配信記念の無料10連（1日1回・★3 6%）</button>' : ''}
     ${K.freeReady(S, Date.now()) ? '<button class="btn pri wide" id="pfree" style="margin-top:8px">今日の無料召喚（1日1回）</button>' : ''}

@@ -625,12 +625,12 @@ console.log('ok-link');
 { // 交換所・安全圏・入手経路
   const s = K.newState ? K.newState() : null;
   if (s) {
-    const now = new Date(2027, 0, 3).getTime(); s.shiori = 100000;
+    const now = new Date(2027, 0, 3).getTime(); s.gp = 1e6;
     const l = K.xchgList(s, now); assert(l.length > 0, '交換所に並ぶ');
-    const it = l.find(x => !x.owned); const before = s.shiori;
-    const r = K.xchg(s, it.id, now); assert(r && r[0].isNew && s.chars[it.id] && s.shiori === before - it.price, '交換できる');
+    const it = l.find(x => !x.owned); const before = s.gp;
+    const r = K.xchg(s, it.id, now); assert(r && r[0].isNew && s.chars[it.id] && s.gp === before - it.price, '交換できる');
     assert(K.xchg(s, it.id, now) === null, '持っている仲間は交換できない');
-    s.shiori = 0; const it2 = K.xchgList(s, now).find(x => !x.owned); assert(!it2 || K.xchg(s, it2.id, now) === null, 'しおり不足では交換できない');
+    s.gp = 0; const it2 = K.xchgList(s, now).find(x => !x.owned); assert(!it2 || K.xchg(s, it2.id, now) === null, 'しおり不足では交換できない');
     const g = K.safeGap(100, 200); assert(g.ok === 80 && g.easy === 130, '安全圏の差');
     assert(K.origin(it.id).k === 'lim' && K.origin('fudehime').t === '報酬専用', '入手経路');
     assert(K.nextPreview(now) === null || K.nextPreview(now).days > 0, '次の催し');

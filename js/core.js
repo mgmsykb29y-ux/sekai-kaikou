@@ -657,7 +657,7 @@ K.nextPreview = now => { const a = K.fesNext(now), b = K.seasonNext(now), c = []
 // ---- 交換ポイント：召喚するたびに貯まり、そのとき開いている召喚に含まれる仲間と交換できる ----
 // 1回の平均は約10pt（10回で約100pt）。出た仲間の★が高いほど多い。たくさん引いても出なかった人のための救済
 K.GP_GAIN = { 1: 8, 2: 15, 3: 40 };
-K.GP_COST = { 1: 150, 2: 800, 3: 4000 }; K.GP_LIM = { 2: 5500, 3: 6600 }; // ★3より出にくい限定は高い
+K.GP_COST = { 1: 150, 2: 800, 3: 4000 }; K.GP_LIM = { 2: 9000, 3: 11000 }; // ★3より出にくい限定は高い
 K.GP_RES = 100, K.GP_RES_HOURS = 4; // 100ptで、巡回4時間ぶんのインクか紙
 K.gpList = (s, b) => { const ids = Object.keys(K.charRates(b)).filter(id => D.charById(id)), pk = b.lim ? b.picks : [];
   return ids.map(id => { const c = D.charById(id), lim = pk.includes(id), o = s.chars[id];
@@ -667,14 +667,14 @@ K.gpBuy = (s, b, id) => { const it = K.gpList(s, b).find(x => x.id === id); if (
   s.gp -= it.price; const r = K.giveChar(s, id); return [{ id, rarity: it.rarity, isNew: r.isNew, bonus: r.bonus, lb: r.lb }]; };
 K.gpRes = (s, kind) => { if ((s.gp || 0) < K.GP_RES || !['ink', 'paper'].includes(kind)) return null;
   const r = K.idleRate(s), n = Math.floor(r[kind] * K.GP_RES_HOURS * 3600); s.gp -= K.GP_RES; s[kind] = K.num(s[kind] + n); return { kind, n }; };
-// ---- 交換所：しおりで限定の仲間を指名して交換（まだ持っていない仲間だけ） ----
-K.XCHG_OFF = 2.5; // 開催期間外は割増
+// ---- 交換所：ポイントで限定の仲間を指名して交換（まだ持っていない仲間だけ。期間内は約1万pt、期間外は3倍） ----
+K.XCHG_OFF = 3; // 開催期間外は割増（ポイントで払う）
 K.xchgList = (s, now) => { const out = [];
   D.GACHAS.forEach(g => { if (g.id === 'anniv' && !K.annivOn(now)) return; const on = !!K.seasonAt(now, g);
-    g.chars.forEach(id => { if (!D.charById(id)) return; out.push({ id, g: g.id, gname: g.name, on, price: Math.round(g.ceil * 100 * (on ? 1 : K.XCHG_OFF)), owned: !!s.chars[id] }); }); });
+    g.chars.forEach(id => { if (!D.charById(id)) return; out.push({ id, g: g.id, gname: g.name, on, price: Math.round((K.GP_LIM[g.tier] || K.GP_LIM[2]) * (on ? 1 : K.XCHG_OFF)), owned: !!s.chars[id] }); }); });
   return out; };
-K.xchg = (s, id, now) => { const it = K.xchgList(s, now).find(x => x.id === id); if (!it || it.owned || s.shiori < it.price) return null;
-  s.shiori -= it.price; const r = K.giveChar(s, id); return [{ id, rarity: D.charById(id).rarity, isNew: r.isNew, bonus: r.bonus, lb: r.lb }]; };
+K.xchg = (s, id, now) => { const it = K.xchgList(s, now).find(x => x.id === id); if (!it || it.owned || (s.gp || 0) < it.price) return null;
+  s.gp -= it.price; const r = K.giveChar(s, id); return [{ id, rarity: D.charById(id).rarity, isNew: r.isNew, bonus: r.bonus, lb: r.lb }]; };
 K.danger = (power, rec) => !rec ? 'ok' : power >= rec * 1.15 ? 'easy' : power >= rec * 0.9 ? 'ok' : 'hard';
 const alive = l => l.filter(x => x.hp > 0);
 K.DIGNITY_BOSS = 0.04; K.DIGNITY_MOB = 0.25;
