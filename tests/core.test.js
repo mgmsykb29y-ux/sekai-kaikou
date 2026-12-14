@@ -1,5 +1,6 @@
 const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
+if (require('../js/next.js').ACTIVE) require('../tools/preapply.js'); // 1.1.0 以降は下準備を当てた状態が本番
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
 assert.ok(D.CHARS.length === 227 || D.CHARS.length === 237, '仲間の数（下準備を当てると237）');
 assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : [108, 76, 53]);

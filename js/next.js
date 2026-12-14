@@ -105,6 +105,8 @@ NEXT.apply = (D, K) => {
   K.MAX_STAGE = D.CHAPTERS.length * D.STAGES_PER_CHAPTER;
   return true;
 };
+NEXT.ACTIVE = true;
 g.NEXT = NEXT;
+if (typeof window !== 'undefined') NEXT.apply(g.D, g.K); // ブラウザでは読み込み時に当てる（試験は tools/preapply.js が当てる）
 if (typeof module !== 'undefined') module.exports = NEXT;
 })(typeof window !== 'undefined' ? window : globalThis);
