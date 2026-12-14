@@ -160,7 +160,9 @@ K.evolve = (s, id, br) => {
   return true;
 };
 K.ultCost = lv => Math.floor(30 * lv * lv);
-K.ultUp = (s, id) => { const o = s.chars[id]; if (o.ult >= 10 || s.paper < K.ultCost(o.ult)) return false; s.paper -= K.ultCost(o.ult); o.ult++; return true; };
+// 必殺Lvの上限：進化前10／1段目15／最終20、覚醒2段ごとに+1、朱入れで+5（最大35）
+K.ULT_BASE = [10, 15, 20]; K.ultCap = (s, id) => { const o = s.chars[id]; if (!o) return 10; return K.ULT_BASE[Math.min(2, o.stage || 0)] + Math.floor((o.aw || 0) / 2) + (o.shu ? 5 : 0); };
+K.ultUp = (s, id) => { const o = s.chars[id]; if (o.ult >= K.ultCap(s, id) || s.paper < K.ultCost(o.ult)) return false; s.paper -= K.ultCost(o.ult); o.ult++; return true; };
 // 育成をまとめて：編成中の中でいちばん安いレベルから順に上げる
 K.trainAll = s => {
   let n = 0;
@@ -199,7 +201,7 @@ K.boostAll = s => {
       const o = s.chars[id];
       if (K.canEvolve(s, id) && !(o.stage === 1 && D.BRANCH[id])) opts.push({ id, k: 'evo', cost: K.evoCost(s, id) });
       if (K.canAwaken(s, id)) opts.push({ id, k: 'aw', cost: K.awCost(s, id) });
-      if (o.ult < 10 && s.paper >= K.ultCost(o.ult)) opts.push({ id, k: 'ult', cost: K.ultCost(o.ult) });
+      if (o.ult < K.ultCap(s, id) && s.paper >= K.ultCost(o.ult)) opts.push({ id, k: 'ult', cost: K.ultCost(o.ult) });
     });
     if (!opts.length) break;
     opts.sort((a, b) => a.cost - b.cost);
@@ -217,7 +219,7 @@ K.advice = s => {
     const push = (k, text, cost, gain) => { if (s.paper >= cost && (!best || gain / cost > best.rate)) best = { id, k, text: `${c.name}の${text}`, cost, rate: gain / cost }; };
     if (K.canEvolve(s, id)) push('evo', '進化', K.evoCost(s, id), K.EVO_MULT[o.stage + 1] / K.EVO_MULT[o.stage]);
     if (K.canAwaken(s, id)) push('aw', '覚醒', K.awCost(s, id), K.AW_MULT);
-    if (o.ult < 10) push('ult', '必殺強化', K.ultCost(o.ult), 1.12);
+    if (o.ult < K.ultCap(s, id)) push('ult', '必殺強化', K.ultCost(o.ult), 1.12);
   });
   return best;
 };
@@ -730,7 +732,7 @@ K.hold = (b, slot, on) => { const u = b.units.find(x => x.slot === slot); if (u)
 K.ultBoost = u => { const c = D.charById(u.id); return c && c.rarity === 3 && c.role === 'atk' ? 1.15 : 1; };
 function useUlt(b, u, ev) {
   u.gauge = 0; const charge = u.charge || 0; u.charge = 0;
-  const p = (1 + (u.ultLv - 1) * 0.12 + u.stage * 0.25) * (1 + (u.ultUp || 0)) * (1 + K.CHARGE_UP * charge) * K.ultBoost(u);
+  const p = (1 + (Math.min(u.ultLv, 10) - 1) * 0.12 + Math.max(0, u.ultLv - 10) * 0.05 + u.stage * 0.25) * (1 + (u.ultUp || 0)) * (1 + K.CHARGE_UP * charge) * K.ultBoost(u);
   ev.push({ type: 'ult', from: u, name: u.ultName, charge });
   if (u.ult === 'burst') { const l = alive(b.enemies).sort((x, y) => y.hp - x.hp); if (l[0]) hit(b, u, l[0], 9 * p, ev, true); }
   if (u.ult === 'nova') alive(b.enemies).forEach(e => hit(b, u, e, 3.6 * p, ev, true));
@@ -1376,7 +1378,7 @@ K.sanitize = (raw, now) => {
     o.stage = Math.min(2, Math.floor(K.num(o.stage))); o.aw = o.stage === 2 ? Math.min(K.AW_MAX, Math.floor(K.num(o.aw))) : 0;
     o.shu = o.shu && o.stage === 2 && D.SHU[id] ? 1 : 0;
     o.lv = Math.max(1, Math.min(K.cap(o), Math.floor(K.num(o.lv, 1))));
-    o.lb = Math.min(K.LB_MAX, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(10, Math.floor(K.num(o.ult, 1))));
+    o.lb = Math.min(K.LB_MAX, Math.floor(K.num(o.lb))); o.ult = Math.max(1, Math.min(35, Math.floor(K.num(o.ult, 1))));
     chars[id] = o;
   }
   s.chars = Object.keys(chars).length ? chars : K.newState(now).chars;

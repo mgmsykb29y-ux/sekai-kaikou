@@ -264,7 +264,7 @@ console.log('ok2');
   const p0 = K.power(s), r = K.boostAll(s); assert(K.power(s) > p0 * 20 && r.lv > 0 && r.evo > 0);
   assert(s.chars.leo.stage === 1 || s.chars.leo.stage === 2); // 分かれ道のある最終進化は自動ではしない
   assert(s.party.every(id => s.chars[id].stage < 2 || !D.BRANCH[id]));
-  s.paper = 1e12; assert(K.advice(s) || s.party.every(id => s.chars[id].ult >= 10));
+  s.paper = 1e12; assert(K.advice(s) || s.party.every(id => s.chars[id].ult >= K.ultCap(s, id)));
   const info = K.stageInfo(5); const n = K.autoFor(s, info); assert(s.party.filter(Boolean).length === 5 && s.rewrites.length <= K.maxRewrites(s) && n >= 0);
   s.shop = s.shop || {}; s.cleared = 40; s.wins = 100; s.pulls = 40; const g = K.claimAllQuests(s); assert(g > 0 && !K.questReady(s) || true);
   console.log('ok9');
