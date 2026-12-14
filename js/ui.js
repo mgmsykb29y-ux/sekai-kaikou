@@ -645,7 +645,7 @@ function pressInfo(el) {
   const c = D.charById(id), t = K.stats(S, id), w = K.worn(S, id), type = o.stage === 2 && o.br === 1 ? 'burst' : c.ult;
   return `<b>${K.dispName(S, id)}</b> ${stars(c.rarity)} ${orb(c.attr)}<small>${K.formName(S, id)}・${raceIc(c.race)}${D.RACES[c.race].name}・${roleIc(c.role)}${D.ROLES[c.role].name}</small>
     <div class="sub">特性「${D.CTRAITS[D.CTRAIT[id]][0]}」${D.CTRAITS[D.CTRAIT[id]][1]}</div>
-    ${(k => k ? `<div class="sub">友情スキル「${k.name}」${k.desc}</div>` : '')(K.skillOf(id))}
+    ${(k => k ? `<div class="sub">添え書き「${k.name}」${k.desc}</div>` : '')(K.skillOf(id))}
     <div>Lv${o.lv}　戦力 ${f(K.charPower(S, id))}</div><div>攻撃 ${f(t.atk)}　体力 ${f(t.hp)}</div>
     <div class="u">必殺「${K.ultName(S, id)}」Lv${o.ult}<small>${D.ULTS[type]}</small></div>
     <div>${w ? K.charm(w.id).name + ' Lv' + w.lv : '飾りなし'}</div>${el.closest('.pad [data-slot], .pad [data-id]') ? '<small class="how">そのまま動かすと、編成の枠へ運べます</small>' : ''}`;
@@ -855,7 +855,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   const skillBanner = (u, name) => {
     const now = performance.now(); if (now - skAt < 700 || !field.isConnected) return; skAt = now;
     const v = els.get(u), th = D.ATTRS[u.attr].color, d = document.createElement('div'); d.className = 'skban' + (u.shu ? ' shu' : '') + (S.lite ? ' mini' : ''); d.style.setProperty('--a', th);
-    d.innerHTML = `<div class="art">${A.char(u.id, u.stage, u.br)}</div><div class="txt"><small>友情スキル</small><b>${name}</b></div>`;
+    d.innerHTML = `<div class="art">${A.char(u.id, u.stage, u.br)}</div><div class="txt"><small>添え書き</small><b>${name}</b></div>`;
     field.appendChild(d); setTimeout(() => d.remove(), FX.dur(1300)); SFX.skill();
     if (!S.lite && v && v.d.isConnected) { const p = center(v.d); FX.ring(p.x, p.y, th, 70, { width: 6, life: 420 }); FX.spark(p.x, p.y, FX.THEME[u.attr], 8, { speed: 170, size: 7, life: 600, bit: 'star' }); }
   };
@@ -1378,7 +1378,7 @@ function detail(id) {
       ${row('攻撃の型', FX.STYLES[D.styleOf(id, o.stage, o.br)].name, '必殺の型', D.ULT_SHORT[o.stage === 2 && o.br === 1 ? 'burst' : c.ult])}</table>
     <div class="card"><h2>レベルアップ</h2><div class="sub">次のLv：${INK(K.lvCost(o.lv))}</div>
       <div class="row" style="margin-top:4px"><button class="btn grow" id="l1" ${up(1) ? '' : 'disabled'}>+1</button><button class="btn blue grow" id="l10" ${up(10) ? '' : 'disabled'}>+${up(10) || 10}</button><button class="btn pri grow" id="lmax" ${up(999) ? '' : 'disabled'}>最大</button></div></div>
-    <div class="card worktip" data-g="work"><h2>戦闘での働き</h2><div class="wk"><b>必殺</b><span>ゲージがたまると「${K.ultName(S, id)}」</span></div><div class="wk"><b>特性</b><span><em>「${D.CTRAITS[D.CTRAIT[id]][0]}」</em>${D.CTRAITS[D.CTRAIT[id]][1]}</span></div>${(k => k ? `<div class="wk" data-g="skill"><b>友情</b><span><em>「${k.name}」</em>${k.label}：${k.desc}　<small>強さ×${K.skillPow(o.stage, o.shu, o.lb).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '・進化で強化' : ''}</small></span></div>` : '')(K.skillOf(id))}<div class="wk"><b>連筆</b><span>${K.reach(S) < K.LINK_OPEN ? 'ステージ' + K.LINK_OPEN + 'で開く' : `必殺のあと、同じ${D.ATTRS[c.attr].name}属性か「${D.RACES[c.race].name}」の仲間が追撃${(n => n ? '（出撃中の縁：' + n + '体）' : '')(S.party.filter(x => x && x !== id && (D.charById(x).attr === c.attr || D.charById(x).race === c.race)).length)}`}</span></div></div>
+    <div class="card worktip" data-g="work"><h2>戦闘での働き</h2><div class="wk"><b>必殺</b><span>ゲージがたまると「${K.ultName(S, id)}」</span></div><div class="wk"><b>特性</b><span><em>「${D.CTRAITS[D.CTRAIT[id]][0]}」</em>${D.CTRAITS[D.CTRAIT[id]][1]}</span></div>${(k => k ? `<div class="wk" data-g="skill"><b>添え書き</b><span><em>「${k.name}」</em>${k.label}：${k.desc}　<small>強さ×${K.skillPow(o.stage, o.shu, o.lb).toFixed(2)}${o.shu ? '（朱入れ）' : o.stage < 2 ? '・進化で強化' : ''}</small></span></div>` : '')(K.skillOf(id))}<div class="wk"><b>連筆</b><span>${K.reach(S) < K.LINK_OPEN ? 'ステージ' + K.LINK_OPEN + 'で開く' : `必殺のあと、同じ${D.ATTRS[c.attr].name}属性か「${D.RACES[c.race].name}」の仲間が追撃${(n => n ? '（出撃中の縁：' + n + '体）' : '')(S.party.filter(x => x && x !== id && (D.charById(x).attr === c.attr || D.charById(x).race === c.race)).length)}`}</span></div></div>
     <div class="card" data-g="ult"><h2>必殺技「${K.ultName(S, id)}」<span class="ultlv">Lv${o.ult}／${K.ultCap(S, id)}</span></h2><div style="margin-bottom:6px">${D.ULTS[o.stage === 2 && o.br === 1 ? 'burst' : c.ult]}</div>
       ${o.ult < K.ultCap(S, id) ? `<button class="btn green wide" id="ult" ${S.paper >= K.ultCost(o.ult) ? '' : 'disabled'}>強化する ${PAPER(K.ultCost(o.ult))}</button>` : '最大まで強化しました'}</div>
     <div class="card" data-g="charm"><h2>しおり飾り</h2>${(w => w ? `<div class="row">${charmIcon(K.charm(w.id), w.lv)}<div class="grow"><b>${K.charm(w.id).name}</b><br>${K.charmText(K.charm(w.id), w.lv)}</div></div>` : '<div class="sub">何も付けていません</div>')(K.worn(S, id))}<button class="btn blue wide" id="charm" style="margin-top:7px">飾りを選ぶ</button></div>

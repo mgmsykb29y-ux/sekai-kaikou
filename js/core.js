@@ -161,7 +161,8 @@ K.evolve = (s, id, br) => {
 };
 K.ultCost = lv => Math.floor(30 * lv * lv);
 // 必殺Lvの上限：進化前10／1段目15／最終20、覚醒2段ごとに+1、朱入れで+5（最大35）
-K.ULT_BASE = [10, 15, 20]; K.ultCap = (s, id) => { const o = s.chars[id]; if (!o) return 10; return K.ULT_BASE[Math.min(2, o.stage || 0)] + Math.floor((o.aw || 0) / 2) + (o.shu ? 5 : 0); };
+K.ULT_BASE = [10, 15, 20]; K.FRONT_SPD = 0.88; K.FRONT_ATK = 1.1; // 前衛の攻撃役の補正（攻撃間隔×0.88＝約14%速い／攻撃×1.1）
+K.ultCap = (s, id) => { const o = s.chars[id]; if (!o) return 10; return K.ULT_BASE[Math.min(2, o.stage || 0)] + Math.floor((o.aw || 0) / 2) + (o.shu ? 5 : 0); };
 K.ultUp = (s, id) => { const o = s.chars[id]; if (o.ult >= K.ultCap(s, id) || s.paper < K.ultCost(o.ult)) return false; s.paper -= K.ultCost(o.ult); o.ult++; return true; };
 // 育成をまとめて：編成中の中でいちばん安いレベルから順に上げる
 K.trainAll = s => {
@@ -527,6 +528,8 @@ function make(s, n, rnd, info, scale) {
     if (u.tr === 'might') u.atk *= 1.15; if (u.tr === 'tough') { u.hp *= 1.15; u.max = u.hp; } if (u.tr === 'swift') u.spd *= 0.88; if (u.tr === 'lucky') u.crit += 0.2;
     if (u.tr === 'charger') u.gaugeUp += 0.3; if (u.tr === 'echo') u.ultUp += 0.2; if (u.tr === 'taunt') u.ward = 1 - (1 - (u.ward || 0)) * 0.8;
   });
+  // 前衛の攻撃役：攻撃が速く強くなる代わりに、敵の攻撃が集まる（前の2枠は敵が狙う確率80%）
+  units.forEach(u => { if (u.role === 'atk' && u.slot < 2) { u.spd *= K.FRONT_SPD; u.atk *= K.FRONT_ATK; u.front = true; } });
   if (T.has('rain')) all(u => { u.regen += 0.01; }); if (T.has('fortune')) all(u => { u.crit += 0.1; u.loot += 0.2; });
   if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
   if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
