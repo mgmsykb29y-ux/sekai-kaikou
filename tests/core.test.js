@@ -2,8 +2,8 @@ const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 if (require('../js/next.js').ACTIVE) require('../tools/preapply.js'); // 1.1.0 以降は下準備を当てた状態が本番
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.ok(D.CHARS.length === 227 || D.CHARS.length === 237, '仲間の数（下準備を当てると237）');
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : [108, 76, 53]);
+assert.ok([227, 237, 246].includes(D.CHARS.length), '仲間の数（下準備を当てると237、裏の頁の仲間で246）');
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : D.CHARS.length === 237 ? [108, 76, 53] : [108, 76, 62]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -134,7 +134,7 @@ console.log('ok');
 
 // ---- しおり飾り・特別な頁・ため撃ち ----
 {
-  assert.strictEqual(D.CHARMS.length, D.CHARS.length === 237 ? 21 : 20);
+  assert.strictEqual(D.CHARMS.length, D.CHARS.length >= 237 ? 21 : 20);
   assert.deepStrictEqual([0, 1, 2, 4, 45, 46].map(K.charmLv), [0, 1, 2, 3, 9, 10]);
   const s = K.newState(0); s.cleared = 30;
   assert(!K.setCharm(s, 'poston', 'c_beni'));
@@ -654,3 +654,48 @@ console.log('ok-link');
   console.log('ok-gp');
 }
 { const s = K.newState(1000); s.hero = { g: 'f', name: 'a' }; const b = K.banners(Date.now(), s).find(x => x.id === 'normal'); K.pull(s, b, 10, Math.random, true); assert(s.gp === 0, '無料召喚ではポイントが貯まらない'); console.log('ok-gpfree'); }
+// ---- 1.1.2：周回報酬の段別調整・かけら・重ね交換・裏の頁の仲間・週末の曜日の頁 ----
+if (D.CHARS.some(c => c.id === 'kakuno')) {
+  // 裏の頁：初撃破で仲間になり、再戦は1日1回かけら
+  const s = K.newState(0); s.cleared = 150; Object.keys(s.chars).length; const t0 = new Date(2026, 11, 16, 10).getTime();
+  D.HIDDEN.forEach(h => assert(h.ally && D.charById(h.ally) && D.charById(h.ally).rarity === 3 && D.charById(h.ally).attr === h.attr, h.id + ' の仲間'));
+  const b = Object.assign(K.newHidden(s, 'giant'), { over: 1 });
+  const g = K.finish(s, b, t0); assert(g.first && g.ally && g.ally.id === 'kakuno' && s.chars.kakuno && s.chars.kakuno.lb === 0, '初撃破で仲間');
+  const g2 = K.finish(s, Object.assign(K.newHidden(s, 'giant'), { over: 1 }), t0); assert(!g2.first && g2.frag && g2.frag.n === K.HID_FRAG && s.frag.kakuno === K.HID_FRAG, '再戦でかけら');
+  const g3 = K.finish(s, Object.assign(K.newHidden(s, 'giant'), { over: 1 }), t0 + 1000); assert(!g3.frag, '同じ日は1回');
+  const g4 = K.finish(s, Object.assign(K.newHidden(s, 'giant'), { over: 1 }), t0 + 86400000); assert(g4.frag && g4.frag.lbUp === 1 && s.chars.kakuno.lb === 1 && s.frag.kakuno === 1, '次の日、かけらがたまって限界突破（3必要）');
+  // かけらの上限と必要数
+  assert.deepStrictEqual(K.FRAG_NEED, [3, 4, 6, 8, 11, 15, 20, 26, 34, 45]);
+  const o = s.chars.kakuno; o.lb = K.LB_MAX - 1; s.frag.kakuno = 0; const f1 = K.fragAdd(s, 'kakuno', 100); assert(f1.lbUp === 1 && o.lb === K.LB_MAX && s.frag.kakuno === 0, '上限で止まる');
+  assert(K.fragAdd(s, 'kakuno', 5).max, '最大のあとはかけらを受け取らない');
+  // 降臨：2回目以降のお守りは段で増える。化身を持つとかけら（その日の最初は全量、2回目以降は半分）
+  const sd = K.newState(0); sd.cleared = 150; sd.charms = {}; const day = new Date(2026, 11, 16, 10).getTime();
+  const win = t => K.finish(sd, Object.assign(K.newDescent(sd, 3, Math.random, t), { over: 1 }), day);
+  [0, 1, 2, 3].forEach(t => { sd.ds.tc[3] = 4; sd.ds.day = ''; sd.ds.n = 0; sd.charms.c_gtree = 0; sd.ds.fgd = ''; const w = win(t); assert.strictEqual(w.copies, K.DT[t].rp, '再戦のお守り（段' + t + '）'); });
+  assert.deepStrictEqual(K.DT.map(x => x.rp), [1, 2, 3, 4]);
+  sd.chars.nenoko = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; sd.frag = {}; sd.ds.day = ''; sd.ds.n = 0; sd.ds.fgd = '';
+  const a1 = win(3); assert.strictEqual(a1.frag.n, 4, '最初は全量'); const a2 = win(3); assert.strictEqual(a2.frag.n, 2, '2回目以降は半分');
+  // 季節の栞：2回目以降は段ごとに増える
+  assert.deepStrictEqual(K.SS_REPEAT, [10, 18, 28, 40]);
+  // 季節の交換所：持っている仲間の重ね交換は、重ねた段数で高くなる
+  const ss = K.newState(0), now = new Date(2026, 11, 20, 12).getTime(), st = K.ssState(ss, now), r = K.seasonNow(now), it = K.ssShop(r.sea)[0];
+  st.pt = 99999; assert(K.ssBuy(ss, now, it.id), '初めて'); assert.strictEqual(ss.chars[it.chr].lb, 0);
+  const c1 = K.ssCost(ss, it); assert(c1 > it.cost, '重ねは高い'); assert(K.ssBuy(ss, now, it.id) && ss.chars[it.chr].lb === 1, '重ね交換で限界突破');
+  assert(K.ssCost(ss, it) > c1, '重ねるほど高くなる'); ss.chars[it.chr].lb = K.LB_MAX; assert(!K.ssBuy(ss, now, it.id), '最大のあとは買えない');
+  // 土日の曜日の頁：属性ごとにその日の最初は×1.5、2回目以降は×1.2。平日は×1
+  const sw = K.newState(0); sw.cleared = 30; const sat = new Date(2026, 11, 19, 10).getTime(), mon = new Date(2026, 11, 21, 10).getTime();
+  assert.strictEqual(K.wdMul(sw, 'beni', mon), 1);
+  assert.strictEqual(K.wdMul(sw, 'beni', sat), 1.5);
+  const wg = a => K.finish(sw, Object.assign(K.newWd(sw, a), { over: 1 }), sat);
+  assert.strictEqual(wg('beni').mul, 1.5); assert.strictEqual(K.wdMul(sw, 'beni', sat), 1.2, '同じ日の同じ属性は×1.2'); assert.strictEqual(K.wdMul(sw, 'sui', sat), 1.5, '別の属性は最初の1回が×1.5');
+  assert.strictEqual(wg('beni').mul, 1.2);
+  assert.strictEqual(K.wdMul(sw, 'beni', sat + 86400000 * 7), 1.5, '次の週末にもどる');
+  // 保存・読み込みで、かけら・裏の頁の日付・週末の記録が残る
+  sw.frag = { kakuno: 2 }; sw.hd = { giant: '2026-12-19' }; const l = K.importCode(K.exportCode(sw), 1); assert.strictEqual(l.wd.a.beni, 1);
+  sd.chars.kakuno = { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; sd.frag = { kakuno: 2 }; sd.hd = { giant: '2026-12-19' }; const l2 = K.importCode(K.exportCode(sd), 1); assert.strictEqual(l2.frag.kakuno, 2); assert.strictEqual(l2.hd.giant, '2026-12-19');
+  // 新しい特性9つは、戦闘のはじめに効く
+  const sb = K.newState(0); sb.cleared = 150; ['kakuno', 'rokua', 'kaname', 'usuzumi', 'yoima'].forEach(id => { sb.chars[id] = { lv: 50, stage: 2, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }); sb.party = ['kakuno', 'rokua', 'kaname', 'usuzumi', 'yoima'];
+  const bb = K.newBattle(sb, 5), U = id => bb.units.find(u => u.id === id);
+  assert(U('kakuno').ultUp >= 0.3 && U('usuzumi').crit >= 0.12 && U('usuzumi').gauge >= 25 && U('rokua').ward > 0, '特性が反映される');
+  console.log('ok-112');
+}
