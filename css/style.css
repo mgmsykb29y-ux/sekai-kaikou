@@ -28,9 +28,9 @@ svg.ic{display:inline-block;width:1.25em;height:1.25em;vertical-align:-.25em;fle
 background:radial-gradient(circle at 50% 0,#6a4a36,#3a2a22 70%)}
 
 /* 画面ごとの背景（上に札を重ねるので少し暗くする） */
-#view.bg-inn,#view.bg-library,#view.bg-gendai,#view.bg-ikai,#view.bg-makai,#view.bg-shinkai,#view.bg-tajigen,#view.bg-hakushi,#view.bg-dowa,#view.bg-kikai,#view.bg-sakuin,#view.bg-hajime,#view.bg-asa,#view.bg-hyoko,#view.bg-sabaku,#view.bg-sumi,#view.bg-shosai,#view.bg-yume,#view.bg-yohaku{background:linear-gradient(#1b1a3a55,#1b1a3a88),var(--img) center top/cover}
+#view.bg-inn,#view.bg-library,#view.bg-gendai,#view.bg-ikai,#view.bg-makai,#view.bg-shinkai,#view.bg-tajigen,#view.bg-hakushi,#view.bg-dowa,#view.bg-kikai,#view.bg-sakuin,#view.bg-hajime,#view.bg-asa,#view.bg-hyoko,#view.bg-sabaku,#view.bg-sumi,#view.bg-shosai,#view.bg-yume,#view.bg-tenkai,#view.bg-yohaku{background:linear-gradient(#1b1a3a55,#1b1a3a88),var(--img) center top/cover}
 .bg-inn{--img:url(../img/bg/inn.webp)}.bg-library{--img:url(../img/bg/library.webp)}.bg-title{--img:url(../img/bg/title.webp)}.bg-summon{--img:url(../img/bg/summon.webp)}
-.bg-kikai{--img:url(../img/bg/kikai.webp)}.bg-sakuin{--img:url(../img/bg/sakuin.webp)}.bg-yohaku{--img:url(../img/bg/yohaku.webp)}.bg-yume{--img:url(../img/bg/yume.webp)}.bg-hyoko{--img:url(../img/bg/hyoko.webp)}.bg-hajime{--img:url(../img/bg/hajime.webp)}.bg-asa{--img:url(../img/bg/asa.webp)}.bg-sabaku{--img:url(../img/bg/sabaku.webp)}.bg-sumi{--img:url(../img/bg/sumi.webp)}.bg-shosai{--img:url(../img/bg/shosai.webp)}.bg-hakushi{--img:url(../img/bg/hakushi.webp)}.bg-dowa{--img:url(../img/bg/dowa.webp)}
+.bg-kikai{--img:url(../img/bg/kikai.webp)}.bg-sakuin{--img:url(../img/bg/sakuin.webp)}.bg-yohaku{--img:url(../img/bg/yohaku.webp)}.bg-tenkai{--img:url(../img/bg/tenkai.webp)}.bg-yume{--img:url(../img/bg/yume.webp)}.bg-hyoko{--img:url(../img/bg/hyoko.webp)}.bg-hajime{--img:url(../img/bg/hajime.webp)}.bg-asa{--img:url(../img/bg/asa.webp)}.bg-sabaku{--img:url(../img/bg/sabaku.webp)}.bg-sumi{--img:url(../img/bg/sumi.webp)}.bg-shosai{--img:url(../img/bg/shosai.webp)}.bg-hakushi{--img:url(../img/bg/hakushi.webp)}.bg-dowa{--img:url(../img/bg/dowa.webp)}
 .bg-gendai{--img:url(../img/bg/gendai.webp)}.bg-ikai{--img:url(../img/bg/ikai.webp)}.bg-makai{--img:url(../img/bg/makai.webp)}.bg-shinkai{--img:url(../img/bg/shinkai.webp)}.bg-tajigen{--img:url(../img/bg/tajigen.webp)}
 .btn.secret{display:flex;align-items:center;gap:9px;text-align:left;margin-bottom:9px;padding:4px 10px 4px 4px}
 .btn.secret .grow{flex:1}
@@ -858,7 +858,7 @@ html,body{overflow-x:hidden;overscroll-behavior-x:none}
 @keyframes nearp{from{opacity:.65;transform:scale(.97)}to{opacity:1;transform:scale(1.04)}}
 .pitybook.near .pbk{filter:drop-shadow(0 0 calc(10px + var(--near,.3)*16px) #ff6bd6) drop-shadow(0 0 calc(var(--near,.3)*20px) #ffd34d) brightness(1.15)}
 .pitybook.near .meter i{box-shadow:0 0 calc(var(--near,.3)*14px) #ff6bd6}
-#show .attrhalo{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--at) 55%,transparent),transparent 62%);animation:halo 2.2s ease-in-out infinite alternate}
+#show .attrhalo{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--at) 34%,transparent),transparent 58%);animation:halo 2.2s ease-in-out infinite alternate}
 #show .attrhalo b{position:absolute;top:9%;left:0;right:0;text-align:center;font:17px var(--m);color:#fff;text-shadow:0 0 10px var(--at),0 0 4px #000}
 @keyframes halo{from{opacity:.6}to{opacity:1}}
 #show .spine{position:absolute;left:0;right:0;top:20%;display:flex;justify-content:center;gap:10px;pointer-events:none}

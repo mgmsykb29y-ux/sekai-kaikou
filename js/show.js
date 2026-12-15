@@ -220,10 +220,12 @@ SHOW.summon = (out, plan, { again, againOk, done, attr = '', picks = [], left = 
   };
   const nearTxt0 = () => limLeft <= 10 && limLeft > 0 ? `限定の確定まで あと${limLeft}回` : left <= 10 && left > 0 ? `★3の確定まで あと${left}回` : '';
   // 本を開く前：色が昇格していく
+  // 属性の召喚：銀・金の本の光は、その属性の色にそろえる（金と属性色が混ざって不自然に見えないように）。虹は虹のまま
+  const glow = n => attr && n < 3 ? D.ATTRS[attr].color : TIER[n].c;
   const book = () => {
     stopAll();
-    stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${TIER[plan.colors[0]].c}"></div>
-      <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${TIER[plan.colors[0]].c}">${BK(plan.colors[0])}</div>
+    stage(`<div class="sunburst ${plan.colors[0] === 3 ? 'rainbow' : ''}" id="sb" style="--c:${glow(plan.colors[0])}"></div>
+      <div class="bookwrap c${plan.colors[0]}" id="bk" style="--c:${glow(plan.colors[0])}">${BK(plan.colors[0])}</div>
       ${attr ? `<div class="attrhalo" style="--at:${D.ATTRS[attr].color}"><b>${D.ATTRS[attr].name}の召喚</b></div>` : ''}
       ${picks.length ? `<div class="spine">${picks.map(id => `<div class="sil" id="sil_${id}">${A.char(id, 0, 0)}</div>`).join('')}</div>` : ''}
       ${nearTxt0() ? `<div class="nearglow" style="--near:${(11 - Math.min(left, limLeft || 99)) / 10}">${nearTxt0()}</div>` : ''}
@@ -244,8 +246,8 @@ SHOW.summon = (out, plan, { again, againOk, done, attr = '', picks = [], left = 
         FX.gather(p.x, p.y, t.th, 40, { r: 220, life: 380 });
         SFX.gather(n);
         later(() => {
-          bk.className = `bookwrap hit c${n}`; bk.style.setProperty('--c', t.c); bk.innerHTML = BK(n);
-          const sb = $('#sb'); sb.style.setProperty('--c', t.c); sb.classList.toggle('rainbow', n === 3);
+          bk.className = `bookwrap hit c${n}`; bk.style.setProperty('--c', glow(n)); bk.innerHTML = BK(n);
+          const sb = $('#sb'); sb.style.setProperty('--c', glow(n)); sb.classList.toggle('rainbow', n === 3);
           $('#ut').innerHTML = '<b>昇格！</b>';
           SFX.upgrade(n);
           FX.flash(t.c, { alpha: .6 }); FX.ring(p.x, p.y, t.c, 260, { width: 20, life: 700 }); FX.spark(p.x, p.y, t.th, 50, { speed: 560, size: 12, life: 900 });

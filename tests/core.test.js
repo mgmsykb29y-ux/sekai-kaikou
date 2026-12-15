@@ -654,6 +654,8 @@ console.log('ok-link');
   console.log('ok-gp');
 }
 { const s = K.newState(1000); s.hero = { g: 'f', name: 'a' }; const b = K.banners(Date.now(), s).find(x => x.id === 'normal'); K.pull(s, b, 10, Math.random, true); assert(s.gp === 0, '無料召喚ではポイントが貯まらない'); console.log('ok-gpfree'); }
+// 章の背景：どの章も、会話の画面の背景（css の .bg-章id）が定義されている（抜けると会話が透けて見える）
+{ const css = require('fs').readFileSync(__dirname + '/../css/style.css', 'utf8'); const miss = D.CHAPTERS.map(c => c.id).filter(id => !new RegExp('\\.bg-' + id + '\\{--img:').test(css)); assert(!miss.length, '章の背景cssが無い: ' + miss.join(',')); }
 // ---- 1.1.2：周回報酬の段別調整・かけら・重ね交換・裏の頁の仲間・週末の曜日の頁 ----
 if (D.CHARS.some(c => c.id === 'kakuno')) {
   // 裏の頁：初撃破で仲間になり、再戦は1日1回かけら
