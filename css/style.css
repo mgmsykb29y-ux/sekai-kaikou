@@ -649,6 +649,9 @@ img.shuimg{animation:shuglow 1.4s ease-in-out infinite alternate}
 .rws .btn small{display:block;font-size:11px;font-weight:400}
 
 .btn.diff1.on{background:linear-gradient(#ffb34d,#c25a00)!important;color:#fff!important}.btn.diff2.on{background:linear-gradient(#ff5c5c,#7a0000)!important;color:#fff!important;box-shadow:0 0 12px #ff3b3b}
+.btn.diff3.on{background:linear-gradient(#7a3bd6,#1a0836)!important;color:#fff!important;box-shadow:0 0 14px #a24bff,0 0 4px #ff3b7a inset}
+body.nmare.fighting #view::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 50% 45%,transparent 45%,#2a0646aa 100%);animation:nmpulse 2.4s ease-in-out infinite alternate}
+@keyframes nmpulse{from{opacity:.55}to{opacity:1}}
 
 .lbmark{position:absolute;left:2px;top:21px;z-index:3;font:900 13px/1 var(--m);color:#ffd34a;-webkit-text-stroke:2.5px #5a3400;paint-order:stroke fill;text-shadow:0 0 5px #ffb300,0 1px 1px #000;letter-spacing:-.5px}
 #scard .art img.sil{filter:brightness(0) drop-shadow(0 0 3px #d9b8ff) drop-shadow(0 0 12px #8a4dff)}

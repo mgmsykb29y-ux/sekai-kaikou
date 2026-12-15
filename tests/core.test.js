@@ -654,6 +654,16 @@ console.log('ok-link');
   console.log('ok-gp');
 }
 { const s = K.newState(1000); s.hero = { g: 'f', name: 'a' }; const b = K.banners(Date.now(), s).find(x => x.id === 'normal'); K.pull(s, b, 10, Math.random, true); assert(s.gp === 0, '無料召喚ではポイントが貯まらない'); console.log('ok-gpfree'); }
+// 読者ランク：報酬は3倍・差額は一度だけ・NIGHTMAREは VERY HARD の先に開く
+{ assert(K.rkReward(10).gp === 300 && K.rkReward(5).sumi === 2 && K.rkReward(26).shiori === 300 + 26 * 30, '報酬');
+  const s = K.newState(1e12); s.rk = { xp: 27635, v: 1 }; const c = K.rkCatchUp(s); assert(c && c.lv === 26 && c.shiori > 0 && K.rkCatchUp(s) === null, '差額は一度だけ');
+  const s2 = K.newState(1e12); s2.cleared = 150; s2.hard = 150; s2.vhard = 10; assert(K.diffOpen(s2, 10, 3) && !K.diffOpen(s2, 11, 3) && K.diffOpen(s2, 150, 2) && D.DIFFS.length === 4, 'NIGHTMARE'); }
+// 交換ポイントの育成の品：かけら・朱入れ墨は週ごとの回数つき
+{ const s = K.newState(1e12); s.gp = 10000; s.chars.valve = s.chars.valve || { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; s.chars.valve.lb = 0; let n = 0; while (K.gpFrag(s, 'valve', 1e12)) n++; assert(n === K.GP_FRAG_WEEK, 'かけらは週' + K.GP_FRAG_WEEK + '回'); let m = 0; while (K.gpSumi(s, 1e12)) m++; assert(m === K.GP_SUMI_WEEK && s.sumi >= K.GP_SUMI_N * m, '墨は週の回数まで'); assert(K.gpFrag(s, 'valve', 1e12 + 8 * 86400000), '翌週は戻る'); }
+// 控えの頁：上限で揃う・1日3回・初回は栞と交換ポイント
+{ const s = K.newState(1e12); s.hero = { g: 'f', name: 'a' }; s.cleared = 150; s.party = ['valve', 'suisei', null, null, null]; s.party.filter(Boolean).forEach(id => { s.chars[id] = Object.assign({}, s.chars[id] || {}, { lv: 350, stage: 2, br: 0, lb: 0, ult: 30, aw: 20 }); });
+  const c = K.bnCap(s, 1); assert(c.chars.valve.lv === 100 && c.chars.valve.ult === 5 && c.chars.valve.aw === 0 && s.chars.valve.lv === 350, '上限で揃う（元は変わらない）');
+  const b = K.newBench(s, 1, () => 0.5); b.over = 1; b.units.forEach(u => { u.dead = false; }); const g0 = s.gp, g = K.finish(s, b, 1e12); assert(g && g.first && g.gp === K.BN[0].gp && s.gp === g0 + g.gp, '初回は交換ポイント'); assert(K.bnLeft(s, 1e12) === K.BN_DAILY - 1, '回数が減る'); }
 // 章の背景：どの章も、会話の画面の背景（css の .bg-章id）が定義されている（抜けると会話が透けて見える）
 { const css = require('fs').readFileSync(__dirname + '/../css/style.css', 'utf8'); const miss = D.CHAPTERS.map(c => c.id).filter(id => !new RegExp('\\.bg-' + id + '\\{--img:').test(css)); assert(!miss.length, '章の背景cssが無い: ' + miss.join(',')); }
 // ---- 1.1.2：周回報酬の段別調整・かけら・重ね交換・裏の頁の仲間・週末の曜日の頁 ----

@@ -78,7 +78,8 @@ const TIPS = [
   { id: 'fest', sel: '[data-g=fest]', when: () => true, text: '<b>祭りの暦</b>：周年・クリスマス・正月・バレンタイン・ハロウィンの期間だけ現れる限定ボスです。「祭」と「大祭」があり、初めて勝つと大きなしおりがもらえます。季節イベントとは別に開きます。' },
   { id: 'extreme', sel: '[data-g=extreme]', when: s => s.ds && s.ds.f.some(x => x), text: '<b>極の頁</b>：降臨のボスを倒すと開く、条件つきの再挑戦です。3人だけ・回復なし・60秒以内、と縛りがあり、ボスは大きく強くなっています。初制覇で大きな報酬、最短の時間が記録されます。' },
   { id: 'limgacha', sel: '.hero-banner', when: () => /限定/.test((document.querySelector('.hero-banner .foot') || {}).textContent || ''), text: '<b>限定召喚</b>：期間だけの特別な召喚です。限定の仲間は、ここでしか出ません。決まった回数まわすと、限定の仲間が必ず出ます。' },
-  { id: 'reader', sel: '[data-g=reader]', when: () => true, text: '<b>読者ランク</b>：戦いに勝つたびに経験が貯まり、ランクが上がります。上がるたびに、しおりが届きます。初めて倒す相手は経験が3倍です。' },
+  { id: 'reader', sel: '[data-g=reader]', when: () => true, text: '<b>読者ランク</b>：戦いに勝つたびに経験が貯まり、ランクが上がります。上がるたびに、しおりが届きます。5の倍数のランクで墨、10の倍数で交換ポイントも届きます。初めて倒す相手は経験が3倍です。' },
+  { id: 'bench', sel: '[data-g=bn]', when: s => K.bnOpen(s), text: '<b>控えの頁</b>：編成の仲間のレベル・必殺・覚醒が、段ごとの上限までに揃います。育てた控えも、育てきった5人と同じ土俵で戦えます。控えを上限まで育てて挑みましょう。' },
   { id: 'dstier', sel: '[data-g=descent]', when: s => s.ds && s.ds.f.some(x => x), text: '<b>降臨の難度</b>：降臨は「通常・激・極・絶」の4段階。倒すと次の難度が開きます。激・極・絶の初撃破で、全員に効く「刻印」と「称号」、極からは金のしおり飾りが手に入ります。絶は、極の頁と並ぶ最高難度です。' },
   { id: 'launch', sel: '[data-g=launch]', when: () => true, text: '<b>配信記念</b>：配信から14日のあいだ、毎日ごほうびが届きます。召喚の頁では、毎日1回、無料の10連が引けます。' },
   { id: 'intro', sel: '[data-g=intro]', when: () => true, text: '<b>はじめの七日</b>：始めて七日のあいだ、毎日ひとつずつ開く目標です。達成したら「受け取る」を押します。すべて受け取ると、さらにごほうび。' },
@@ -103,6 +104,7 @@ const TIPS = [
   { id: 'hero', sel: '#hero:not([disabled])', when: () => true, text: '主人公の力<b>「書き換え」</b>が使えます。押すと敵が4秒止まり、味方が回復して必殺がたまります。ここぞの場面で使いましょう。' },
   { id: 'expl', sel: '[data-g=expl]', when: () => true, text: '<b>探索所</b>：編成にいない仲間を送り出すと、4時間後にインク・紙・しおり飾りを持ち帰ります。' },
   { id: 'swarm', sel: '#swarm:not([disabled])', when: () => true, text: '<b>群れの頁</b>：小さな敵が30体、波で押し寄せます。必殺でまとめて倒す爽快な戦いです。最短記録も残ります。' },
+  { id: 'nightmare', sel: '[data-g=diff] [data-diff="3"]:not([disabled])', when: () => true, text: '<b>NIGHTMARE</b>：VERY HARDで読み終えたステージに挑める、最上位の難度です。敵は200倍。育てきった編成と改稿が試されます。初めて勝つと、しおりと朱入れ墨が届きます。' },
   { id: 'diff', sel: '[data-g=diff] [data-diff="1"]:not([disabled])', when: () => true, text: '読み終えたステージは、<b>HARD</b>で再挑戦できます。敵がずっと強くなる代わりに、ごほうびが増えます。さらに<b>VERY HARD</b>も。' },
   { id: 'rank', sel: '[data-m=profile]', when: s => K.heroRank(s) >= 1, text: 'あなたの能力が成長しました。ここで次の段階を確かめられます。' },
 ];

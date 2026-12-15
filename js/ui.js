@@ -47,7 +47,7 @@ function drawTop() {
   const rank = D.HERO_RANKS[K.heroRank(S)];
   const t = K.title(S);
   $('#top').innerHTML = `<div class="face${t ? ' title' + Math.min(4, S.rev) : ''}">${A.hero(HERO().g, 0)}</div>
-    <div class="who">${esc(HERO().name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) || K.dsTitle(S) ? `<b class="ttl">${[t, K.towerTitle(S.tower), K.dsTitle(S)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
+    <div class="who">${esc(HERO().name)}<small>読者Lv${K.rkLv(S)}　${t || K.towerTitle(S.tower) || K.dsTitle(S) || K.nmTitle(S) ? `<b class="ttl">${[t, K.towerTitle(S.tower), K.dsTitle(S), K.nmTitle(S)].filter(Boolean).join('・')}</b>` : '書き換え：' + rank.name}</small></div>
     <div class="res"><span>${ic('power')}${f(K.power(S))}</span><span>${ic('ink')}${f(S.ink)}</span><span>${ic('paper')}${f(S.paper)}</span><span>${ic('shiori')}${f(S.shiori)}</span></div>`;
 }
 const alerts = () => ({ home: S.bank > 600, team: Object.keys(S.chars).some(id => K.canEvolve(S, id) || K.canAwaken(S, id) || K.canShu(S, id)), summon: S.shiori >= 1000 });
@@ -115,7 +115,7 @@ function rkMeter(o, r) {
         if (big || titleUp) { SFX.epic(); FX.rays(x, y, '#ffd34d', { n: 22, r: 560, life: 2400, rainbow: true }); FX.confetti(130); tEl.textContent = titleUp ? `称号「${K.rkTitle(cur.lv)}」` : 'RANK UP!'; card.classList.add('grand'); }
         else tEl.textContent = 'RANK UP!';
         bar.style.transition = 'none'; bar.style.width = '0%'; note();
-        sEl.insertAdjacentHTML('beforeend', `<br>${SHIORI(K.rkReward(cur.lv).shiori)}${K.rkReward(cur.lv).paper ? '　' + PAPER(K.rkReward(cur.lv).paper) : ''}`);
+        { const rw = K.rkReward(cur.lv); sEl.insertAdjacentHTML('beforeend', `<br>${SHIORI(rw.shiori)}${rw.paper ? '　' + PAPER(rw.paper) : ''}${rw.sumi ? '　' + SUMI(rw.sumi) : ''}${rw.gp ? '　交換pt ' + f(rw.gp) : ''}`); }
       } else note();
       hops++; if (left > 0) setTimeout(hop, cur.xp === 0 ? 520 : 100);
     }, hops > 3 ? 240 : 700);
@@ -219,6 +219,7 @@ function home() {
   $('#claim').onclick = () => { K.accrue(S, Date.now()); const l = K.claim(S), q = K.claimAllQuests(S); save(); render(); questNews(); say(`${INK(l.ink)}　${PAPER(l.paper)}　${SHIORI(l.shiori + q)}${q ? '（頼まれごと込み）' : ''}${l.dojo ? `　控えがLv+${l.dojo}` : ''}`, 'crit'); SFX.claim(); sparkle($('#claim'), FX.THEME.kin, true); sparkle($('#top .res'), FX.THEME.kin); };
   const aw = $('#autow'); if (aw) aw.onclick = () => { const n = K.autoWear(S); save(); render(); SFX.levelUp(); pop($('#view'), $('#view').clientWidth / 2, 200, `${n}体に飾りを付けた！`, 'crit'); };
   $('#toBattle').onclick = () => go('battle');
+  if (S.rkCatch && !titleUp && S.hero && S.hero.name) { const g = S.rkCatch; S.rkCatch = null; save(); setTimeout(() => { SFX.epic(); FX.confetti(80); const o = overlay(`<div class="big">読者ランクの報酬が増えました</div><div class="card center"><p>読者Lv${g.lv}までの報酬が見直されました。差額を届けます。</p><div class="big">${SHIORI(g.shiori)}　${PAPER(g.paper)}${g.sumi ? '　' + SUMI(g.sumi) : ''}${g.gp ? '　交換pt ' + f(g.gp) : ''}</div></div><button class="btn pri" id="rc">受け取る</button>`, 'asa'); $('#rc', o).onclick = () => { closeOverlay(); drawTop(); }; }, 500); }
   if (K.loginReady(S, Date.now()) && !loginShown && !titleUp && S.hero && S.hero.name) { loginShown = true; setTimeout(loginLater, 350); }
   $('#sched').onclick = noticePop;
   $('#calBtn').onclick = calendarPop;
@@ -349,7 +350,7 @@ function battleView() {
         <div class="center"><div class="big stroke">${info.label}${info.boss ? '　ボス' : ''}</div><div class="rec stroke p-${K.danger(K.power(S), K.recommendFor(S, n, diff))}">推奨戦力 ${f(K.recommendFor(S, n, diff))}</div></div>
         <button class="btn small" id="next" ${n > S.cleared || n >= K.MAX_STAGE ? 'disabled' : ''}>▶</button></div>
       <div class="foes">${preview.map(e => `<div class="${e === boss ? 'b' : ''}">${foe(e)}</div>`).join('')}</div></div>
-    <div class="card" data-g="diff"><h2>難易度</h2><div class="rws">${D.DIFFS.map((x, i) => K.diffOpen(S, n, i) ? `<button class="btn small grow diff${i} ${i === diff ? 'on' : ''}" data-diff="${i}">${x.name}${i ? `<small>敵×${x.mult}・ごほうび×${x.reward}</small>` : ''}</button>` : `<button class="btn small grow" disabled>${x.name}<small>${i === 1 ? '読み終えると挑める' : 'HARDで読み終えると挑める'}</small></button>`).join('')}</div></div>
+    <div class="card" data-g="diff"><h2>難易度</h2><div class="rws">${D.DIFFS.map((x, i) => K.diffOpen(S, n, i) ? `<button class="btn small grow diff${i} ${i === diff ? 'on' : ''}" data-diff="${i}">${x.name}${i ? `<small>敵×${x.mult}・ごほうび×${x.reward}</small>` : ''}</button>` : `<button class="btn small grow" disabled>${x.name}<small>${i === 1 ? '読み終えると挑める' : i === 2 ? 'HARDで読み終えると挑める' : 'VERY HARDで読み終えると挑める'}</small></button>`).join('')}</div></div>
     <div class="card" data-g="foe"><h2>敵の情報</h2>${powerLine(K.recommendFor(S, n, diff))}<div>性質：${info.traits.length ? info.traits.map(t => `<span class="chip" style="background:#1b1a3a">${traitTxt(t)}</span> `).join('') : 'なし'}</div>
       <div>属性：${[...new Set(info.ch.enemies.map(e => e[1]).concat(info.boss ? boss[1] : []))].map(orb).join(' ')}</div>
       <div class="sub">${n <= S.cleared ? `クリア済み（再勝利の${ic('shiori')}は今日あと${K.repeatLeft(S, Date.now())}回）` : '初クリアで' + ic('shiori') + 'と3倍の報酬' + (S.rev && K.sumiDrop(n) ? `。${SUMI(K.sumiDrop(n))}` : '')}</div></div>
@@ -615,6 +616,9 @@ function matPage() {
       <div class="sub">${m.n >= K.MAT_MAX ? '回数はいっぱいです' : 'あと' + waitText(K.matWait(S, now)) + 'で1回戻る'}（4時間で1回）<br>勝ったときだけ1回使います。報酬は巡回の1時間分</div>${powerLine(rec)}</div>
     ${item('ink', INK)}${item('paper', PAPER)}
     <div class="card center" data-g="wd"><h2>曜日の頁　今日あと${K.wdLeft(S, now)}／${K.wdDaily(now)}回</h2><div class="sub">その日の属性の頁だけ開きます（土日は全部）。報酬は巡回の${K.WD_HOURS}時間ぶん＋栞。同じ属性の仲間を3体以上編成すると1.5倍</div></div>
+    ${K.bnOpen(S) ? `<div class="card center" data-g="bn"><h2>控えの頁　今日あと${K.bnLeft(S, now)}／${K.BN_DAILY}回</h2><div class="sub">編成の仲間のレベル・必殺・覚醒が、段ごとの上限までに揃います。育てた控えでも、育てきった5人と同じ土俵で戦えます。報酬は巡回の1時間ぶん（初回は栞と交換ポイントも）</div></div>
+    ${K.BN.map((T, i) => { const st = K.bnState(S, now); return `<div class="card"><h2>控えの頁〈${T.name}〉${st.f[i] ? '　<small>クリア済み</small>' : ''}</h2><div class="sub">上限：Lv${T.lv}・必殺Lv${T.ult}・覚醒${T.aw}${st.f[i] ? '' : '<br>初回：' + SHIORI(T.shiori) + '　交換ポイント ' + f(T.gp)}</div>
+      <button class="btn red wide" data-mat="bn:${i + 1}" ${K.bnLeft(S, now) ? '' : 'disabled'}>${K.bnLeft(S, now) ? '出撃' : '今日はもう終わり'}</button></div>`; }).join('')}` : `<div class="card center"><h2>控えの頁</h2><div class="sub">${K.BN_OPEN}ステージまで読むと開きます</div></div>`}
     ${K.wdAttrs(now).map(a => { const g = K.wdGain(S, a, now), bn = K.wdBonus(S, a), wm = K.wdMul(S, a, now); return `<div class="card"><h2 style="color:${D.ATTRS[a].color}">${emb(a)}${D.ATTRS[a].name}の頁${bn > 1 ? '　×1.5' : ''}${wm > 1 ? '　週末×' + wm : ''}</h2><div class="center big">${INK(g.ink)}　${PAPER(g.paper)}　${SHIORI(g.shiori)}</div>
       <button class="btn red wide" data-mat="wd:${a}" ${K.wdLeft(S, now) ? '' : 'disabled'}>${K.wdLeft(S, now) ? '出撃' : '今日はもう終わり'}</button></div>`; }).join('')}</div>`;
   $('#tback').onclick = () => { trialSel = 'side'; render(); };
@@ -736,7 +740,7 @@ function story(title, lines, done, bg) {
   };
   show();
 }
-const stopBattle = () => { clearInterval(timer); timer = null; battle = null; document.body.classList.remove('fighting'); FX.rate = 1; FX.clear(); $('#pops').innerHTML = ''; };
+const stopBattle = () => { clearInterval(timer); timer = null; battle = null; document.body.classList.remove('fighting', 'nmare'); FX.rate = 1; FX.clear(); $('#pops').innerHTML = ''; };
 // 育てた手応え：その場所で光がはじける
 function sparkle(el, th, big) {
   if (!el) return; const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
@@ -768,8 +772,9 @@ function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWi
 function startBattle(n, hid, trial, mat, tower, swarm) {
   logOp('戦闘:' + n + (hid ? ' 裏' + hid : '') + (trial ? ' 特別' : '') + (mat ? ' 曜日' : '') + (tower ? ' 書庫' : '') + (swarm ? ' 群れ' : ''));
   stopBattle(); PRESS.reset();
-  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ss:') ? K.newSeason(S, +mat.slice(3)) : String(mat).startsWith('ds:') ? K.newDescent(S, K.dsIdx(mat), undefined, K.dsTier(mat)) : String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('fs:') ? K.newFest(S, +mat.slice(3)) : String(mat).startsWith('xt:') ? K.newExtreme(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
+  battle = swarm ? K.newSwarm(S, swarm) : tower ? K.newTower(S, tower) : mat ? (String(mat).startsWith('ss:') ? K.newSeason(S, +mat.slice(3)) : String(mat).startsWith('ds:') ? K.newDescent(S, K.dsIdx(mat), undefined, K.dsTier(mat)) : String(mat).startsWith('ev:') ? K.newEvent(S, +mat.slice(3)) : String(mat).startsWith('fs:') ? K.newFest(S, +mat.slice(3)) : String(mat).startsWith('xt:') ? K.newExtreme(S, +mat.slice(3)) : String(mat).startsWith('wd:') ? K.newWd(S, mat.slice(3)) : String(mat).startsWith('bn:') ? K.newBench(S, +mat.slice(3)) : K.newMaterial(S, mat)) : trial ? K.newTrial(S, trial.id, trial.tier) : hid ? K.newHidden(S, hid) : K.newBattle(S, n, undefined, mainDiff);
   const me = battle, info = battle.info;
+  document.body.classList.toggle('nmare', battle.diff === 3); if (battle.diff === 3) { try { SFX.epic(); } catch (e) {} }
   const allies = battle.units.filter(u => !u.side).sort((a, b) => a.slot - b.slot);
   document.body.classList.add('fighting');
   $('#view').innerHTML = `<div class="battle ${S.rev && !hid && !trial && !mat && !tower && !swarm ? 'revfoe' : ''}"><div id="field">${A.scene(info.ch.id)}<div id="actors"></div>
@@ -799,7 +804,7 @@ function startBattle(n, hid, trial, mat, tower, swarm) {
   };
   battle.units.forEach(place);
   const fitHud = () => { const h = document.querySelector('.hud'); if (h) document.body.style.setProperty('--hud', h.offsetHeight + 'px'); };
-  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ss:') ? K.seasonBossName() : String(mat).startsWith('ds:') ? D.DESCENTS[K.dsIdx(mat)].name + (K.dsTier(mat) ? '〈' + K.DT[K.dsTier(mat)].name + '〉' : '') : String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('fs:') ? K.fesBossName() : String(mat).startsWith('xt:') ? D.XTREME[+mat.slice(3)].name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
+  const placeFoes = () => { els.forEach((v, u) => { if (u.side) { v.d.remove(); els.delete(u); } }); me.enemies.forEach(place); $('#winfo').innerHTML = `<span class="wl">${esc(hid ? info.label : mat ? (String(mat).startsWith('ss:') ? K.seasonBossName() : String(mat).startsWith('ds:') ? D.DESCENTS[K.dsIdx(mat)].name + (K.dsTier(mat) ? '〈' + K.DT[K.dsTier(mat)].name + '〉' : '') : String(mat).startsWith('ev:') ? K.evNow(Date.now()).name : String(mat).startsWith('fs:') ? K.fesBossName() : String(mat).startsWith('xt:') ? D.XTREME[+mat.slice(3)].name : String(mat).startsWith('wd:') ? D.ATTRS[mat.slice(3)].name + 'の頁' : String(mat).startsWith('bn:') ? '控えの頁〈' + K.BN[+mat.slice(3) - 1].name + '〉' : K.MAT[mat]) : info.label)}</span>${hid ? '' : `<span class="wn">${me.wave}/${me.waves}波</span>`}`; fitHud(); };
   placeFoes(); syncBgm();
   const say = (t, cls = '') => { const d = document.createElement('div'); d.className = 'banner ' + cls; d.textContent = t; field.appendChild(d); setTimeout(() => d.remove(), 1000); };
   // 開幕：頁がめくれて戦場が現れる
@@ -1122,14 +1127,14 @@ function result() {
   pendingGoal = got ? K.nextGoal(S, Date.now()) : null; setTimeout(() => { pendingGoal = null; }, 0);
   pendingRk = got && got.rkGain ? { before: rkBefore, gain: got.rkGain } : null; setTimeout(() => { pendingRk = null; }, 0);
   const close = () => { closeOverlay(); stopBattle(); stageSel = null; render(); };
-  const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ss:') ? K.ssRecommend(b) : String(b.material).startsWith('ds:') ? K.dsRecommend(b) : String(b.material).startsWith('ev:') ? K.evRecommend(b) : String(b.material).startsWith('fs:') ? K.fsRecommend(b) : String(b.material).startsWith('xt:') ? K.xtRecommend(b) : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
+  const rec = b.swarm ? K.swarmRecommend(b.swarm) : b.tower ? K.towerRecommend(b.tower) : b.material ? (String(b.material).startsWith('ss:') ? K.ssRecommend(b) : String(b.material).startsWith('ds:') ? K.dsRecommend(b) : String(b.material).startsWith('ev:') ? K.evRecommend(b) : String(b.material).startsWith('fs:') ? K.fsRecommend(b) : String(b.material).startsWith('xt:') ? K.xtRecommend(b) : String(b.material).startsWith('bn:') ? 0 : K.recommend(b.n)) : b.trial ? K.trialRecommend(b.trial.tier) : b.hidden ? K.hiddenRecommend(b.hidden) : K.recommendFor(S, b.n, b.diff || 0);
   const toTrial = () => { closeOverlay(); stopBattle(); trialSel = b.trial.id; render(); };
   const toMat = () => { closeOverlay(); stopBattle(); trialSel = String(b.material).startsWith('ss:') ? 'season' : String(b.material).startsWith('ds:') ? 'descent' : String(b.material).startsWith('ev:') ? 'event' : String(b.material).startsWith('fs:') ? 'fest' : String(b.material).startsWith('xt:') ? 'descent' : 'mat'; render(); };
   const toSwarm = () => { closeOverlay(); stopBattle(); trialSel = 'swarm'; render(); };
   const toTower = () => { closeOverlay(); stopBattle(); trialSel = 'tower'; render(); };
   if (!got) {
     SFX.lose(); BGM.duck(2.5);
-    const o = overlay(`<div class="big">敗北…</div><p>失うものはありません。育成、編成、改稿を見直そう。</p>${rec ? `<div class="card center">${powerLine(rec)}</div>` : ''}<div class="card center cause"><b>負けた理由のヒント</b><br>${esc(loseHint(rec))}</div><button class="btn pri" id="a">まとめて育成して再挑戦</button><button class="btn" id="b" data-g="back">編成にもどる</button>`);
+    const o = overlay(`<div class="big">敗北…</div><p>${b.material && String(b.material).startsWith('bn:') ? '上限までのレベル・必殺・覚醒を育てた控えを編成してみよう。育てたぶんだけ強くなります。' : '失うものはありません。育成、編成、改稿を見直そう。'}</p>${rec ? `<div class="card center">${powerLine(rec)}</div>` : ''}<div class="card center cause"><b>負けた理由のヒント</b><br>${esc(loseHint(rec))}</div><button class="btn pri" id="a">まとめて育成して再挑戦</button><button class="btn" id="b" data-g="back">編成にもどる</button>`);
     $('#a', o).onclick = () => { K.trainAll(S); save(); closeOverlay(); startBattle(b.n, b.hidden, b.trial, b.material, b.tower, b.swarm); drawTop(); };
     $('#b', o).onclick = () => { if (b.swarm) return toSwarm(); if (b.tower) return toTower(); if (b.trial) return toTrial(); if (b.material) return toMat(); closeOverlay(); stopBattle(); if (!b.hidden) stageSel = b.n; render(); };
     o.classList.add('lose'); inkFall(o);
@@ -1211,6 +1216,15 @@ function result() {
       <button class="btn pri" id="a">もう一度挑む</button><button class="btn" id="b">もどる</button>`);
     if (got.first) FX.rays(innerWidth / 2, innerHeight * .4, '#ff6a3a', { n: 20, r: 520, life: 2400 });
     $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
+    $('#b', o).onclick = toMat;
+    return;
+  }
+  if (b.material && b.material.startsWith('bn:')) {
+    const left = K.bnLeft(S, Date.now()), T = K.BN[got.tier - 1];
+    FX.rate = 1; FX.confetti(got.first ? 120 : 70); SFX.win(); BGM.duck(2); if (got.first) { SFX.epic(); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 16, r: 460, life: 2000 }); }
+    const o = overlay(`<div class="huge reveal">勝利！</div>${got.first ? '<div class="firststamp">初クリア</div>' : ''}<div class="card center loot-in"><h2>控えの頁〈${T.name}〉</h2><div class="big">${got.paid ? `${INK(got.ink)}　${PAPER(got.paper)}${got.shiori ? '　' + SHIORI(got.shiori) : ''}` : '今日の報酬はもう受け取りました'}</div>${got.gp ? `<div class="sub">交換ポイント +${f(got.gp)}</div>` : ''}<div class="sub">今日あと${left}回</div></div>
+      ${left ? `<button class="btn pri" id="a">もう一度（あと${left}回）</button>` : ''}<button class="btn" id="b">もどる</button>`);
+    if (left) $('#a', o).onclick = () => { closeOverlay(); startBattle(K.reach(S), null, null, b.material); drawTop(); };
     $('#b', o).onclick = toMat;
     return;
   }
@@ -1451,8 +1465,14 @@ function xchgView(mode = 'shiori', bn) {
     const l = K.gpList(S, bb), rs = k => `<button class="btn small ${(S.gp || 0) >= K.GP_RES ? 'pri' : ''}" data-r="${k}" ${(S.gp || 0) >= K.GP_RES ? '' : 'disabled'}>${k === 'ink' ? INK(Math.floor(K.idleRate(S).ink * K.GP_RES_HOURS * 3600)) : PAPER(Math.floor(K.idleRate(S).paper * K.GP_RES_HOURS * 3600))}<small>${K.GP_RES}pt</small></button>`;
     const o = overlay(`<div class="big">ポイント交換所</div>${tabs}<div class="card center"><div class="sub">交換ポイント</div><div class="big">${f(S.gp || 0)} pt</div><div class="sub">召喚するたびに貯まります（10回で約100pt）。たくさん引いても出なかったときの救済です。</div></div>
       <div class="card"><h2>インク・紙に替える</h2><div class="row">${rs('ink')}${rs('paper')}</div><div class="sub">巡回${K.GP_RES_HOURS}時間ぶんです。</div></div>
+      <div class="card"><h2>育成の品</h2><div class="row"><button class="btn small ${(S.gp || 0) >= K.GP_FRAG && K.gpWeek(S, now).fr < K.GP_FRAG_WEEK ? 'pri' : ''}" id="gfr" ${(S.gp || 0) >= K.GP_FRAG && K.gpWeek(S, now).fr < K.GP_FRAG_WEEK ? '' : 'disabled'}>仲間のかけら ×1<small>${K.GP_FRAG}pt</small></button><button class="btn small ${(S.gp || 0) >= K.GP_SUMI && K.gpWeek(S, now).su < K.GP_SUMI_WEEK ? 'pri' : ''}" id="gsu" ${(S.gp || 0) >= K.GP_SUMI && K.gpWeek(S, now).su < K.GP_SUMI_WEEK ? '' : 'disabled'}>朱入れ墨 ×${K.GP_SUMI_N}<small>${K.GP_SUMI}pt</small></button></div><div class="sub">かけらは選んだ仲間の限界突破に、墨は朱入れに使います。1週間にかけら${K.GP_FRAG_WEEK}回（あと${K.GP_FRAG_WEEK - K.gpWeek(S, now).fr}回）、墨${K.GP_SUMI_WEEK}回（あと${K.GP_SUMI_WEEK - K.gpWeek(S, now).su}回）。</div></div>
       <div class="card"><h2>「${esc(bb.name)}」の仲間</h2><div class="sub">押すと交換できます。持っている仲間は限界突破が1段進みます。</div><div class="grid">${lazy(l.map(x => card(x.id, 0, 0, { tag: 'button', attrs: `data-p="${x.id}" ${x.full ? 'disabled' : ''}`, extra: `<span class="gpp ${x.lim ? 'lim' : ''} ${(S.gp || 0) >= x.price && !x.full ? 'ok' : ''}">${x.full ? '限界' : x.price + 'pt'}</span>` })).join(''))}</div></div>
       <button class="btn" id="c">閉じる</button>`);
+    $('#gsu', o).onclick = () => { const r = K.gpSumi(S, now); if (!r) return; save(); drawTop(); SFX.claim(); xchgView('pt', bb); popTop(innerWidth / 2, innerHeight * .4, SUMI(r), 'crit'); };
+    $('#gfr', o).onclick = () => { const ids = Object.keys(S.chars).filter(id => D.charById(id) && S.chars[id].lb < K.LB_MAX).sort((a, c) => (D.charById(c).rarity - D.charById(a).rarity) || (S.chars[c].lv - S.chars[a].lv));
+      const o2 = overlay(`<div class="big">かけらを渡す仲間</div><div class="card center"><div class="sub">限界突破の途中の仲間だけ出ます（${K.GP_FRAG}pt）</div></div><div class="grid">${lazy(ids.map(id => card(id, S.chars[id].stage, S.chars[id].br, { tag: 'button', attrs: `data-f="${id}"`, extra: `<span class="gpp ok">限界${S.chars[id].lb}</span>` })).join(''))}</div><button class="btn" id="n">やめる</button>`);
+      $('#n', o2).onclick = () => xchgView('pt', bb);
+      o2.querySelectorAll('[data-f]').forEach(x => x.onclick = () => { const r = K.gpFrag(S, x.dataset.f, now); if (!r) return; save(); drawTop(); SFX.claim(); xchgView('pt', bb); popTop(innerWidth / 2, innerHeight * .4, r.lbUp ? '限界突破！' : 'かけら +1', 'crit'); }); };
     o.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { const r = K.gpRes(S, b.dataset.r); if (!r) return; save(); drawTop(); SFX.claim(); xchgView('pt', bb); popTop(innerWidth / 2, innerHeight * .4, (r.kind === 'ink' ? INK(r.n) : PAPER(r.n)), 'crit'); });
     o.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const id = b.dataset.p, it = l.find(x => x.id === id), c = D.charById(id);
       const o2 = overlay(`<div class="big">${esc(c.name)}と交換</div><div class="card center"><div class="pic" style="width:120px;margin:0 auto">${A.char(id, 0, 0)}</div><p>${it.owned ? '持っているので、限界突破が1段進みます。' : '仲間に迎えます。'}</p><div class="big">${it.price} pt</div><div class="sub">いま ${f(S.gp || 0)} pt</div></div><button class="btn pri" id="y" ${(S.gp || 0) >= it.price ? '' : 'disabled'}>交換する</button><button class="btn" id="n">やめる</button>`);
@@ -1618,8 +1638,8 @@ function more() {
       ${D.BONDS.map(b => b.secret && !S.secrets[b.name] ? `<div class="sub">・？？？：${b.secret}</div>` : `<div class="sub">・${b.name}：${b.need.every(n => S.chars[n]) ? b.need.map(n => D.charById(n).name).join('＋') : '？？？'}</div>`).join('')}</div>`,
     story: `    <div class="card" data-g="story"><h2>物語を読み返す</h2>${K.library(S).map((c, i) => `<div style="margin-top:8px"><b>${c.name}</b><div class="rws">${c.list.map((x, j) => `<button class="btn small" data-st="${i}-${j}">${x.title}</button>`).join('')}</div></div>`).join('') || '<div class="sub">出撃すると、ここで読み返せます</div>'}${S.myline ? `<div style="margin-top:10px"><b>あなたが書いた続き</b><p>${esc(S.myline)}</p><button class="btn small" id="rewrite">書き直す</button></div>` : K.reach(S) >= K.MAX_STAGE ? '<button class="btn pri wide" id="rewrite" style="margin-top:10px">続きの一行を書く</button>' : ''}</div>`,
     reader: (() => { const r = K.rkInto(S), nx = K.rkReward(r.lv + 1); return `<div class="card center" data-g="reader"><h2>読者ランク</h2><div class="big">Lv${r.lv}　${K.rkTitle(r.lv)}</div>
-      ${r.need ? `<div class="meter"><i style="width:${r.xp / r.need * 100}%"></i></div><div class="sub">次のランクまで あと${f(r.need - r.xp)}（戦いに勝つと貯まります。初めて倒す相手は3倍）</div><div class="sub">次の報酬：${SHIORI(nx.shiori)}${nx.paper ? '　' + PAPER(nx.paper) : ''}</div>` : '<div class="sub">最高ランクです</div>'}</div>
-      <div class="card"><h2>ランクの報酬</h2>${[5, 10, 20, 30, 50, 100].map(l => { const x = K.rkReward(l); return `<div class="shoprow"><div class="grow"><b>Lv${l}</b>　${K.rkTitle(l)}</div><div>${SHIORI(x.shiori)}${x.paper ? ' ' + PAPER(x.paper) : ''}</div></div>`; }).join('')}<div class="sub">ほかのランクでも、上がるたびにしおりが届きます。</div></div>`; })(),
+      ${r.need ? `<div class="meter"><i style="width:${r.xp / r.need * 100}%"></i></div><div class="sub">次のランクまで あと${f(r.need - r.xp)}（戦いに勝つと貯まります。初めて倒す相手は3倍）</div><div class="sub">次の報酬：${SHIORI(nx.shiori)}${nx.paper ? '　' + PAPER(nx.paper) : ''}${nx.sumi ? '　' + SUMI(nx.sumi) : ''}${nx.gp ? '　交換pt ' + f(nx.gp) : ''}</div>` : '<div class="sub">最高ランクです</div>'}</div>
+      <div class="card"><h2>ランクの報酬</h2>${[5, 10, 20, 30, 40, 50, 75, 100].map(l => { const x = K.rkReward(l); return `<div class="shoprow"><div class="grow"><b>Lv${l}</b>　${K.rkTitle(l)}</div><div>${SHIORI(x.shiori)}${x.paper ? ' ' + PAPER(x.paper) : ''}${x.sumi ? ' ' + SUMI(x.sumi) : ''}${x.gp ? ' 交換pt ' + f(x.gp) : ''}</div></div>`; }).join('')}<div class="sub">5の倍数のランクで墨、10の倍数で交換ポイントも届きます。ほかのランクでも、上がるたびにしおりが届きます。</div></div>`; })(),
     launch: `<div class="card center" data-g="launch"><h2>配信記念</h2><div class="sub">配信を記念して、${D.LAUNCH.days}日のあいだ、毎日ごほうびが届きます。受け取りは1日1回。召喚の頁では、毎日1回、無料の10連（★3が6%）も引けます。</div><div class="big">いま ${K.launchDay(Date.now()) + 1}日目／${D.LAUNCH.days}日</div></div>
       <div class="card">${D.LAUNCH_LOGIN.map((v, i) => { const cur = i === K.launchDay(Date.now()), got = K.launchGot(S, i); return `<div class="shoprow"><div class="grow"><b>${i + 1}日目</b>${i === 6 || i === 13 ? '　<small>（特別）</small>' : ''}</div><div>${SHIORI(v)}</div>${got ? '<div class="sub">受取済み</div>' : cur ? `<button class="btn green small" data-lc="${i}">受け取る</button>` : '<div class="sub">' + (i < K.launchDay(Date.now()) ? '受取期限切れ' : 'まだ') + '</div>'}</div>`; }).join('')}</div>
       ${K.launchFreeReady(S, Date.now()) ? '<button class="btn pri wide" id="lfree">今日の無料10連を引く</button>' : '<div class="sub center">今日の無料10連は引きました</div>'}`,
