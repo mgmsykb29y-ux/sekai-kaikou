@@ -526,9 +526,9 @@ function make(s, n, rnd, info, scale) {
     if (u.tr === 'opener') u.gauge = Math.min(95, u.gauge + 40); if (u.tr === 'boot') u.gauge = 100;
     if (u.tr === 'rich') u.loot += 0.1; if (u.tr === 'mirage') u.dodge = 0.25;
     if (u.tr === 'might') u.atk *= 1.15; if (u.tr === 'tough') { u.hp *= 1.15; u.max = u.hp; } if (u.tr === 'swift') u.spd *= 0.88; if (u.tr === 'lucky') u.crit += 0.2;
-    if (u.tr === 'inkw') u.ultUp += 0.3; if (u.tr === 'bind') { u.atk *= 1.08; u.ward = 1 - (1 - (u.ward || 0)) * 0.92; }
+    if (u.tr === 'inkw') u.ultUp += 0.45; if (u.tr === 'bind') { u.atk *= 1.08; u.ward = 1 - (1 - (u.ward || 0)) * 0.92; }
     if (u.tr === 'anchor') { u.hp *= 1.25; u.max = u.hp; } if (u.tr === 'draftx') { u.crit += 0.12; u.gauge = Math.min(95, u.gauge + 25); }
-    if (u.tr === 'patch') { u.atk *= 1.06; u.crit += 0.1; u.dodge = 1 - (1 - u.dodge) * 0.92; } if (u.tr === 'typeset') { u.hp *= 1.1; u.max = u.hp; u.ward = 1 - (1 - (u.ward || 0)) * 0.82; }
+    if (u.tr === 'patch') { u.atk *= 1.06; u.crit += 0.1; u.dodge = 1 - (1 - u.dodge) * 0.92; } if (u.tr === 'typeset') { u.hp *= 1.05; u.max = u.hp; u.ward = 1 - (1 - (u.ward || 0)) * 0.88; }
     if (u.tr === 'spring') u.gaugeUp += 0.15; if (u.tr === 'bite') { u.weakUp += 0.2; u.loot += 0.1; }
     if (u.tr === 'charger') u.gaugeUp += 0.3; if (u.tr === 'echo') u.ultUp += 0.2; if (u.tr === 'taunt') u.ward = 1 - (1 - (u.ward || 0)) * 0.8;
   });
@@ -540,7 +540,7 @@ function make(s, n, rnd, info, scale) {
   if (T.has('holy')) all(u => { u.atk *= 1.1; });
   if (T.has('dew')) all(u => { u.regen += 0.004; }); if (T.has('cheer')) all(u => { u.atk *= 1.06; });
   if (T.has('page')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.92; });
-  if (T.has('anchor')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.96; }); if (T.has('route')) all(u => { u.spd *= 0.94; }); if (T.has('spring')) all(u => { u.regen += 0.003; });
+  if (T.has('anchor')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.96; }); if (T.has('route')) all(u => { u.spd *= 0.97; }); if (T.has('spring')) all(u => { u.regen += 0.003; });
   if (vow && vow.id === 'few') units.splice(3);
   if (vow && vow.id === 'brittle') units.forEach(u => { u.hp *= 0.6; u.max = u.hp; });
   if (rw.includes('rush')) units.forEach(u => { u.gauge = Math.max(u.gauge, 30); });
