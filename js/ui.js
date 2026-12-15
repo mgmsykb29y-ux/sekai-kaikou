@@ -66,7 +66,11 @@ function bugMemo() {
     '進行：読了' + S.cleared + '／版' + ((S.rev || 0) + 1) + '／' + (S.hero ? S.hero.name : '未作成'), '編成：' + p, '設定：速度×' + S.speed + (S.lite ? '／ひかえめ' : ''),
     '直前の操作：', ...OPLOG.slice(-12), ERRLOG.length ? 'エラー：' : '', ...ERRLOG, '', '（ここに、何が起きたかを書いてください）'].filter(x => x !== '').join('\n');
 }
-function go(t) { logOp('画面:' + t); if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; msub = null; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
+let prevTab = null, backTo = null; // prevTab=直前の画面、backTo=メニュー内のページから戻る先
+const BL = () => (prevTab && prevTab !== tab && prevTab !== 'more') ? '◀ 戻る' : '◀ メニューへ';
+const goBack = () => go(prevTab && prevTab !== tab ? prevTab : 'more');
+const openSub = k => { const f = tab; go('more'); if (f !== 'more') backTo = f; sub(k); };
+function go(t) { logOp('画面:' + t); if (t !== tab) prevTab = tab; backTo = null; if (tab === 'battle' && t !== 'battle') stopBattle(); tab = t; msub = null; sel = null; slotSel = null; trialSel = null; PRESS.reset(); render(); $('#view').scrollTop = 0; }
 $('#nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.id === 'nvHome' ? 'home' : 'more'); });
 document.addEventListener('click', e => { if (e.target.closest('button')) SFX.tap(); });
 // 出撃前の「編成」欄（仲間の絵）を押すと、編成の画面へ移る
@@ -168,9 +172,7 @@ function fitTown() {
 }
 window.addEventListener('resize', fitTown);
 const GOTO = to => { // 「次の目標」から、その場所へ
-  if (to === 'login') return sub('login'), go('more'), sub('login');
-  if (to === 'profile') return go('more'), sub('profile');
-  if (to === 'ach') return go('more'), sub('ach');
+  if (to === 'login' || to === 'profile' || to === 'ach') return openSub(to);
   if (['event', 'descent', 'season', 'fest', 'tower'].includes(to)) { go('battle'); trialSel = to; render(); $('#view').scrollTop = 0; return; }
   go(to);
 };
@@ -397,14 +399,14 @@ function eventPage() {
   const now = Date.now(), e = K.evNow(now), st = K.evState(S, now), n = Math.max(K.EV_OPEN, K.reach(S)), c = K.charm('c_' + e.attr);
   const left = K.evLeft(now), d = Math.floor(left / 86400000), h = Math.floor(left / 3600000) % 24;
   const wk = ((K.evWeek(now) % D.EVENTS.length) + D.EVENTS.length) % D.EVENTS.length;
-  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">${BL()}</button>
     <div class="card center" data-g="event"><h2>${e.week}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
       <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${e.text}</div><div class="sub">${ic('hourglass')}入れ替わりまで あと${d}日${h}時間（月曜に新しくなります）</div></div>
     ${K.EV_TIERS.map((T, i) => `<div class="card" data-g="evt"><h2>${T.name}　${['やさしい', 'ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec)}
       <div class="sub">今週の初勝利：${SHIORI(T.shiori)}　${c.name}×${T.copies}${i === 2 && S.rev ? '　' + SUMI(4) : ''}</div>
       <button class="btn red wide" data-ev="${i + 1}">${st.t[i] ? 'もう一度挑む（報酬は少なめ）' : '出撃'}</button>${st.t[i] ? '<div class="sub center">今週は勝利済み</div>' : ''}</div>`).join('')}
     <div class="card"><h2>6週のめぐり</h2>${D.EVENTS.map((x, i) => `<div class="shoprow"><div class="grow"><b>${i === wk ? '▶ ' : ''}${x.week}</b><div class="sub">${x.name}　${orb(x.attr)}${i === wk ? '（今週）' : i === (wk + 1) % D.EVENTS.length ? '（来週）' : ''}</div></div></div>`).join('')}</div></div>`;
-  $('#tback').onclick = () => go('more');
+  $('#tback').onclick = goBack;
   $('#view').querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
     const go1 = () => { startBattle(K.reach(S), null, null, 'ev:' + b.dataset.ev); drawTop(); };
     if (!S.seen['ev_' + e.id]) { S.seen['ev_' + e.id] = 1; save(); story(e.week, e.intro, go1, e.bg); } else go1();
@@ -415,13 +417,13 @@ K.seasonBossName = () => { const r = K.seasonNow(Date.now()); return r ? r.sea.b
 function seasonPage() {
   const now = Date.now(), r = K.seasonNow(now), nx = K.seasonNext(now);
   if (!r) {
-    $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button><div class="card center" data-g="season"><h2>季節イベント</h2><div class="sub">いまは開催していません。</div>${nx ? `<div class="big">次は「${nx.sea.name}」</div><div class="sub">あと${nx.days}日で始まります（${nx.sea.start[0]}月${nx.sea.start[1]}日〜）</div>` : ''}</div>
+    $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">${BL()}</button><div class="card center" data-g="season"><h2>季節イベント</h2><div class="sub">いまは開催していません。</div>${nx ? `<div class="big">次は「${nx.sea.name}」</div><div class="sub">あと${nx.days}日で始まります（${nx.sea.start[0]}月${nx.sea.start[1]}日〜）</div>` : ''}</div>
       <div class="card"><h2>季節の仲間</h2><div class="sub">四季ごとに、その季節だけの仲間が3体登場します。</div>${D.SEASONS.map(x => `<div class="shoprow"><div class="grow"><b>${x.label}　${x.name}</b><div class="sub">${x.chars.map(id => D.charById(id).name + (S.chars[id] ? '（所持）' : '')).join('・')}　${x.start[0]}月${x.start[1]}日〜${x.end[0]}月${x.end[1]}日</div></div></div>`).join('')}</div></div>`;
-    $('#tback').onclick = () => go('more'); return;
+    $('#tback').onclick = goBack; return;
   }
   const sea = r.sea, e = sea.boss, st = K.ssState(S, now), left = K.seasonLeft(now), dl = Math.floor(left / 86400000), hl = Math.floor(left / 3600000) % 24, n = Math.max(K.EV_OPEN, K.reach(S));
   const repLeft = st.day === K.day(now) ? Math.max(0, K.SS_DAILY - st.n) : K.SS_DAILY;
-  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">${BL()}</button>
     <div class="card center" data-g="season"><h2>${sea.name}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
       <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${sea.text}</div>
       <div class="sub">${ic('hourglass')}終了まで あと${dl}日${hl}時間</div><div class="big">季節の栞 ${f(st.pt)}</div></div>
@@ -433,8 +435,8 @@ function seasonPage() {
     <div class="card"><h2>栞の交換所</h2><div class="sub">期間が終わると、残った栞は消えます。</div>${K.ssShop(sea).map(it => { const c = it.chr ? D.charById(it.chr) : null, own = c && S.chars[c.id];
       return `<div class="shoprow">${c ? `<div class="th" style="width:46px;height:46px;flex:none;margin-right:8px">${A.char(c.id, 0, 0)}</div>` : pic('ic_chest', 'shic')}<div class="grow"><b>${c ? c.name + '（' + '★'.repeat(c.rarity) + '）' : 'しおり ×' + it.shiori}</b><div class="sub">${c ? '限定の仲間。' + D.RACES[c.race].name + '・' + D.ROLES[c.role].name : '残り' + (it.max - (st.sh || 0)) + '回'}</div></div>
         ${own ? '<span class="sub">所持</span>' : `<button class="btn green small" data-buy="${it.id}" ${st.pt >= it.cost && (c || (st.sh || 0) < it.max) ? '' : 'disabled'}>栞 ${it.cost}</button>`}</div>`; }).join('')}</div></div>`;
-  $('#tback').onclick = () => go('more');
-  $('#view').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { if (K.ssBuy(S, now, b.dataset.buy)) { save(); SFX.unlock(); FX.confetti(70); drawTop(); render(); } });
+  $('#tback').onclick = goBack;
+  $('#view').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = K.ssShop(sea).find(x => x.id === b.dataset.buy); if (K.ssBuy(S, now, b.dataset.buy)) { save(); SFX.unlock(); drawTop(); if (it && it.chr) showGot([it.chr]); else { FX.confetti(70); render(); } } });
   $('#view').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => {
     const go1 = () => { startBattle(K.reach(S), null, null, 'ss:' + b.dataset.ss); drawTop(); };
     if (b.dataset.ss === '4' && !S.seen['ssy_' + sea.id]) { S.seen['ssy_' + sea.id] = 1; save(); story(sea.name + '「' + sea.year.name + '」', [sea.year.text, '去年よりも、ずっと強い。それでも、頁は前へ進む。'], go1, e.bg); return; }
@@ -445,18 +447,18 @@ K.fesBossName = () => { const r = K.fesNow(Date.now()); return r ? r.sea.boss.na
 function festPage() {
   const now = Date.now(), r = K.fesNow(now), nx = K.fesNext(now), cal = D.FESTS.map(x => `<div class="shoprow"><div class="grow"><b>${pic('fe_' + x.id, 'ficon')}${x.label}　${x.name}</b><div class="sub">${x.start[0]}月${x.start[1]}日〜${x.end[0]}月${x.end[1]}日　${S.fsd && S.fsd[x.id] ? (S.fsd[x.id] & 2 ? '大祭まで制覇' : '勝利済み') : 'まだ'}</div></div></div>`).join('');
   if (!r) {
-    $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button><div class="card center" data-g="fest"><h2>祭りの暦</h2><div class="sub">いまは開催していません。</div>${nx ? `<div class="big">次は「${nx.fes.name}」</div><div class="sub">あと${nx.days}日で始まります（${nx.fes.start[0]}月${nx.fes.start[1]}日〜）</div>` : ''}</div><div class="card"><h2>祭りの暦</h2>${cal}</div></div>`;
-    $('#tback').onclick = () => go('more'); return;
+    $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">${BL()}</button><div class="card center" data-g="fest"><h2>祭りの暦</h2><div class="sub">いまは開催していません。</div>${nx ? `<div class="big">次は「${nx.fes.name}」</div><div class="sub">あと${nx.days}日で始まります（${nx.fes.start[0]}月${nx.fes.start[1]}日〜）</div>` : ''}</div><div class="card"><h2>祭りの暦</h2>${cal}</div></div>`;
+    $('#tback').onclick = goBack; return;
   }
   const f = r.sea, e = f.boss, st = K.fsState(S, now), left = K.fesLeft(now), dl = Math.floor(left / 86400000), hl = Math.floor(left / 3600000) % 24, n = Math.max(K.EV_OPEN, K.reach(S)), repLeft = st.day === K.day(now) ? Math.max(0, K.FS_DAILY - st.n) : K.FS_DAILY;
-  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">${BL()}</button>
     <div class="card center" data-g="fest"><h2>${pic('fe_' + f.id, 'ficon')}${f.name}</h2><div class="evimg"><img src="img/c/${e.img}.webp" alt="${e.name}"></div><div class="big">${e.name}</div>
       <div>${orb(e.attr)} ${raceIc(e.race)}${D.RACES[e.race].name}　性質：${e.traits.map(traitTxt).join('・')}</div><div class="sub">${f.text}</div><div class="sub">${ic('hourglass')}終了まで あと${dl}日${hl}時間</div></div>
     ${K.FS_TIERS.map((T, i) => `<div class="card"><h2>${T.name}　${['ふつう', '手ごわい'][i]}</h2>${powerLine(K.recommend(n) * T.rec * 1.1)}
       <div class="sub">初勝利：${SHIORI(T.shiori)}　${f.ally ? '＋仲間「' + D.charById(f.ally).name + '」' + (i ? '（持っていれば限界突破）' : '') : ''}<br>再戦は報酬が半分（1日あと${repLeft}回）／毎年、初勝利ごとに仲間が育ちます</div>
       <button class="btn red wide" data-fs="${i + 1}">${st.t[i] ? 'もう一度挑む' : '出撃'}</button>${st.t[i] ? '<div class="sub center">勝利済み</div>' : ''}</div>`).join('')}
     <div class="card"><h2>祭りの暦</h2>${cal}</div></div>`;
-  $('#tback').onclick = () => go('more');
+  $('#tback').onclick = goBack;
   $('#view').querySelectorAll('[data-fs]').forEach(b => b.onclick = () => {
     const go1 = () => { startBattle(K.reach(S), null, null, 'fs:' + b.dataset.fs); drawTop(); };
     if (!S.seen['fs_' + f.id]) { S.seen['fs_' + f.id] = 1; save(); story(f.name + '「' + e.name + '」', f.intro, go1, e.bg); } else go1();
@@ -465,7 +467,7 @@ function festPage() {
 // ---- 降臨クエスト ----
 function descentPage() {
   const now = Date.now(), left = K.dsLeft(S, now), n = K.reach(S);
-  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">◀ メニューへ</button>
+  $('#view').innerHTML = `<div class="pad"><button class="btn small" id="tback">${BL()}</button>
     <div class="card center" data-g="descent"><h2>降臨クエスト</h2><div class="sub">常設の高難度ボスです。初めて倒すと大きな報酬。倒したボスには、条件つきの「極の頁」も開きます。倒したあとも、1日${K.DS_DAILY}回までは報酬つきで再戦できます（今日あと${left}回）。</div></div>
     ${D.EMBLEMS.some(em => S.emb && S.emb[em.id]) ? `<div class="card"><h2>刻印</h2>${D.EMBLEMS.filter(em => S.emb && S.emb[em.id]).map(em => `<div class="shoprow"><div class="grow"><b>${pic(em.id, 'ficon')}${em.name}</b>　Lv${S.emb[em.id]}<div class="sub">${em.text}（常に効く）</div></div></div>`).join('')}</div>` : ''}
     ${D.DESCENTS.map((e, i) => { const T = K.DS[i], ok = K.dsOpen(S, i), c = K.charm(e.charm), em = D.EMBLEMS[i];
@@ -478,7 +480,7 @@ function descentPage() {
           return xo ? `<div class="shoprow zetsu" data-g="extreme"><div class="grow"><b>極の頁「${X.name}」</b>${xd ? '　✓' : ''}<div class="sub">条件：${X.text}</div><div class="sub">推奨戦力 <b>${f(K.recommend(Math.max(T.unlock, n)) * T.rec * XT.rec)}</b></div><div class="sub">初制覇：${SHIORI(XT.shiori)}${S.rev ? '　' + SUMI(XT.sumi) : ''}${xd ? '<br>最短 ' + xb + '秒' : ''}</div></div><button class="btn red small" data-xt="${i}">${xd ? '再挑戦' : '出撃'}</button></div>` : ''; })()}
         ${S.ds.f[i] ? '<div class="sub center">撃破済み' + (left ? '' : '（今日の再戦報酬は使い切りました）') + '</div>' : ''}</div>`
         : `<div class="card"><h2>${e.no}</h2><div class="center"><div class="big">？？？</div><div class="sub">${T.unlock}ステージまで読むと現れます（いま ${n}）</div></div></div>`; }).join('')}</div>`;
-  $('#tback').onclick = () => go('more');
+  $('#tback').onclick = goBack;
   $('#view').querySelectorAll('[data-xt]').forEach(b => b.onclick = () => { startBattle(K.reach(S), null, null, 'xt:' + b.dataset.xt); drawTop(); });
   $('#view').querySelectorAll('[data-ds]').forEach(b => b.onclick = () => {
     const e = D.DESCENTS[+b.dataset.ds], go1 = () => { startBattle(K.reach(S), null, null, 'ds:' + (+b.dataset.ds + 10 * (+b.dataset.t || 0))); drawTop(); };
@@ -753,8 +755,12 @@ function loginPopup() { // ログインボーナス：連続7日の札を見せ�
     ${nextTotal % 30 === 0 ? `<div class="sub" style="color:#ffe27a">通算${nextTotal}日の特別　${SHIORI(K.LOGIN_30)}</div>` : `<div class="sub">通算30日ごとに ${SHIORI(K.LOGIN_30)}</div>`}</div><button class="btn pri" id="c">受け取る</button>`);
   $('#c', o).onclick = () => { const r = K.claimLogin(S, Date.now()); save(); closeOverlay(); drawTop(); SFX.claim(); if (r) popTop(innerWidth / 2, innerHeight * .4, SHIORI(r.base + r.extra), 'crit'); };
 }
+function showGot(ids, done) { // 交換所・頼まれごとで仲間が加わったとき、召喚と同じ入手演出を出す
+  const out = ids.map(id => ({ id, rarity: D.charById(id).rarity, isNew: true, bonus: 0, lb: 0 }));
+  FX.rate = 1; FX.lite = !!S.lite; SHOW.summon(out, K.showPlan(out), { againOk: false, done: () => { render(); if (done) done(); }, again: () => render() });
+}
 function questNews() { // 頼まれごとの報酬で新しい仲間が加わったら知らせる
-  const ids = K.questGot.splice(0); ids.forEach((id, i) => setTimeout(() => { popTop(innerWidth / 2, innerHeight * (.3 + i * .08), `新しい仲間「${D.charById(id).name}」`, 'crit'); SFX.reveal(3); }, i * 600));
+  const ids = K.questGot.splice(0); if (ids.length) showGot(ids);
 }
 function popTop(x, y, html, cls) { pop($('#pops'), Math.max(46, Math.min(innerWidth - 46, x)), y, html, cls); }
 function startBattle(n, hid, trial, mat, tower, swarm) {
@@ -1145,8 +1151,8 @@ function result() {
       SFX.epic(); FX.rays(innerWidth / 2, innerHeight * .4, '#ffd34d', { n: 20, r: 520, life: 2400, rainbow: !!got.title });
       SHOW.cards((got.title ? [{ kind: 'rank', kicker: '称号', title: got.title, sub: `果てなき書庫 ${n}階を踏破`, art: A.hero(HERO().g, K.heroRank(S)) }] : []).concat({ kind: 'unlock', kicker: '次の棚', title: K.towerCond(n + 1).name, sub: K.towerCond(n + 1).text, bg: K.towerInfo(n + 1).ch.id }));
     } else if (S.auto && !GUIDE.active()) {
-      const btn = $('#a', o); let left = 3; btn.textContent = `${n + 1}階へ（${left}）`;
-      const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 700);
+      const btn = $('#a', o); let left = 5; btn.textContent = `${n + 1}階へ（${left}）`;
+      const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); up(); } else btn.textContent = `${n + 1}階へ（${left}）`; }, 1000);
     }
     return;
   }
@@ -1271,8 +1277,8 @@ function result() {
       () => story(info.ch.name + '　幕引き', [].concat(info.ch.outro), end ? part : null, info.ch.id)); return; }
   if (news.length) SHOW.cards(news);
   if (S.auto && canNext && !GUIDE.active() && !news.length && b.n % D.STAGES_PER_CHAPTER !== 0) {
-    const btn = $('#a', o); let left = 3; btn.textContent = `次のステージへ（${left}）`;
-    const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); next(); } else btn.textContent = `次のステージへ（${left}）`; }, 700);
+    const btn = $('#a', o); let left = 5; btn.textContent = `次のステージへ（${left}）`;
+    const t = setInterval(() => { if (!btn.isConnected) return clearInterval(t); if (--left <= 0) { clearInterval(t); next(); } else btn.textContent = `次のステージへ（${left}）`; }, 1000);
   }
 }
 
@@ -1350,7 +1356,7 @@ function team() {
   $('#auto-p').onclick = () => { K.autoParty(S); slotSel = null; save(); render(); };
   document.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { if (K.presetLoad(S, +b.dataset.pl)) { slotSel = null; save(); SFX.tap(); render(); } });
   document.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { K.presetSave(S, +b.dataset.ps); save(); SFX.page && SFX.page(); render(); });
-  $('#bondgo').onclick = () => { go('more'); sub('bond'); };
+  $('#bondgo').onclick = () => openSub('bond');
   $('#train').onclick = () => boostAll();
   const off = $('#off'); if (off) off.onclick = () => { if (S.party.filter(Boolean).length > 1) S.party[slotSel] = null; slotSel = null; save(); render(); };
 }
@@ -1625,7 +1631,7 @@ function more() {
       <div class="sub">朱入れの対象で、いまいる仲間：${Object.keys(D.SHU).filter(id => S.chars[id]).map(id => D.charById(id).name).join('・')}${(k => k ? `（ほかに未入手が${k}体）` : '')(Object.keys(D.SHU).filter(id => !S.chars[id]).length)}</div>` : '<div class="sub">全編を読み終えると、仲間を連れたまま最初の頁から書き直せます</div>'}
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
     ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}`,
-    set: `<div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="big">文字の大きさ：${S.big ? '大' : '標準'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div> <button class="btn small wide" id="bugmemo" style="margin-top:8px">不具合メモをコピー</button>${K.redoOpen(S) ? '<button class="btn small wide" id="redo2" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}</div>`,
+    set: `<div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="autoset">勝ったら自動で次へ：${S.auto ? '入' : '切'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="big">文字の大きさ：${S.big ? '大' : '標準'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div> <button class="btn small wide" id="bugmemo" style="margin-top:8px">不具合メモをコピー</button>${K.redoOpen(S) ? '<button class="btn small wide" id="redo2" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}</div>`,
     data: `<div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
       <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
@@ -1637,8 +1643,8 @@ function more() {
   C.profile = C.reader + `<div class="card center"><h2>主人公の力</h2><div class="sub">${esc(HERO().name)}の「書き換え」の段階を確かめます。</div><button class="btn small" id="abil">能力を見る</button></div>` + C.rev;
   const lg = (() => { const now = Date.now(), rd = K.loginReady(S, now); return `<div class="card center" data-g="login"><h2>ログインボーナス</h2><div class="sub">${rd ? '今日の分が受け取れます' : '今日の分は受け取り済みです'}（連続${S.login.streak}日・通算${S.login.total}日）</div>${rd ? '<button class="btn pri" id="lgo">受け取る</button>' : ''}</div>`; })();
   C.login = lg + (K.launchDay(Date.now()) >= 0 ? C.launch : '') + (K.introDone(S) ? '' : C.intro);
-  $('#view').innerHTML = `<div class="pad"><div class="mhead sub"><button class="mbtn" id="mback">◀ メニューへ</button><h1>${SUBS[msub]}</h1><span></span></div>${C[msub]}</div>`;
-  $('#mback').onclick = () => { msub = null; render(); $('#view').scrollTop = 0; };
+  $('#view').innerHTML = `<div class="pad"><div class="mhead sub"><button class="mbtn" id="mback">${backTo ? '◀ 戻る' : '◀ メニューへ'}</button><h1>${SUBS[msub]}</h1><span></span></div>${C[msub]}</div>`;
+  $('#mback').onclick = () => { const b = backTo; if (b) { backTo = null; go(b); return; } msub = null; render(); $('#view').scrollTop = 0; };
   $('#view').querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const it = PAGELIST().find(x => x.k === b.dataset.pg); if (it.st === false) lockInfo(it.lk); else it.go(); });
   const ab = $('#abil'); if (ab) ab.onclick = abilityPop;
   const lgo = $('#lgo'); if (lgo) lgo.onclick = () => { loginPopup(); };
@@ -1664,6 +1670,7 @@ function more() {
   { const r2 = $('#redo2'); if (r2) r2.onclick = redoAsk; }
   { const bm = $('#bugmemo'); if (bm) bm.onclick = () => { const t = bugMemo(); const done = () => { bm.textContent = 'コピーしました。連絡に貼りつけてください'; setTimeout(() => { bm.textContent = '不具合メモをコピー'; }, 2500); }; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(done).catch(() => { const o = overlay(`<div class="box"><h2>不具合メモ</h2><textarea readonly rows="9" style="width:100%">${esc(t)}</textarea><button class="btn pri wide" id="c">閉じる</button></div>`); $('#c', o).onclick = closeOverlay; $('textarea', o).select(); }); }; }
   $$('#replay').onclick = () => { go('home'); GUIDE.start(true); };
+  $$('#autoset').onclick = () => { S.auto = !S.auto; save(); render(); };
   $$('#bgm').onclick = () => { S.bgm = (BGM.volume + 2) % 3; BGM.volume = S.bgm; SFX.unlock(); BGM.setVolume(S.bgm); save(); render(); };
   $$('#se').onclick = () => { SFX.volume = S.se = (SFX.volume + 2) % 3; save(); SFX.unlock(); setTimeout(() => SFX.levelUp(), 80); render(); };
   $$('#lite').onclick = () => { S.lite = !S.lite; save(); render(); };

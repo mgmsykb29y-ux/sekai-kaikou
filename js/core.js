@@ -473,8 +473,8 @@ K.scenesBefore = (s, n) => {
   return out;
 };
 // 読み返し：進み具合に応じて読める場面
-// 幕間：入手で一、最初の進化で二、最終の姿で三が読める。初めて読むたびにしおり10
-K.INTER_REWARD = 10;
+// 幕間：入手で一、最初の進化で二、最終の姿で三が読める。初めて読むたびにしおり100
+K.INTER_REWARD = 100;
 K.interOpen = (s, id) => { if (id.startsWith('ss_')) { const m = K.seaRec(s, id.slice(3)).m; return (m & 7 ? 1 : 0) + ((m & 7) === 7 ? 1 : 0) + (m & 8 ? 1 : 0); } const o = s.chars[id]; return !o || !D.INTER[id] ? 0 : 1 + (o.stage >= 1 ? 1 : 0) + (o.stage >= 2 ? 1 : 0); };
 K.interRead = (s, id) => (s.inter && s.inter[id]) || 0;
 K.interUnread = s => Object.keys(D.INTER).concat(D.SEASONS.map(x => 'ss_' + x.id)).reduce((n, id) => n + Math.max(0, K.interOpen(s, id) - K.interRead(s, id)), 0);
