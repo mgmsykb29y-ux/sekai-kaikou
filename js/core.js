@@ -23,7 +23,7 @@ K.newState = now => ({
   party: ['poston', null, 'natsuki', 'pukari', null], pre: [null, null, null],
   cleared: 0, pity: 0, rewrites: [], auto: true, speed: 1, rem: 0, wins: 0, shop: {}, claimed: {},
   last: now, bank: 0, seen: {}, beaten: {}, taps: 0, pulls: 0, fresh: {}, charms: {}, wear: {}, trial: {}, myline: '',
-  mat: { n: 5, t: now }, gpw: { w: '', fr: 0, su: 0 }, bn: { day: '', n: 0, f: [0, 0, 0] }, mr: { day: '', n: 0, f: [0, 0, 0] }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0, v: 2 }, lim: {}, gp: 0, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: D.DESCENTS.map(() => 0), f: D.DESCENTS.map(() => 0), day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0, nm: 0,
+  mat: { n: 5, t: now }, gpw: { w: '', fr: 0, su: 0 }, bn: { day: '', n: 0, f: [0, 0, 0] }, mr: { day: '', n: 0, f: [0, 0, 0] }, sw: { day: '', n: 0 }, rep: { day: '', n: 0 }, login: { day: '', streak: 0, total: 0 }, free: '', rk: { xp: 0, v: 2 }, lim: {}, gp: 0, lc: { got: 0, free: '' }, wd: { day: '', n: 0 }, stat: { wd: 0, ev: 0, ds: 0, ss: 0 }, ss: { k: '', t: [0, 0, 0, 0], pt: 0, day: '', n: 0, sh: 0 }, sea: {}, fs: { k: '', t: [0, 0], pt: 0, day: '', n: 0 }, fsd: {}, xt: { f: [0, 0, 0], best: [0, 0, 0] }, intro: {}, born: now, redo: { snap: null, after: -1 }, helper: { day: '', id: '' }, ev: { w: -1, t: [0, 0, 0] }, ds: { tc: D.DESCENTS.map(() => 0), f: D.DESCENTS.map(() => 0), day: '', n: 0 }, ach: {}, dq: { d: '', w: '', b: {}, wb: {}, got: {} }, rev: 0, sumi: 0, tower: 0, expl: { t: 0, ids: [] }, dojoFrac: 0, vow: '', vowsDone: {}, swarm: {}, secrets: {}, hard: 0, vhard: 0, nm: 0,
 });
 function c0() { return { lv: 1, stage: 0, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }
 
@@ -159,6 +159,19 @@ K.evolve = (s, id, br) => {
   if (o.stage === 2) o.br = (br === 1 && D.BRANCH[id]) ? 1 : 0;
   s.seen[id + '_' + o.stage + (o.br ? 'b' : '')] = 1;
   return true;
+};
+// ---- 姿の切り替え（1.1.3）：★3の最終進化で選んだ姿Aと姿Bは、あとからいつでも入れ替えられる。1日1回は無料、それ以上は紙を払う ----
+K.BR_LABEL = ['攻撃型', '体力型・単体必殺']; K.BR_MULT = [{ atk: 1, hp: 1 }, { atk: 0.85, hp: 1.5 }];
+K.canSwitch = (s, id) => { const o = s.chars[id]; return !!(o && o.stage === 2 && D.BRANCH[id] && !D.NO_BRANCH.includes(id)); };
+K.swState = (s, now) => { const w = s.sw = s.sw || { day: '', n: 0 }; if (w.day !== K.day(now)) { w.day = K.day(now); w.n = 0; } return w; };
+K.swFree = (s, now) => K.swState(s, now).n < 1;
+K.swCost = (s, id) => Math.max(2000, Math.floor(K.awCost(s, id) * 0.2));
+K.switchForm = (s, id, now = Date.now()) => {
+  if (!K.canSwitch(s, id)) return false;
+  const free = K.swFree(s, now), cost = free ? 0 : K.swCost(s, id); if (s.paper < cost) return false;
+  const o = s.chars[id]; s.paper -= cost; if (free) K.swState(s, now).n++; o.br = o.br === 1 ? 0 : 1;
+  s.seen[id + '_2' + (o.br ? 'b' : '')] = 1;
+  return { free, cost, br: o.br };
 };
 K.ultCost = lv => Math.floor(30 * lv * lv);
 // 必殺Lvの上限：進化前10／1段目15／最終20、覚醒2段ごとに+1、朱入れで+5（最大35）
@@ -1463,6 +1476,7 @@ K.sanitize = (raw, now) => {
   s.rk = { xp: Math.min(1e9, Math.floor(K.num((raw.rk || {}).xp))), v: (raw.rk || {}).v >= 2 || !(K.num((raw.rk || {}).xp) > 0) ? 2 : 1 };
   s.rkCatch = null;
   { const g0 = raw.gpw || {}; s.gpw = { w: String(g0.w || ''), fr: Math.min(99, Math.floor(K.num(g0.fr))), su: Math.min(99, Math.floor(K.num(g0.su))) }; }
+  { const w0 = raw.sw || {}; s.sw = { day: String(w0.day || ''), n: Math.min(99, Math.floor(K.num(w0.n))) }; }
   { const m0 = raw.mr || {}; s.mr = { day: String(m0.day || ''), n: Math.min(99, Math.floor(K.num(m0.n))), f: [0, 1, 2].map(i => m0.f && m0.f[i] ? 1 : 0) }; }
   { const b0 = raw.bn || {}; s.bn = { day: String(b0.day || ''), n: Math.min(99, Math.floor(K.num(b0.n))), f: [0, 1, 2].map(i => b0.f && b0.f[i] ? 1 : 0) }; }
   s.lim = {}; Object.keys(raw.lim || {}).slice(0, 40).forEach(k => { s.lim[String(k).slice(0, 30)] = Math.min(9999, Math.floor(K.num(raw.lim[k]))); });

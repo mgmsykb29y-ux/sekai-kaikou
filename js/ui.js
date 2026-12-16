@@ -1428,13 +1428,19 @@ function detail(id) {
     <div class="card" data-g="evo"><h2>進化</h2>${o.stage < 2 ? `<div>必要：Lv${cap}と${PAPER(K.evoCost(S, id))}</div>${K.evoGateOk(S, id) ? '' : `<div class="sub p-hard">ステージ${K.EVO_GATE[o.stage]}まで読み進めると進化できます（いま${K.reach(S)}）</div>`}<div class="sub">能力が${o.stage ? 30 : 20}倍になり、姿が変わる</div>
       <button class="btn red giant wide" id="evo" style="margin-top:8px" ${K.canEvolve(S, id) ? '' : 'disabled'}>進化する</button>` : '最終進化です'}</div>
     ${o.stage === 2 ? `<div class="card"><h2>覚醒 ${o.aw}/${K.awMax(S)}</h2>${o.aw < K.awMax(S) ? `<div>必要：Lv${cap}と${PAPER(K.awCost(S, id))}</div><div class="sub">能力が${K.AW_MULT}倍、レベル上限が+${K.AW_LV}</div>
-      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : (o.aw < K.AW_MAX ? (K.reach(S) >= 50 ? '第2部' : '第1部') + 'を読み終えると、さらに覚醒できます' : '最大まで覚醒しました')}</div>` : ''}</div>`;
+      <button class="btn red giant wide" id="aw" style="margin-top:8px" ${K.canAwaken(S, id) ? '' : 'disabled'}>覚醒する</button>` : (o.aw < K.AW_MAX ? (K.reach(S) >= 50 ? '第2部' : '第1部') + 'を読み終えると、さらに覚醒できます' : '最大まで覚醒しました')}</div>` : ''}
+    ${K.canSwitch(S, id) ? `<div class="card" data-g="form"><h2>姿の比較と切り替え</h2><div class="sub">最終進化の姿は、いつでも入れ替えられます。${K.swFree(S, Date.now()) ? '今日の1回は無料' : '今日の無料の1回は使い切りました（紙を払います）'}。レベル・覚醒・必殺Lvはそのまま引き継ぎます</div>
+      <div class="row" style="align-items:stretch">${[0, 1].map(br => `<div class="br-opt cmp grow${o.br === br ? ' sel' : ''}" style="min-width:0"><span class="br-art">${A.char(id, 2, br, true)}</span><b>${br ? D.BRANCH[id][0] : c.forms[2]}</b><small>${K.BR_LABEL[br]}</small><div class="sub">攻撃 ×${K.BR_MULT[br].atk}　体力 ×${K.BR_MULT[br].hp}<br>必殺：${D.ULTS[br ? 'burst' : c.ult]}</div>${o.br === br ? '<div class="sub">いまの姿</div>' : `<button class="btn blue wide" data-sw="${br}" ${K.swFree(S, Date.now()) || S.paper >= K.swCost(S, id) ? '' : 'disabled'}>この姿にする<br>${K.swFree(S, Date.now()) ? '無料' : PAPER(K.swCost(S, id))}</button>`}</div>`).join('')}</div></div>` : ''}</div>`;
   $('#back').onclick = () => { sel = null; render(); };
   const sb = $('#shu'); if (sb) sb.onclick = () => {
     const before = K.charPower(S, id), oldHtml = A.char(id, o.stage, o.br), st = D.styleOf(id, o.stage, o.br);
     if (!K.shu(S, id)) return; save(); FX.lite = !!S.lite;
     SHOW.evolve({ oldHtml, newHtml: A.char(id, o.stage, o.br), name: K.dispName(S, id), stage: 2, br: o.br, attr: c.attr, before, after: K.charPower(S, id), style: st, oldStyle: st, shu: K.ultName(S, id) }, f, () => render());
   };
+  $('#view').querySelectorAll('[data-sw]').forEach(x => x.onclick = () => {
+    const before = K.charPower(S, id), r = K.switchForm(S, id); if (!r) return; save(); render(); SFX.levelUp(); SFX.gather(2);
+    const p = $('#pic'); if (p) { p.classList.add('jump'); sparkle(p, FX.THEME[c.attr], true); } pop($('#view'), $('#view').clientWidth / 2, 150, `${K.formName(S, id)}　戦力 ${f(K.charPower(S, id) - before) >= 0 ? '+' : ''}${f(K.charPower(S, id) - before)}`, 'crit');
+  });
   $('#prof').onclick = () => profile(id);
   $('#charm').onclick = () => pickCharm(id);
   const lv = n => { const before = K.charPower(S, id), k = K.levelUp(S, id, n); if (!k) return; SFX.levelUp(); save(); render(); const p = $('#pic'); p.classList.add('jump'); sparkle(p, FX.THEME[c.attr], k >= 10); pop($('#view'), $('#view').clientWidth / 2, 150, `Lv+${k} 戦力+${f(K.charPower(S, id) - before)}`, 'crit'); };
@@ -1447,10 +1453,9 @@ function detail(id) {
   };
   const eb = $('#evo'); if (eb) eb.onclick = () => {
     if (o.stage === 1 && D.BRANCH[id]) {
-      // まだなったことのない姿は影にして、選んでからのお楽しみにする
-      const opt = br => { const known = S.seen[id + '_2' + (br ? 'b' : '')];
-        return `<button class="btn grow br-opt${known ? '' : ' unknown'}" data-br="${br}"><span class="br-art">${A.char(id, 2, br)}${known ? '' : '<i>？</i>'}</span><b>${known ? (br ? D.BRANCH[id][0] : c.forms[2]) : '？？？の姿'}</b><small>${br ? '体力型・単体必殺' : '攻撃型'}</small></button>`; };
-      const ov = overlay(`<div class="big">進化先を選ぶ</div><div class="sub">一度選ぶと変えられません。姿は進化してのお楽しみ</div>
+      // 進化の前に、2つの姿を並べて比べる（選んだあとも、人物帳でいつでも入れ替えられる）
+      const opt = br => `<button class="btn grow br-opt cmp" data-br="${br}"><span class="br-art">${A.char(id, 2, br, true)}</span><b>${br ? D.BRANCH[id][0] : c.forms[2]}</b><small>${K.BR_LABEL[br]}</small><span class="cmpl">攻撃 ×${K.BR_MULT[br].atk}　体力 ×${K.BR_MULT[br].hp}<br>必殺：${D.ULTS[br ? 'burst' : c.ult]}</span></button>`;
+      const ov = overlay(`<div class="big">進化先を選ぶ</div><div class="sub">2つの姿を比べて選びます。あとから人物帳で入れ替えられます（1日1回は無料）</div>
         <div class="row" style="align-items:stretch">${opt(0)}${opt(1)}</div><button class="btn" id="no">やめる</button>`);
       ov.querySelectorAll('[data-br]').forEach(b => b.onclick = () => evolveShow(id, +b.dataset.br));
       $('#no', ov).onclick = closeOverlay;

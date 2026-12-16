@@ -735,6 +735,16 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
     for (let i = 0; i < 5; i++) { const w = K.newMirror(sm, 1, () => 0.5); w.over = 1; K.finish(sm, w, 1e12); } assert.strictEqual(K.mrLeft(sm, 1e12), 0, '1日3回で終わり');
     const w2 = K.newMirror(sm, 1, () => 0.5); w2.over = 1; const g2 = K.finish(sm, w2, 1e12); assert(!g2.paid && !g2.ink, '4回目以降は報酬なし');
     const l = K.importCode(K.exportCode(sm), 1); assert.strictEqual(l.mr.f[0], 1, '保存で残る'); assert.strictEqual(K.mrTitle(l), '鏡の頁をめくる者'); }
+  // 姿の切り替え：★3の最終進化だけ。1日1回は無料、あとは紙。レベル・覚醒はそのまま
+  { const sw = K.newState(0); sw.cleared = 150; sw.paper = 1e9; sw.chars.piera = { lv: 80, stage: 2, br: 0, lb: 0, ult: 5, aw: 3, shu: 0 }; sw.chars.leo = { lv: 10, stage: 1, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; sw.chars.tsumugi = { lv: 80, stage: 2, br: 0, lb: 0, ult: 5, aw: 0, shu: 0 };
+    const day = new Date(2026, 11, 20, 10).getTime();
+    assert(K.canSwitch(sw, 'piera') && !K.canSwitch(sw, 'leo') && !K.canSwitch(sw, 'tsumugi') && !K.canSwitch(sw, 'poston'), '切り替えられるのは分岐のある最終進化だけ');
+    const p0 = K.charPower(sw, 'piera'), r1 = K.switchForm(sw, 'piera', day); assert(r1.free && r1.br === 1 && sw.chars.piera.br === 1 && sw.paper === 1e9, '1回目は無料'); assert(sw.seen.piera_2b, '見た姿に記録');
+    assert.strictEqual(sw.chars.piera.lv, 80); assert.strictEqual(sw.chars.piera.aw, 3); assert(K.charPower(sw, 'piera') !== p0, '姿で能力が変わる');
+    const r2 = K.switchForm(sw, 'piera', day + 1000); assert(!r2.free && r2.cost === K.swCost(sw, 'piera') && sw.paper === 1e9 - r2.cost && sw.chars.piera.br === 0, '2回目は紙を払う');
+    sw.paper = 0; assert(!K.switchForm(sw, 'piera', day + 2000) && sw.chars.piera.br === 0, '紙が足りなければ切り替わらない');
+    assert(K.switchForm(sw, 'piera', day + 86400000 * 1.5), '翌日は無料にもどる');
+    const l = K.importCode(K.exportCode(sw), 1); assert.strictEqual(l.sw.day, sw.sw.day); }
   console.log('ok-113');
 }
 // 圧縮コード（SK2:）とファイル保存名

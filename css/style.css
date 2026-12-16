@@ -916,3 +916,8 @@ html.big #view{zoom:1.14}
 .mirrorin .art img,.mirrorin .art svg{width:20%;height:auto;max-height:100%;filter:grayscale(.55) hue-rotate(185deg) brightness(.95) drop-shadow(0 0 14px #9ad7ff)}
 .mirrorin .txt{background:linear-gradient(90deg,#0000,#1f5fa8e8 20%,#1f5fa8e8 80%,#0000)}
 #field.mirror .unit.foeu img,#field.mirror .unit.foeu svg{filter:grayscale(.55) hue-rotate(185deg) brightness(.95) drop-shadow(0 0 8px #9ad7ff)}
+.br-opt.cmp{flex-direction:column;align-items:center;text-align:center;padding:6px 4px}
+.br-opt.cmp .cmpl{display:block;font-size:11px;line-height:1.5;margin-top:4px;opacity:.9}
+.br-opt.cmp.sel{outline:2px solid #ffd34d;border-radius:12px;background:#ffd34d1f}
+.br-opt.cmp .br-art{display:block;width:100%;height:150px}
+.br-opt.cmp .br-art img,.br-opt.cmp .br-art svg{width:100%;height:100%;object-fit:contain}
