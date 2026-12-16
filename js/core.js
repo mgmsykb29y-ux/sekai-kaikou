@@ -713,9 +713,11 @@ function hit(b, a, d, mult, ev, ult) {
     if (tr === 'spurt' && b.t > 30) v *= 1.3; if (tr === 'rush' && b.t < 10) v *= 1.25; if (tr === 'vigor' && a.hp >= a.max * 0.8) v *= 1.2;
     if (tr === 'solo' && alive(b.units).length <= 2) v *= 1.3; if (tr === 'tide') v *= 1 + Math.min(0.3, b.t * 0.01);
     if (tr === 'brave') v *= 1 + 0.25 * b.units.filter(x => x.hp <= 0).length;
+    if (tr === 'climb') v *= 1 + 0.08 * (a.climb || 0);
     if (tr === 'lone') { const n = alive(b.enemies).length; v *= n <= 1 ? 1.5 : n === 2 ? 1.2 : 1; }
   } else {
     if (d.tr === 'guard' && d.slot < 2) v *= 0.85;
+    if (b.t < 15 && alive(b.units).some(u => u.tr === 'alt')) v *= 0.8;
   }
   if (a.side === 0 && d.veil && !ult && a.tr !== 'pierce') v *= 1 - d.veil;
   if (a.side === 1 && a.rage && a.hp < a.max / 2) v *= 1 + a.rage * (b.calm ? 0.5 : 1);
@@ -728,6 +730,7 @@ function hit(b, a, d, mult, ev, ult) {
   // 痛い敵：反撃（味方の最大体力の一定割合まで。反撃では倒れない）
   if (a.side === 0 && a.tr === 'drain' && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + v * 0.05);
   if (a.side === 0 && a.tr === 'cut') d.regen = 0;
+  if (a.side === 0 && a.tr === 'climb' && d.hp <= 0 && (a.climb || 0) < 5) { a.climb = (a.climb || 0) + 1; ev.push({ type: 'trait', unit: a, text: '滝のぼり+' + a.climb, id: 'climb' }); }
   if (a.side === 0 && a.tr === 'daze' && !ult && d.hp > 0 && b.rnd() < 0.15) d.cd += 0.8;
   if (a.side === 0 && a.tr === 'glutton' && d.hp <= 0 && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + a.max * 0.1);
   if (a.side === 1 && d.tr === 'thorny' && a.hp > 1) a.hp = Math.max(1, a.hp - Math.min(v * 0.3, a.max * 0.03));
@@ -735,6 +738,7 @@ function hit(b, a, d, mult, ev, ult) {
   if (d.side === 0 && d.hp <= 0 && !d.revived && (d.tr === 'revive' || d.tr === 'name' || d.tr === 'grit')) { d.revived = true; d.hp = d.max * (d.tr === 'name' ? 0.5 : d.tr === 'grit' ? 0.2 : 0.3); ev.push({ type: 'trait', unit: d, text: d.tr === 'name' ? '名を呼ばれ、立ち上がる' : d.tr === 'grit' ? '不屈の意地！' : 'しぶとく立ち上がる', id: d.tr, big: true }); }
   if (d.thorn && a.side === 0 && a.tr !== 'nothorn') a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
 }
+K.__hit = hit; // 試験用
 function target(b, side, who) {
   if (side === 0) { const l = alive(b.enemies); if (who && who.tr === 'hunt' && l.length) return l.slice().sort((x, y) => x.hp / x.max - y.hp / y.max)[0]; return l[Math.floor(b.rnd() * l.length)]; }
   const l = alive(b.units), front = l.filter(u => u.slot < 2), tn = l.filter(u => u.tr === 'taunt');

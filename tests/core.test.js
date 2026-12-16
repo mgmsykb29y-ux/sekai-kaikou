@@ -2,8 +2,8 @@ const assert = require('assert');
 const D = require('../js/data.js'), K = require('../js/core.js');
 if (require('../js/next.js').ACTIVE) require('../tools/preapply.js'); // 1.1.0 以降は下準備を当てた状態が本番
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.ok([227, 237, 246].includes(D.CHARS.length), '仲間の数（下準備を当てると237、裏の頁の仲間で246）');
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : D.CHARS.length === 237 ? [108, 76, 53] : [108, 76, 62]);
+assert.ok([227, 237, 246, 250].includes(D.CHARS.length), '仲間の数（下準備を当てると237、裏の頁の仲間で246、1.1.3で250）');
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : D.CHARS.length === 237 ? [108, 76, 53] : D.CHARS.length === 246 ? [108, 76, 62] : [108, 78, 64]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -710,6 +710,22 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
   const bb = K.newBattle(sb, 5), U = id => bb.units.find(u => u.id === id);
   assert(U('kakuno').ultUp >= 0.3 && U('usuzumi').crit >= 0.12 && U('usuzumi').gauge >= 25 && U('rokua').ward > 0, '特性が反映される');
   console.log('ok-112');
+  // 1.1.3：仲間4体（通常の召喚に入る）と新しい特性2つ
+  ['karari', 'shishimaru', 'fuwari', 'hiren'].forEach(id => { const c = D.charById(id); assert(c, id); assert(D.IMAGES.includes(id + '_2') && !D.IMAGES.includes(id + '_2b'), id + ' の絵'); assert(!D.FEST_ONLY.includes(id) && !D.QUEST_ONLY.includes(id), '通常の召喚に出る'); assert(D.LORE[id] && D.GROWN[id] && D.SKILL[id] && D.STYLE[id], id + ' の文章'); });
+  assert.deepStrictEqual(['karari', 'shishimaru', 'fuwari', 'hiren'].map(id => D.charById(id).rarity), [2, 2, 3, 3]);
+  const s3 = K.newState(0); s3.cleared = 150; ['fuwari', 'hiren', 'shishimaru', 'karari'].forEach(id => { s3.chars[id] = { lv: 50, stage: 2, br: 0, lb: 0, ult: 1, aw: 0, shu: 0 }; }); s3.party = ['hiren', 'fuwari', 'shishimaru', 'karari', 'shishimaru'].slice(0, 4);
+  const b3 = K.newBattle(s3, 5); b3.rnd = () => 0.5;
+  const U3 = id => b3.units.find(u => u.id === id), E3 = () => b3.enemies.find(e => e.hp > 0), h = { hp: 0 };
+  const hit0 = (a, d) => { d.hp = d.max; d.cd = 99; const ev = []; K.__hit && K.__hit(b3, a, d, 1, ev); return ev; };
+  {
+    const en = E3(), kar = U3('karari'), hir = U3('hiren'), dmg = (a, d) => { d.hp = d.max; const ev = []; K.__hit(b3, a, d, 1, ev); return ev.find(e => e.type === 'hit').v; };
+    const avg = (a, d, n) => { let s = 0; for (let i = 0; i < n; i++) { b3.rnd = () => 0.5; s += dmg(a, d); } return s / n; };
+    b3.t = 5; const t0 = avg(en, kar, 5); b3.t = 20; const t1 = avg(en, kar, 5);
+    assert(t0 < t1 * 0.85, '高度：15秒までは受ける傷が小さい（' + t0 + ' < ' + t1 + '）');
+    b3.t = 20; en.hp = 1; K.__hit(b3, hir, en, 1, []); assert.strictEqual(hir.climb, 1, '滝のぼり：倒すと+1'); const en2 = b3.enemies[1] || en; en2.hp = 1;
+    for (let i = 0; i < 9; i++) { en.hp = 1; K.__hit(b3, hir, en, 1, []); } assert.strictEqual(hir.climb, 5, '滝のぼりは最大5');
+  }
+  console.log('ok-113');
 }
 // 圧縮コード（SK2:）とファイル保存名
 (async () => {
