@@ -787,6 +787,13 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
     sw.paper = 0; assert(!K.switchForm(sw, 'piera', day + 2000) && sw.chars.piera.br === 0, '紙が足りなければ切り替わらない');
     assert(K.switchForm(sw, 'piera', day + 86400000 * 1.5), '翌日は無料にもどる');
     const l = K.importCode(K.exportCode(sw), 1); assert.strictEqual(l.sw.day, sw.sw.day); }
+  // 更新前に倒していても、まだ持っていない裏の頁の仲間・降臨の化身は、再び倒すと加わる
+  { const old = K.newState(0); old.cleared = 150; old.rev = 1; D.HIDDEN.forEach(h => { old.beaten[h.id] = 1; });
+    const h0 = D.HIDDEN.find(h => h.ally && D.charById(h.ally)); assert(h0 && !old.chars[h0.ally]);
+    const hb0 = K.newHidden(old, h0.id, () => 0.5); hb0.over = 1; const hg = K.finish(old, hb0, 1e12); assert(!hg.first && hg.ally && hg.ally.isNew && old.chars[h0.ally], '更新前に倒した裏の頁でも、仲間が加わる');
+    const hb1 = K.newHidden(old, h0.id, () => 0.5); hb1.over = 1; const hg1 = K.finish(old, hb1, 1e12); assert(!hg1.ally && hg1.frag, '持っていればかけら');
+    D.DESCENTS.forEach((e, i) => { old.ds.tc[i] = 4; old.ds.f[i] = 1; });
+    D.DESCENTS.forEach((e, i) => { if (!e.avatar) return; assert(!old.chars[e.avatar]); const db = K.newDescent(old, i, () => 0.5, 3); db.over = 1; const dg = K.finish(old, db, 1e12); assert(dg.avatar && old.chars[e.avatar], '更新前に最上段まで倒していても、化身が加わる: ' + e.id); }); }
   console.log('ok-113');
 }
 // 圧縮コード（SK2:）とファイル保存名

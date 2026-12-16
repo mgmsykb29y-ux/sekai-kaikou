@@ -680,7 +680,7 @@ K.safeGap = (power, rec) => !rec ? null : { ok: Math.max(0, Math.ceil(rec * 0.9 
 // 入手の経路（図鑑・人物帳に出す）
 K.origin = id => { const c = D.charById(id); if (!c) return null;
   if (D.DESCENTS.some(e => e.avatar === id)) return { k: 'rew', t: '報酬専用', d: '降臨の報酬' };
-  if (D.HIDDEN.some(h => h.ally === id)) return { k: 'rew', t: '報酬専用', d: '裏の頁の初撃破' };
+  if (D.HIDDEN.some(h => h.ally === id)) return { k: 'rew', t: '報酬専用', d: '裏の頁の撃破' };
   if (D.FESTS.some(e => e.ally === id)) return { k: 'rew', t: '報酬専用', d: 'おまつりの報酬' };
   if (D.QUEST_ONLY.includes(id)) return { k: 'rew', t: '報酬専用', d: '頼まれごとの報酬' };
   if (D.SUN_ONLY.includes(id)) return { k: 'day', t: '曜日召喚', d: '曜日の召喚で出る' };
@@ -1379,6 +1379,8 @@ K.finish = (s, b, now = Date.now()) => {
       if (t === 3 && e.avatar && D.CHARS.some(c => c.id === e.avatar)) got.avatar = K.giveChar(s, e.avatar);
       s.ds.tc[i] = Math.max(tc, t + 1);
     }
+    // 更新前に最上段まで倒していて、化身をまだ持っていない人も、最上段を倒せば化身が加わる
+    if (t === 3 && e.avatar && !got.avatar && !s.chars[e.avatar] && D.CHARS.some(c => c.id === e.avatar)) got.avatar = K.giveChar(s, e.avatar);
     if (paid && e.avatar && s.chars[e.avatar] && !got.avatar) { const full = s.ds.fgd !== K.day(now); s.ds.fgd = K.day(now); got.frag = K.fragAdd(s, e.avatar, full ? DT.fg : Math.ceil(DT.fg / 2)); }
     s.ds.f[i] = 1;
     return got;
@@ -1455,7 +1457,8 @@ K.finish = (s, b, now = Date.now()) => {
   if (b.hidden) {
     const h = K.hidden(b.hidden), first = !s.beaten[h.id], r = K.reward(h.stage), k = first ? 5 : 1;
     const got = { ink: Math.floor(r.ink * k * loot), paper: Math.floor(r.paper * k * loot), shiori: first ? h.shiori : 0, first };
-    if (h.ally && D.charById(h.ally)) { if (first) got.ally = K.giveChar(s, h.ally); else if (s.chars[h.ally]) { s.hd = s.hd || {}; if (s.hd[h.id] !== K.day(now)) { s.hd[h.id] = K.day(now); got.frag = K.fragAdd(s, h.ally, K.HID_FRAG); } } }
+    if (h.ally && D.charById(h.ally)) { if (first || !s.chars[h.ally]) got.ally = K.giveChar(s, h.ally); // 版の更新前に倒していても、まだ持っていなければ再び倒したときに仲間になる
+      else if (s.chars[h.ally]) { s.hd = s.hd || {}; if (s.hd[h.id] !== K.day(now)) { s.hd[h.id] = K.day(now); got.frag = K.fragAdd(s, h.ally, K.HID_FRAG); } } }
     s.beaten[h.id] = 1; if (first) s.wins = (s.wins || 0) + 1; s.ink = K.num(s.ink + got.ink); s.paper = K.num(s.paper + got.paper); s.shiori += got.shiori;
     return got;
   }
