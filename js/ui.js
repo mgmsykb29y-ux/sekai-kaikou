@@ -1654,8 +1654,8 @@ function more() {
       ${K.canRevise(S) ? '<button class="btn red wide" id="revise2" style="margin-top:8px">第' + (S.rev + 2) + '版を始める</button>' : ''}</div>
     ${S.tower ? `<div class="card center"><h2>果てなき書庫</h2><div>最高 <b>${S.tower}</b> 階${K.towerTitle(S.tower) ? `　<b class="ttl">${K.towerTitle(S.tower)}</b>` : ''}</div></div>` : ''}`,
     set: `<div class="card"><h2>遊び方と設定</h2><div class="row"><button class="btn small grow" id="replay">案内をもう一度</button><button class="btn small grow" id="lite">演出：${S.lite ? 'ひかえめ' : '派手'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="autoset">勝ったら自動で次へ：${S.auto ? '入' : '切'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="big">文字の大きさ：${S.big ? '大' : '標準'}</button></div><div class="row" style="margin-top:8px"><button class="btn small grow" id="bgm">音楽：${['切', '小', '大'][BGM.volume]}</button><button class="btn small grow" id="se">効果音：${['切', '小', '大'][SFX.volume]}</button></div><div class="sub">「ひかえめ」は光と揺れを減らし、電池の減りも抑えます。音が出ないときは、iPhoneの消音（マナーモード）を確かめてください</div> <button class="btn small wide" id="bugmemo" style="margin-top:8px">不具合メモをコピー</button>${K.redoOpen(S) ? '<button class="btn small wide" id="redo2" style="margin-top:8px">最初の召喚をやり直す</button>' : ''}</div>`,
-    data: `<div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどき書き出してください。</div>
-      <div class="row"><button class="btn small" id="exp">書き出し</button><button class="btn small" id="imp">読み込み</button><button class="btn small" id="reset">最初から</button></div>
+    data: `<div class="card"><h2>データ</h2><div class="sub">自動で保存されます。機種変更や不具合に備えて、ときどきバックアップ（ファイル保存）してください。</div>
+      <div class="row"><button class="btn small" id="exp">バックアップ</button><button class="btn small" id="imp">復元</button><button class="btn small" id="reset">最初から</button></div>
       <button class="btn small" id="gallery">絵の確認（試作用）</button>
       <div class="sub">版 ${D.VERSION}</div></div>`,
   };
@@ -1699,11 +1699,20 @@ function more() {
   $$('#big').onclick = () => { S.big = !S.big; save(); render(); };
   $$('#gallery').onclick = () => { const o = overlay(`<div class="sub">組み込み済みの絵（ネタばれあり）</div><div class="grid" style="grid-template-columns:repeat(2,1fr)">${D.IMAGES.map(k => `<div class="card" style="padding:4px"><div style="height:150px"><img loading="lazy" src="img/c/${k}.webp" alt="${k}"></div></div>`).join('')}</div><button class="btn pri" id="c">閉じる</button>`);
     $('#c', o).onclick = closeOverlay; };
-  $$('#exp').onclick = () => { const o = overlay(`<div>このコードをメモに保存してください</div><textarea rows="8" readonly>${K.exportCode(S)}</textarea><button class="btn pri" id="cp">コピー</button><button class="btn" id="c">閉じる</button>`);
+  $$('#exp').onclick = async () => {
+    let code; try { code = await K.exportCodeZ(S); } catch (e) { code = K.exportCode(S); }
+    const o = overlay(`<div>バックアップ：ファイルに保存すると、いちばん確実です</div><button class="btn pri" id="fsave">ファイルで保存</button><div class="sub">コードを控える場合（${K.fmt(code.length)}文字${code.startsWith('SK2:') ? '・圧縮ずみ' : ''}）</div><textarea rows="5" readonly>${code}</textarea><button class="btn" id="cp">コピー</button><button class="btn" id="c">閉じる</button><div id="msg"></div>`);
     $('#cp', o).onclick = e => { const t = $('textarea', o); t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => e.target.textContent = 'コピーしました', () => e.target.textContent = '長押しでコピーしてください'); };
+    $('#fsave', o).onclick = async () => {
+      const name = K.backupName(Date.now()), file = new File([code], name, { type: 'text/plain' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); $('#msg', o).textContent = '保存しました。'; return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      try { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); $('#msg', o).textContent = 'ファイルを保存しました（' + name + '）。'; } catch (e) { $('#msg', o).textContent = 'ファイルにできませんでした。コードをコピーしてください。'; }
+    };
     $('#c', o).onclick = closeOverlay; };
-  $$('#imp').onclick = () => { const o = overlay(`<div>保存したコードを貼り付け（今のデータは上書き）</div><textarea rows="8"></textarea><button class="btn pri" id="ok">読み込む</button><button class="btn" id="c">閉じる</button><div id="msg"></div>`);
-    $('#ok', o).onclick = () => { try { const s = K.importCode($('textarea', o).value, Date.now()); if (!s.hero) throw 0; S = s; save(); closeOverlay(); go('home'); } catch (e) { $('#msg', o).textContent = 'コードを読めませんでした。全部コピーできているか確認してください。'; } };
+  $$('#imp').onclick = () => { const o = overlay(`<div>バックアップを読み込み（今のデータは上書き）</div><label class="btn pri" style="display:block;text-align:center">ファイルを選ぶ<input type="file" id="ff" accept=".skbak,.txt,text/plain" style="display:none"></label><div class="sub">またはコードを貼り付け</div><textarea rows="5"></textarea><button class="btn pri" id="ok">コードを読み込む</button><button class="btn" id="c">閉じる</button><div id="msg"></div>`);
+    const load = async text => { try { const s = await K.importCodeZ(text, Date.now()); if (!s.hero) throw 0; S = s; save(); closeOverlay(); go('home'); } catch (e) { $('#msg', o).textContent = e && e.message === 'nozip' ? 'この端末では圧縮コードを読めません。ファイルか古い形式のコードを使ってください。' : 'データを読めませんでした。全部コピーできているか、ファイルが正しいか確認してください。'; } };
+    $('#ok', o).onclick = () => load($('textarea', o).value);
+    $('#ff', o).onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => load(String(r.result)); r.onerror = () => { $('#msg', o).textContent = 'ファイルを読めませんでした。'; }; r.readAsText(f); };
     $('#c', o).onclick = closeOverlay; };
   $$('#reset').onclick = () => { const o = overlay(`<div class="big" style="font-size:20px">本当に最初からにしますか？</div><div>仲間もすべて消えます。</div><button class="btn red" id="y">消して最初から</button><button class="btn pri" id="n">やめる</button>`);
     $('#y', o).onclick = () => { GUIDE.stop(); S = K.newState(Date.now()); save(); closeOverlay(); intro(); };

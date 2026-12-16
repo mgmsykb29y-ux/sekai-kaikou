@@ -1489,6 +1489,22 @@ K.load = (st, now) => {
 };
 K.exportCode = s => btoa(unescape(encodeURIComponent(K.encode(s))));
 K.importCode = (code, now) => K.decode(decodeURIComponent(escape(atob(code.trim()))), now);
+// 圧縮したコード（SK2:）。長いデータでもコピーが軽い。古いコードも読める
+K.ZIP_OK = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+const pipeBytes = async (bytes, T) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'))).arrayBuffer());
+const toB64 = u8 => { let b = ''; for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(b); };
+const fromB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+K.exportCodeZ = async s => {
+  if (!K.ZIP_OK()) return K.exportCode(s);
+  return 'SK2:' + toB64(await pipeBytes(new TextEncoder().encode(K.encode(s)), CompressionStream));
+};
+K.importCodeZ = async (code, now) => {
+  const t = String(code).replace(/\s+/g, '');
+  if (!t.startsWith('SK2:')) return K.importCode(t, now);
+  if (!K.ZIP_OK()) throw new Error('nozip');
+  return K.decode(new TextDecoder().decode(await pipeBytes(fromB64(t.slice(4)), DecompressionStream)), now);
+};
+K.backupName = now => { const d = new Date(now); const p = n => String(n).padStart(2, '0'); return `sekai-kaikou-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.skbak`; };
 
 g.K = K;
 // 撃破の一幕：初めて倒すときだけ（K.finish の前に呼ぶ）

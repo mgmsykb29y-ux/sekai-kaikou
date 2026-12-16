@@ -711,3 +711,15 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
   assert(U('kakuno').ultUp >= 0.3 && U('usuzumi').crit >= 0.12 && U('usuzumi').gauge >= 25 && U('rokua').ward > 0, '特性が反映される');
   console.log('ok-112');
 }
+// 圧縮コード（SK2:）とファイル保存名
+(async () => {
+  const z = K.newState(1000); z.hero = { g: 'f', name: 'しおり' }; z.ink = 12345;
+  const code = await K.exportCodeZ(z);
+  assert(code.startsWith('SK2:'), '圧縮コード'); assert.strictEqual((await K.importCodeZ(code, 2000)).ink, 12345);
+  assert.strictEqual((await K.importCodeZ(code.replace(/(.{40})/g, '$1\n  '), 2000)).ink, 12345, '改行や空白が入っても読める');
+  assert.strictEqual((await K.importCodeZ(K.exportCode(z), 2000)).ink, 12345, '古い形式も読める');
+  assert(code.length < K.exportCode(z).length, '圧縮のほうが短い');
+  let bad = false; try { await K.importCodeZ('SK2:AAAA', 1); } catch (e) { bad = true; } assert(bad, '壊れた圧縮コードは弾く');
+  assert(/^sekai-kaikou-\d{8}-\d{4}\.skbak$/.test(K.backupName(Date.now())));
+  console.log('ok-zip');
+})();
