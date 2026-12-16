@@ -1514,7 +1514,7 @@ D.QUEST_ONLY = ['fudehime', 'tojime', 'fusen', 'pota', 'ami'];
 D.NO_BRANCH = ['mikaera', 'rasuti', 'utsutsu', 'shimei', 'hakushi', 'namakura', 'tsumugi', 'sorakake', 'minamo', 'suisei', 'karei', 'guruli', 'orugo', 'bonbo', 'houtai', 'yomite', 'tsuzuri', 'tsukima'];
 D.SEASON_ONLY = ['hanami', 'tsukushi', 'fuurin', 'kingi', 'tsukimi', 'kurio', 'yukiha', 'kotatsu', 'tonari', 'hina', 'himari', 'akane'];
 // 限定の仲間の強さ（周年・新春は特に強い）
-D.BOOST = { tsumugi: 1.3, sorakake: 1.3, minamo: 1.3, suisei: 1.28, karei: 1.28, guruli: 1.28, orugo: 1.12, bonbo: 1.12, houtai: 1.12, yomite: 1.25, tsuzuri: 1.25, tsukima: 1.25 };
+D.BOOST = { tsumugi: 1.75, sorakake: 1.85, minamo: 1.45, suisei: 1.7, karei: 1.5, guruli: 1.6, orugo: 1.12, bonbo: 1.4, houtai: 1.3, yomite: 1.25, tsuzuri: 1.25, tsukima: 1.25 };
 D.FEST_ONLY = ['yomite', 'tsuzuri', 'tsukima', 'utage', 'kurumi', 'hatsuyume', 'koibumi', 'kaburi'];
 D.SUN_ONLY = ['berna', 'daiku', 'enikki', 'yakitate'];
 D.TYPO = ['kusha', 'hirara', 'torori', 'hoshihami', 'kemutori', 'makuran', 'tsurara', 'honeraku', 'garaka', 'hiruru', 'mikazuki', 'sazanami', 'mizore', 'nuiba', 'mokuma', 'tsuriba', 'yurari', 'sasora', 'hibiki', 'burako', 'mushirin', 'saboro'];
