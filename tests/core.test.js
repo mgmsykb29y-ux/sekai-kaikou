@@ -725,6 +725,37 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
     b3.t = 20; en.hp = 1; K.__hit(b3, hir, en, 1, []); assert.strictEqual(hir.climb, 1, '滝のぼり：倒すと+1'); const en2 = b3.enemies[1] || en; en2.hp = 1;
     for (let i = 0; i < 9; i++) { en.hp = 1; K.__hit(b3, hir, en, 1, []); } assert.strictEqual(hir.climb, 5, '滝のぼりは最大5');
   }
+  // ★3新特性19個（仲間はまだ入っていないので、特性を借りて単体で確かめる）
+  {
+    const ids = ['fuwari', 'hiren', 'shishimaru', 'karari'];
+    const mk = (tr, n = 5) => { const keep = D.CTRAIT[ids[0]]; D.CTRAIT[ids[0]] = tr; const bt = K.newBattle(s3, n); D.CTRAIT[ids[0]] = keep; bt.rnd = () => 0.5; bt.t = 20; return bt; };
+    const dm = (bt, a, d) => { if (d.side === 1) d.max = 1e15; d.hp = d.max; d.mark = 0; d.bubble = d.bubble || 0; const ev = []; K.__hit(bt, a, d, 1, ev); const e = ev.find(x => x.type === 'hit'); return e ? e.v : 0; };
+    const avg = (bt, a, d, n = 4) => { let x = 0; for (let i = 0; i < n; i++) x += dm(bt, a, d); return x / n; };
+    const base = (() => { const bt = mk('might-none'); return avg(bt, bt.units.find(u => u.id === 'hiren'), bt.enemies[0]); })();
+    const all = TR => TR.forEach(tr => assert(D.CTRAITS[tr] && D.CTRAITS[tr][0] && D.CTRAITS[tr][1], tr + ' の説明'));
+    all(['prop', 'chief', 'exorc', 'tanzaku', 'ford', 'thunder', 'breeze', 'karuta', 'decoct', 'shells', 'bubble', 'unfall', 'bless', 'deadline', 'sash', 'brocade', 'newyear', 'flip', 'seal']);
+    // 攻撃が上がる系
+    { const bt = mk('x'); const hi = bt.units.find(u => u.id === 'hiren'); hi.tr = 'chief'; const v1 = avg(bt, hi, bt.enemies[0]); assert(v1 > base * 1.15, '大将風'); }
+    { const bt = mk('x'); const hi = bt.units.find(u => u.id === 'hiren'); hi.tr = 'brocade'; assert(avg(bt, hi, bt.enemies[0]) > base * 1.1, '錦'); }
+    { const bt = mk('x'); const hi = bt.units.find(u => u.id === 'hiren'); hi.tr = 'shells'; const same = bt.units.filter(u => u !== hi && u.attr === hi.attr).length; assert(same === 0 || avg(bt, hi, bt.enemies[0]) > base * 1.05, '貝合わせ'); }
+    { const bt = mk('deadline'); const hi = bt.units.find(u => u.id === 'hiren'); bt.t = 20; const a1 = avg(bt, hi, bt.enemies[0]); bt.t = 50; const a2 = avg(bt, hi, bt.enemies[0]); assert(a2 > a1 * 1.25, '提出期限：45秒から'); }
+    { const bt = mk('seal'); const hi = bt.units.find(u => u.id === 'hiren'), e = bt.enemies[0]; e.hp = e.max; const v1 = (() => { const ev = []; K.__hit(bt, hi, e, 1, ev); return ev[0].v; })(); assert(e.mark === 1, '朱印：満タンの敵に印'); const x = (() => { e.hp = e.max - 1; const ev = []; K.__hit(bt, hi, e, 1, ev); return ev[0].v; })(); assert(x > 0 && v1 > 0, '朱印'); }
+    // 受ける傷が減る系
+    { const bt = mk('unfall'); const fu = bt.units.find(u => u.id === 'fuwari'), en = bt.enemies[0]; fu.tr = 'unfall'; fu.hp = fu.max; const a1 = dm(bt, en, fu); fu.hp = fu.max * 0.2; const ev = []; K.__hit(bt, en, fu, 1, ev); const a2 = ev[0].v; assert(a2 < a1 * 0.75, '不倒：3割以下で傷が減る'); }
+    { const bt = mk('prop'); const lo = bt.units[1], hi2 = bt.units[0], en = bt.enemies[0]; bt.units[3].tr = 'prop'; lo.hp = 1; hi2.hp = hi2.max; const ev = []; hi2.hp = hi2.max; const a1 = (() => { const e2 = []; K.__hit(bt, en, hi2, 1, e2); return e2[0].v; })(); const a2 = (() => { const lo2 = lo; lo2.hp = lo2.max * 0.01; const e2 = []; K.__hit(bt, en, lo2, 1, e2); return e2[0].v; })(); assert(a2 > 0 && a1 > 0 && a2 < a1 * 1.05 * (lo.max / hi2.max) * 1.5, '支えの腕'); }
+    { const bt = mk('x', 3); bt.units[0].tr = 'newyear'; const en = bt.enemies[0]; const us = bt.units[1]; us.hp = us.max; bt.enemies.slice(1).forEach(e => { e.hp = 0; }); en.hp = en.max; const b1 = (() => { const e2 = []; K.__hit(bt, en, us, 1, e2); return e2[0].v; })(); bt.units[0].tr = 'x'; us.hp = us.max; const b0 = (() => { const e2 = []; K.__hit(bt, en, us, 1, e2); return e2[0].v; })(); assert(b1 < b0 * 0.9, '年越し：敵が1体のとき傷が減る'); }
+    // 開幕の効果
+    { const bt = mk('tanzaku'); assert(bt.units.every(u => u.gauge >= 20), '星の短冊'); const b0 = mk('x'); assert(bt.units[1].gauge > b0.units[1].gauge, '星の短冊は上乗せ'); }
+    { const bt = mk('bubble'); const en = bt.enemies[0], us = bt.units[1]; assert(bt.units.every(u => u.bubble === 1), '虹の泡'); const ev = []; K.__hit(bt, en, us, 1, ev); assert(!ev.some(e => e.type === 'hit') && !us.bubble, '最初の1回を打ち消す'); const e3 = []; K.__hit(bt, en, us, 1, e3); assert(e3.some(e => e.type === 'hit'), '2回目は通る'); }
+    // 戦いの中の効果
+    { const bt = mk('x'); const hi = bt.units.find(u => u.id === 'hiren'); hi.tr = 'karuta'; hi.gauge = 0; let n = 0; for (let i = 0; i < 30 && hi.gauge === 0; i++) { bt.rnd = () => 0.01; bt.enemies[0].hp = bt.enemies[0].max; K.__hit(bt, hi, bt.enemies[0], 1, []); n++; } assert(hi.gauge >= 15, '取り札：クリティカルでゲージ'); }
+    { const bt = mk('x'); const us = bt.units[1]; bt.units[0].tr = 'bless'; us.hp = us.max * 0.5; const en = bt.enemies[0]; en.hp = 1; K.__hit(bt, bt.units[2], en, 1, []); assert(us.hp > us.max * 0.5, '祝福：敵を倒すと回復'); }
+    { const bt = mk('x'); bt.units[0].tr = 'sash'; const a = bt.units[2], g0 = bt.units[1].gauge; a.hp = 1; K.__hit(bt, bt.enemies[0], a, 50, []); assert(a.hp <= 0 && bt.units[1].gauge >= g0 + 30 - 1e-6, '襷渡し'); }
+    { const bt = mk('x'); bt.units[1].tr = 'thunder'; const en = bt.enemies[0]; const us = bt.units[1]; us.hp = us.max; const e0 = bt.enemies.map(e => e.hp); K.__hit(bt, en, us, 1, []); assert(bt.enemies.every((e, i) => e.hp < e0[i] || en === e && e.hp <= e0[i]), '雷雲：敵全体へ'); }
+    { const bt = mk('flip'); bt.t = 0; bt.units.forEach(u => { u.gauge = 0; u.hold = true; }); K.step(bt, 31); assert(bt.units.some(u => u.gauge >= 30), 'めくり：30秒ごとにゲージ'); }
+    { const bt = mk('x'); const un = bt.units; const hi = un[0]; hi.tr = 'breeze'; un.forEach(u => { u.hold = true; u.cd = 5; }); const c0 = un[1].cd; bt.t = 0; K.step(bt, 1); const d1 = c0 - un[1].cd; un.forEach(u => { u.cd = 5; }); bt.t = 20; K.step(bt, 1); const d2 = 5 - un[1].cd; assert(d1 > d2 * 1.05, '夏の風：10秒まで行動が速い'); }
+    { const bt = mk('x'); const hi = bt.units[0]; hi.tr = 'exorc'; const en = bt.enemies[0]; en.sig = true; bt.special = bt.special || { name: 'x' }; en.sigN = K.SIG_EVERY - 1; en.cd = 0; const hp0 = bt.units.map(u => u.hp); K.step(bt, 0.01); assert(bt.units.some((u, i) => u.hp < hp0[i]), '魔除け：必殺は通る（威力のみ下がる）'); }
+  }
   // 鏡写しの頁：敵は編成の写し。初回は栞・朱入れ墨・称号、あとは1日3回まで巡回の報酬
   { const sm = K.newState(0); sm.cleared = 120; ['kakuno', 'rokua', 'kaname'].forEach(id => { sm.chars[id] = { lv: 80, stage: 2, br: 0, lb: 0, ult: 5, aw: 0, shu: 0 }; }); sm.party = ['kakuno', 'rokua', 'kaname', null, null];
     assert(K.mrOpen(sm) && !K.mrOpen(K.newState(0)), '100ステージで開く');

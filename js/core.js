@@ -552,6 +552,9 @@ function make(s, n, rnd, info, scale) {
   if (T.has('depart')) all(u => { u.spd *= 0.9; }); if (T.has('jest')) all(u => { u.dodge = 1 - (1 - u.dodge) * 0.85; });
   if (T.has('conduct')) all(u => { u.gaugeUp += 0.2; }); if (T.has('tune')) all(u => { u.gaugeUp += 0.1; });
   if (T.has('holy')) all(u => { u.atk *= 1.1; });
+  // 祭り・月例の★3の特性（戦いの中で働くものは step と hit が見る）
+  if (T.has('tanzaku')) all(u => { u.gauge = Math.min(95, u.gauge + 20); });
+  if (T.has('bubble')) all(u => { u.bubble = 1; });
   if (T.has('dew')) all(u => { u.regen += 0.004; }); if (T.has('cheer')) all(u => { u.atk *= 1.06; });
   if (T.has('page')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.92; });
   if (T.has('anchor')) all(u => { u.ward = 1 - (1 - (u.ward || 0)) * 0.96; }); if (T.has('route')) all(u => { u.spd *= 0.97; }); if (T.has('spring')) all(u => { u.regen += 0.003; });
@@ -714,6 +717,7 @@ function hit(b, a, d, mult, ev, ult) {
   const aff = K.affinity(a, d, b.reverse);
   // かわす（味方側）
   if (a.side === 1 && d.dodge && b.rnd() < d.dodge) { ev.push({ type: 'trait', unit: d, text: 'かわした！', id: d.tr }); return; }
+  if (a.side === 1 && d.bubble) { d.bubble = 0; ev.push({ type: 'trait', unit: d, text: '虹の泡が弾けた', id: 'bubble' }); return; }
   const crit = b.rnd() < (a.side === 0 ? 0.15 + (a.crit || 0) : 0.05);
   let v = a.atk * mult * aff * (crit ? (a.tr === 'critx' ? 3.2 : 2.5) : 1) * (0.9 + b.rnd() * 0.2);
   if (a.side === 0) v *= d.taken * (b.rally > 0 ? 1 + b.rallyPow : 1) * (d.boss ? 1 + (a.bossUp || 0) : 1) * (aff > 1.2 ? 1 + (a.weakUp || 0) : 1);
@@ -727,10 +731,18 @@ function hit(b, a, d, mult, ev, ult) {
     if (tr === 'solo' && alive(b.units).length <= 2) v *= 1.3; if (tr === 'tide') v *= 1 + Math.min(0.3, b.t * 0.01);
     if (tr === 'brave') v *= 1 + 0.25 * b.units.filter(x => x.hp <= 0).length;
     if (tr === 'climb') v *= 1 + 0.08 * (a.climb || 0);
+    if (tr === 'chief') v *= 1 + 0.06 * (alive(b.units).length - 1);
+    if (tr === 'shells') v *= 1 + Math.min(0.3, 0.1 * alive(b.units).filter(x => x !== a && x.attr === a.attr).length);
+    if (tr === 'brocade') v *= 1 + Math.min(0.2, 0.04 * new Set(alive(b.units).map(x => x.attr)).size);
+    if (b.t >= 45 && alive(b.units).some(x => x.tr === 'deadline')) v *= 1.35;
+    if (alive(b.units).some(x => x.tr === 'seal')) { if (d.hp >= d.max * 0.999) d.mark = 1; if (d.mark) v *= 1.15; }
     if (tr === 'lone') { const n = alive(b.enemies).length; v *= n <= 1 ? 1.5 : n === 2 ? 1.2 : 1; }
   } else {
     if (d.tr === 'guard' && d.slot < 2) v *= 0.85;
     if (b.t < 15 && alive(b.units).some(u => u.tr === 'alt')) v *= 0.8;
+    if (d.tr === 'unfall' && d.hp <= d.max * 0.3) v *= 0.65;
+    if (alive(b.enemies).length === 1 && alive(b.units).some(u => u.tr === 'newyear')) v *= 0.85;
+    if (alive(b.units).some(u => u.tr === 'prop') && alive(b.units).sort((x, y) => x.hp - y.hp)[0] === d) v *= 0.75;
   }
   if (a.side === 0 && d.veil && !ult && a.tr !== 'pierce') v *= 1 - d.veil;
   if (a.side === 1 && a.rage && a.hp < a.max / 2) v *= 1 + a.rage * (b.calm ? 0.5 : 1);
@@ -743,11 +755,15 @@ function hit(b, a, d, mult, ev, ult) {
   // 痛い敵：反撃（味方の最大体力の一定割合まで。反撃では倒れない）
   if (a.side === 0 && a.tr === 'drain' && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + v * 0.05);
   if (a.side === 0 && a.tr === 'cut') d.regen = 0;
+  if (a.side === 0 && crit && a.tr === 'karuta') { a.gauge = Math.min(100, a.gauge + 15); ev.push({ type: 'trait', unit: a, text: '取り札！', id: 'karuta' }); }
+  if (a.side === 1 && d.tr === 'thunder' && d.hp > 0) { const r = v * 0.1; alive(b.enemies).forEach(e => { e.hp = Math.max(1, e.hp - r); }); ev.push({ type: 'trait', unit: d, text: '雷雲', id: 'thunder' }); }
+  if (a.side === 0 && d.hp <= 0 && !b.noheal && alive(b.units).some(u => u.tr === 'bless')) alive(b.units).forEach(u => { u.hp = Math.min(u.max, u.hp + u.max * 0.02); });
   if (a.side === 0 && a.tr === 'climb' && d.hp <= 0 && (a.climb || 0) < 5) { a.climb = (a.climb || 0) + 1; ev.push({ type: 'trait', unit: a, text: '滝のぼり+' + a.climb, id: 'climb' }); }
   if (a.side === 0 && a.tr === 'daze' && !ult && d.hp > 0 && b.rnd() < 0.15) d.cd += 0.8;
   if (a.side === 0 && a.tr === 'glutton' && d.hp <= 0 && !b.noheal && a.hp > 0) a.hp = Math.min(a.max, a.hp + a.max * 0.1);
   if (a.side === 1 && d.tr === 'thorny' && a.hp > 1) a.hp = Math.max(1, a.hp - Math.min(v * 0.3, a.max * 0.03));
   if (a.side === 0 && a.tr === 'frost' && !ult) d.cd += 0.35;
+  if (d.side === 0 && d.hp <= 0 && d.tr !== 'revive' && alive(b.units).some(u => u.tr === 'sash') && !d.sashed) { d.sashed = 1; alive(b.units).forEach(u => { u.gauge = Math.min(100, u.gauge + 30); }); ev.push({ type: 'trait', unit: alive(b.units).find(u => u.tr === 'sash'), text: '襷を渡す', id: 'sash' }); }
   if (d.side === 0 && d.hp <= 0 && !d.revived && (d.tr === 'revive' || d.tr === 'name' || d.tr === 'grit')) { d.revived = true; d.hp = d.max * (d.tr === 'name' ? 0.5 : d.tr === 'grit' ? 0.2 : 0.3); ev.push({ type: 'trait', unit: d, text: d.tr === 'name' ? '名を呼ばれ、立ち上がる' : d.tr === 'grit' ? '不屈の意地！' : 'しぶとく立ち上がる', id: d.tr, big: true }); }
   if (d.thorn && a.side === 0 && a.tr !== 'nothorn') a.hp = Math.max(1, a.hp - Math.min(v * d.thorn, a.max * d.thorn));
 }
@@ -969,20 +985,22 @@ K.step = (b, dt) => {
   b.t += dt; b.guard -= dt; b.rally -= dt; b.curse -= dt; b.haste -= dt;
   b.ink = Math.min(K.INK_MAX, K.inkOf(b) + dt / K.INK_TIME);
   if (!b.skInit) { b.skInit = 1; skillWave(b, ev); }
+  const L = alive(b.units);
+  if (L.some(x => x.tr === 'flip') && (b.flipT = (b.flipT || 0) + dt) >= 30) { b.flipT = 0; L.forEach(u => { u.gauge = Math.min(100, u.gauge + 30); }); ev.push({ type: 'trait', unit: L.find(x => x.tr === 'flip'), text: 'めくり', id: 'flip' }); }
   for (const u of b.units) {
     if (u.hp <= 0) continue;
     u.gauge = Math.min(100, u.gauge + dt * 9 * (1 + (u.gaugeUp || 0)) * (b.gaugeRate || 1));
     if (u.regen && !b.noheal) u.hp = Math.min(u.max, u.hp + u.max * u.regen * dt);
     if (u.sk && K.SK_TYPES[u.sk].every && (u.skTick += dt) >= K.SK_TYPES[u.sk].every) { u.skTick = 0; skillTick(b, u, ev); }
     if (u.hold && u.gauge >= 100) u.charge = Math.min(1, (u.charge || 0) + dt / K.CHARGE_TIME);
-    u.cd -= dt * (b.haste > 0 ? 1.5 : 1);
+    u.cd -= dt * (b.haste > 0 ? 1.5 : 1) * (1 + (b.t < 10 && L.some(x => x.tr === 'breeze') ? 0.1 : 0) + (alive(b.enemies).length >= 3 && L.some(x => x.tr === 'ford') ? 0.08 : 0));
     if (!alive(b.enemies).length) break;
     if (u.gauge >= 100 && !u.hold) useUlt(b, u, ev);
     else if (u.cd <= 0) {
       u.cd = u.spd; u.gauge = Math.min(100, u.gauge + 6 * (b.gaugeRate || 1));
       if (u.role === 'heal' && !b.noheal) {
         const low = alive(b.units).sort((x, y) => x.hp / x.max - y.hp / y.max)[0];
-        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2 * (u.tr === 'healup' ? 1.3 : 1)); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
+        if (low && low.hp < low.max * 0.9) { const v = Math.min(low.max - low.hp, u.atk * 2.2 * (u.tr === 'healup' ? 1.3 : 1) * (u.tr === 'decoct' && low.hp < low.max * 0.5 ? 1.5 : 1)); low.hp += v; ev.push({ type: 'heal', from: u, to: low, v }); continue; }
       }
       const t = target(b, 0, u); if (t) { hit(b, u, t, 1, ev); if (u.tr === 'splash') { const o = alive(b.enemies).filter(x => x !== t); if (o.length) hit(b, u, o[Math.floor(b.rnd() * o.length)], 0.3, ev); } if ((u.tr === 'chain' && b.rnd() < 0.2 || u.tr === 'dance' && b.rnd() < 0.35) && t.hp > 0) { hit(b, u, t, 1, ev); ev.push({ type: 'trait', unit: u, text: '連撃！', id: u.tr }); } }
     }
@@ -995,7 +1013,7 @@ K.step = (b, dt) => {
       e.cd = e.spd;
       if (e.sig && ++e.sigN % K.SIG_EVERY === 0) {
         ev.push({ type: 'sig', from: e, name: b.special.name });
-        alive(b.units).forEach(u => { hit(b, e, u, K.SIG_POWER * (b.rw.includes('hush') ? 0.5 : 1), ev); ev[ev.length - 1].sig = true; });
+        alive(b.units).forEach(u => { hit(b, e, u, K.SIG_POWER * (b.rw.includes('hush') ? 0.5 : 1) * (alive(b.units).some(x => x.tr === 'exorc') ? 0.8 : 1), ev); ev[ev.length - 1].sig = true; });
       } else hit(b, e, target(b, 1), 1, ev);
     }
   }
