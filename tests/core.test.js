@@ -725,6 +725,16 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
     b3.t = 20; en.hp = 1; K.__hit(b3, hir, en, 1, []); assert.strictEqual(hir.climb, 1, '滝のぼり：倒すと+1'); const en2 = b3.enemies[1] || en; en2.hp = 1;
     for (let i = 0; i < 9; i++) { en.hp = 1; K.__hit(b3, hir, en, 1, []); } assert.strictEqual(hir.climb, 5, '滝のぼりは最大5');
   }
+  // 鏡写しの頁：敵は編成の写し。初回は栞・朱入れ墨・称号、あとは1日3回まで巡回の報酬
+  { const sm = K.newState(0); sm.cleared = 120; ['kakuno', 'rokua', 'kaname'].forEach(id => { sm.chars[id] = { lv: 80, stage: 2, br: 0, lb: 0, ult: 5, aw: 0, shu: 0 }; }); sm.party = ['kakuno', 'rokua', 'kaname', null, null];
+    assert(K.mrOpen(sm) && !K.mrOpen(K.newState(0)), '100ステージで開く');
+    const bm = K.newMirror(sm, 2, () => 0.5), src = bm.units.filter(u => !u.side);
+    assert.strictEqual(bm.enemies.length, src.length, '敵は編成の人数ぶん'); bm.enemies.forEach((e, i) => { assert.strictEqual(e.attr, src[i].attr); assert.strictEqual(e.race, src[i].race); assert.strictEqual(e.role, src[i].role); assert(Math.abs(e.atk / src[i].atk - K.MR[1].k) < 1e-9 && Math.abs(e.max / src[i].max - K.MR[1].k) < 1e-9, '能力はk倍'); assert(D.IMAGES.includes(e.img), '絵がある ' + e.img); });
+    const w1 = K.newMirror(sm, 1, () => 0.5); w1.over = 1; w1.units.forEach(u => { u.dead = false; });
+    const sh0 = sm.shiori, su0 = sm.sumi, g1 = K.finish(sm, w1, 1e12); assert(g1.first && g1.shiori === K.MR[0].shiori && g1.sumi === K.MR[0].sumi && sm.shiori - sh0 >= K.MR[0].shiori && sm.sumi - su0 === K.MR[0].sumi, '初回の報酬'); assert.strictEqual(K.mrTitle(sm), '鏡の頁をめくる者');
+    for (let i = 0; i < 5; i++) { const w = K.newMirror(sm, 1, () => 0.5); w.over = 1; K.finish(sm, w, 1e12); } assert.strictEqual(K.mrLeft(sm, 1e12), 0, '1日3回で終わり');
+    const w2 = K.newMirror(sm, 1, () => 0.5); w2.over = 1; const g2 = K.finish(sm, w2, 1e12); assert(!g2.paid && !g2.ink, '4回目以降は報酬なし');
+    const l = K.importCode(K.exportCode(sm), 1); assert.strictEqual(l.mr.f[0], 1, '保存で残る'); assert.strictEqual(K.mrTitle(l), '鏡の頁をめくる者'); }
   console.log('ok-113');
 }
 // 圧縮コード（SK2:）とファイル保存名

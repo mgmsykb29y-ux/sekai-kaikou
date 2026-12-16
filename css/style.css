@@ -909,3 +909,10 @@ html.big #view{zoom:1.14}
 #gpline{margin-top:4px;color:#fff}#gpline b{color:var(--gold)}
 
 .ultlv{font-size:13px;margin-left:8px;padding:2px 8px;border-radius:10px;background:#3a2f66;color:#ffe27a;vertical-align:middle}
+
+/* 鏡写しの頁（1.1.3）：写しは青白く、鏡の中のように見える */
+.mirrorin{background:#04122acc}
+.mirrorin .art{display:flex;gap:0;align-items:flex-end;justify-content:center;left:2%;right:2%}
+.mirrorin .art img,.mirrorin .art svg{width:20%;height:auto;max-height:100%;filter:grayscale(.55) hue-rotate(185deg) brightness(.95) drop-shadow(0 0 14px #9ad7ff)}
+.mirrorin .txt{background:linear-gradient(90deg,#0000,#1f5fa8e8 20%,#1f5fa8e8 80%,#0000)}
+#field.mirror .unit.foeu img,#field.mirror .unit.foeu svg{filter:grayscale(.55) hue-rotate(185deg) brightness(.95) drop-shadow(0 0 8px #9ad7ff)}
