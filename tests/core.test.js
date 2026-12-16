@@ -1,9 +1,9 @@
 const assert = require('assert');
-const D = require('../js/data.js'), K = require('../js/core.js');
+const D = require('../js/data.js'), K = require('../js/core.js'); K.MO_ON = false; // 月例ミニ祭は日付で変わるので、試験では切っておく
 if (require('../js/next.js').ACTIVE) require('../tools/preapply.js'); // 1.1.0 以降は下準備を当てた状態が本番
 const mem = () => { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, m }; };
-assert.ok([227, 237, 246, 250].includes(D.CHARS.length), '仲間の数（下準備を当てると237、裏の頁の仲間で246、1.1.3で250）');
-assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : D.CHARS.length === 237 ? [108, 76, 53] : D.CHARS.length === 246 ? [108, 76, 62] : [108, 78, 64]);
+assert.ok([227, 237, 246, 255].includes(D.CHARS.length), '仲間の数（下準備を当てると237、裏の頁の仲間で246、1.1.3で255）');
+assert.deepStrictEqual([1, 2, 3].map(r => D.CHARS.filter(c => c.rarity === r).length), D.CHARS.length === 227 ? [108, 70, 49] : D.CHARS.length === 237 ? [108, 76, 53] : D.CHARS.length === 246 ? [108, 76, 62] : [108, 80, 67]);
 assert.strictEqual(K.fmt(1234), '1,234'); assert.strictEqual(K.fmt(1.5e12), '1.5兆'); assert.strictEqual(K.fmt(Infinity), '0');
 const st = mem(), s = K.newState(1000); s.hero = { g: 'f', name: 'しおり' };
 K.save(s, st); s.ink = 999; K.save(s, st);
@@ -756,6 +756,17 @@ if (D.CHARS.some(c => c.id === 'kakuno')) {
     { const bt = mk('x'); const un = bt.units; const hi = un[0]; hi.tr = 'breeze'; un.forEach(u => { u.hold = true; u.cd = 5; }); const c0 = un[1].cd; bt.t = 0; K.step(bt, 1); const d1 = c0 - un[1].cd; un.forEach(u => { u.cd = 5; }); bt.t = 20; K.step(bt, 1); const d2 = 5 - un[1].cd; assert(d1 > d2 * 1.05, '夏の風：10秒まで行動が速い'); }
     { const bt = mk('x'); const hi = bt.units[0]; hi.tr = 'exorc'; const en = bt.enemies[0]; en.sig = true; bt.special = bt.special || { name: 'x' }; en.sigN = K.SIG_EVERY - 1; en.cd = 0; const hp0 = bt.units.map(u => u.hp); K.step(bt, 0.01); assert(bt.units.some((u, i) => u.hp < hp0[i]), '魔除け：必殺は通る（威力のみ下がる）'); }
   }
+  // 月例（1月）：トリハは月例限定、レギュラーは月例召喚の間だけ。ミニ祭は13〜15日にインク・紙が1.5倍
+  { const mo = D.MONTHLY; assert(mo && ['toriha', 'mekuri', 'akashi', 'kakemi', 'hazama'].every(id => D.charById(id) && D.IMAGES.includes(id + '_2') && D.LORE[id] && D.GROWN[id] && D.SKILL[id]), '月例の5体');
+    assert.deepStrictEqual(['toriha', 'mekuri', 'akashi', 'kakemi', 'hazama'].map(id => D.charById(id).rarity), [3, 3, 3, 2, 2]);
+    const jan = (d, h = 12) => new Date(2027, 0, d, h).getTime(), sm = K.newState(0), pool = id => K.gachaPool(D.charById(id));
+    assert(!pool('toriha') && !pool('mekuri') && !pool('kakemi'), '月例の仲間は、ふだんの召喚に出ない');
+    assert(!K.gachaNow(jan(12), sm).some(g => g.monthly) && K.gachaNow(jan(13), sm).some(g => g.monthly && g.picks[0] === 'toriha') && K.gachaNow(jan(19), sm).some(g => g.monthly) && !K.gachaNow(jan(20), sm).some(g => g.monthly), '13〜19日だけ開く');
+    const bn = K.gachaNow(jan(14), sm).find(g => g.monthly); assert(bn.subs3.length === 2 && bn.subs2.length === 2 && bn.ceil === 80);
+    const got = {}; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 400; i++) { sm.shiori = 1e9; sm.pity = 0; sm.lim = {}; const r = K.pull(sm, bn, 10, rnd); r.forEach(x => { got[x.id] = (got[x.id] || 0) + 1; }); }
+    ['toriha', 'mekuri', 'akashi', 'kakemi', 'hazama'].forEach(id => assert(got[id] > 0, id + ' が出る')); assert(got.toriha > got.mekuri && got.toriha > got.akashi, 'ピックアップが多い');
+    { const cr = K.charRates(bn), sum = Object.values(cr).reduce((a, b) => a + b, 0); assert(Math.abs(sum - 1) < 1e-9, '提供割合の合計'); assert(Math.abs(cr.mekuri - 0.075 * 0.42 * 0.25 / 2) < 1e-9, 'レギュラー★3の割合'); assert(cr.kakemi > 0.001, 'レギュラー★2'); }
+    K.MO_ON = true; assert(K.moFest(jan(13)) && K.moFest(jan(15, 23)) && !K.moFest(jan(12)) && !K.moFest(jan(16)), 'ミニ祭は13〜15日'); K.MO_ON = false; assert(!K.moFest(jan(14))); }
   // 鏡写しの頁：敵は編成の写し。初回は栞・朱入れ墨・称号、あとは1日3回まで巡回の報酬
   { const sm = K.newState(0); sm.cleared = 120; ['kakuno', 'rokua', 'kaname'].forEach(id => { sm.chars[id] = { lv: 80, stage: 2, br: 0, lb: 0, ult: 5, aw: 0, shu: 0 }; }); sm.party = ['kakuno', 'rokua', 'kaname', null, null];
     assert(K.mrOpen(sm) && !K.mrOpen(K.newState(0)), '100ステージで開く');

@@ -251,7 +251,7 @@ K.claimAllQuests = s => K.quests(s).reduce((a, q) => a + K.claimQuest(s, q.id), 
 K.PULL_COST = 100; K.PITY = 60;
 // 召喚の枠。属性の召喚は曜日ごとに開く（月紫・火紅・水蒼・木翠・金金、土は全部、日は特別な召喚）。改訂版（第2版〜）だけ「誤植の版」も加わる
 K.SUN_R3 = 0.045;
-K.gachaPool = c => !D.QUEST_ONLY.includes(c.id) && !D.SUN_ONLY.includes(c.id) && !D.SEASON_ONLY.includes(c.id) && !D.FEST_ONLY.includes(c.id) && !D.GACHAS.some(g => g.chars.includes(c.id));
+K.gachaPool = c => !D.QUEST_ONLY.includes(c.id) && !D.SUN_ONLY.includes(c.id) && !D.SEASON_ONLY.includes(c.id) && !D.FEST_ONLY.includes(c.id) && !(D.MO_ONLY || []).includes(c.id) && !D.GACHAS.some(g => g.chars.includes(c.id));
 // 配信記念（配信日から14日）と周年（翌年から）
 K.launchStart = () => new Date(D.LAUNCH.date[0], D.LAUNCH.date[1] - 1, D.LAUNCH.date[2]).getTime();
 K.launchDay = now => { const n = new Date(now); n.setHours(0, 0, 0, 0); const i = Math.round((n.getTime() - K.launchStart()) / 86400000); return i >= 0 && i < D.LAUNCH.days ? i : -1; };
@@ -263,7 +263,7 @@ K.launchFree = (s, now, rnd) => { if (!K.launchFreeReady(s, now)) return null; c
 K.launchReady = (s, now) => { const i = K.launchDay(now); return i >= 0 && (!K.launchGot(s, i) || K.launchFreeReady(s, now)); };
 K.gachaNow = (now, s) => D.GACHAS.filter(g => (g.id !== 'anniv' || K.annivOn(now)) && g.chars.some(id => D.charById(id))).map(g => { const r = K.seasonAt(now, g); if (!r) return null;
   let left = 0; for (let i = 0; i < 20; i++) { if (!K.seasonAt(now + i * 86400000, g)) break; left++; }
-  return { id: 'lim_' + g.id, key: r.key, name: g.name, lim: true, tier: g.tier, r3: g.r3, pickRate: g.pick, ceil: g.ceil, picks: g.chars.filter(id => D.charById(id)), left }; }).filter(Boolean);
+  return { id: 'lim_' + g.id, key: r.key, name: g.name, lim: true, tier: g.tier, r3: g.r3, pickRate: g.pick, ceil: g.ceil, picks: g.chars.filter(id => D.charById(id)), subs3: g.subs3, subs2: g.subs2, monthly: !!g.monthly, left }; }).filter(Boolean);
 K.banners = (now, s) => {
   const day = new Date(now).getDay();
   const stars = D.CHARS.filter(c => c.rarity === 3 && K.gachaPool(c));
@@ -288,6 +288,7 @@ K.calendar = (s, now) => Array.from({ length: 7 }, (_, i) => {
   const ev = K.evNow(t); items.push({ k: 'ev', t: ev.week + '：' + ev.name, mon: dow === 1 });
   const sea = K.seasonNow(t); if (sea) items.push({ k: 'sea', t: sea.sea.name });
   const fes = K.fesNow(t); if (fes) items.push({ k: 'fes', t: fes.sea.name });
+  if (K.moFest(t)) items.push({ k: 'fes', t: '月例ミニ祭（インクと紙×1.5）' });
   return { i, date: `${d.getMonth() + 1}/${d.getDate()}`, dow, name: D.DAYS[dow], items };
 });
 K.rates = b => { const r3 = b && b.r3 || D.RARITY[3].rate; return { 3: r3, 2: D.RARITY[2].rate, 1: 1 - r3 - D.RARITY[2].rate }; };
@@ -303,6 +304,8 @@ K.charRates = b => { const rt = K.rates(b), out = {}, add = (id, p) => { out[id]
     const p = rt[r];
     if (r === 3 && b.pick && D.charById(b.pick)) { dist = dist.map(([id, q]) => [id, q * 0.5]); dist.push([b.pick, 0.5]); }
     if (r === 3 && b.lim && b.picks && b.picks.length) { dist = dist.map(([id, q]) => [id, q * (1 - b.pickRate)]); b.picks.forEach(id => dist.push([id, b.pickRate / b.picks.length])); }
+    if (r === 2 && b.subs2) { dist = dist.map(([id, q]) => [id, q * 0.67]); b.subs2.forEach(id => dist.push([id, 0.33 / b.subs2.length])); }
+    if (r === 3 && b.lim && b.subs3) { dist = dist.map(([id, q]) => [id, b.picks.includes(id) ? q : q * 0.75]); b.subs3.forEach(id => dist.push([id, (1 - b.pickRate) * 0.25 / b.subs3.length])); }
     dist.forEach(([id, q]) => add(id, p * q)); });
   return out; };
 // ---- ログインボーナス・毎日の無料召喚 ----
@@ -335,9 +338,11 @@ K.pull = (s, banner, n, rnd = Math.random, free = false) => {
     if (banner.sun) pool = D.CHARS.filter(c => c.rarity === r && (K.gachaPool(c) || D.SUN_ONLY.includes(c.id)));
     const boost = banner.typo ? D.TYPO : banner.sun ? D.SUN_ONLY : null;
     if (boost && rnd() < 0.5) { const t = pool.filter(c => boost.includes(c.id)); if (t.length) pool = t; }
+    if (r === 2 && banner.subs2 && rnd() < 0.33) pool = banner.subs2.map(id => D.charById(id)).filter(Boolean);
     let c = pool[Math.floor(rnd() * pool.length)];
     if (r === 3) { s.pity = 0; if (banner.pick && rnd() < 0.5) c = D.charById(banner.pick);
-      if (banner.lim && banner.picks.length && (forced || rnd() < banner.pickRate)) { const un = banner.picks.filter(id => !s.chars[id]), arr = un.length ? un : banner.picks; c = D.charById(arr[Math.floor(rnd() * arr.length)]); s.lim[banner.key] = 0; } }
+      if (banner.lim && banner.picks.length && (forced || rnd() < banner.pickRate)) { const un = banner.picks.filter(id => !s.chars[id]), arr = un.length ? un : banner.picks; c = D.charById(arr[Math.floor(rnd() * arr.length)]); s.lim[banner.key] = 0; }
+      else if (banner.lim && banner.subs3 && rnd() < 0.25) c = D.charById(banner.subs3[Math.floor(rnd() * banner.subs3.length)]); }
     const isNew = !s.chars[c.id]; let bonus = 0;
     if (isNew) { s.chars[c.id] = c0(); s.fresh[c.id] = 1; } // fresh：まだ開いて見ていない仲間（NEWの印）
     else if (s.chars[c.id].lb < K.LB_MAX) s.chars[c.id].lb++;
@@ -517,11 +522,15 @@ K.newBattle = (s, n, rnd = Math.random, diff = 0) => {
   const b = make(s, n, rnd, info, s.rev || diff ? K.enemyScaleFor(s, n) * m : 0); b.diff = diff; return b;
 };
 // 版に関係ない戦い（特別な頁・裏の頁・素材の頁）
+// ---- 月例ミニ祭：毎月13〜15日、戦闘のインクと紙が1.5倍（D.MONTHLY は js/mo01.js） ----
+K.MO_ON = true;
+K.moFest = now => { const m = D.MONTHLY; if (!K.MO_ON || !m) return false; const d = new Date(now).getDate(); return d >= m.FEST.from && d <= m.FEST.to; };
 K.plainBattle = (s, n, rnd = Math.random) => make(s, n, rnd, K.stageInfo(n), 0);
 function make(s, n, rnd, info, scale) {
   const mods = K.partyMods(s);
   const vow = info.vowOk ? K.vowOf(s) : null, rw = vow && vow.id === 'norw' ? [] : s.rewrites.filter(id => { const r = D.REWRITES.find(x => x.id === id); return r && (!r.secret || K.rwOpen(s, r)); }).slice(0, K.maxRewrites(s));
   const units = [];
+  const mo0 = K.moFest(Date.now()) ? D.MONTHLY.FEST.mult : 1;
   s.party.forEach((id, slot) => {
     if (!id) return;
     const c = D.charById(id), o = s.chars[id], t = K.stats(s, id);
@@ -562,7 +571,7 @@ function make(s, n, rnd, info, scale) {
   if (vow && vow.id === 'brittle') units.forEach(u => { u.hp *= 0.6; u.max = u.hp; });
   if (rw.includes('rush')) units.forEach(u => { u.gauge = Math.max(u.gauge, 30); });
   const lab = K.shopLv(s, 'lab'), hr = K.heroRank(s), heroUse = hr >= 7 ? 2 : hr >= 6 ? 1 : 0;
-  const b = { n, info, rw, units, enemies: [], wave: 0, heroUse, heroMax: heroUse, lab, noheal: !!(vow && vow.id === 'noheal') || undefined, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, curse: 0, haste: 0, rnd, special: K.special(info), scale };
+  const b = { n, info, rw, units, mo: mo0 > 1 ? mo0 : undefined, enemies: [], wave: 0, heroUse, heroMax: heroUse, lab, noheal: !!(vow && vow.id === 'noheal') || undefined, slow: T.has('cloud') ? 0.85 : 1, calm: T.has('calm'), waves: info.boss ? 3 : 3, t: 0, over: 0, guard: 0, rally: 0, rallyPow: 0, curse: 0, haste: 0, rnd, special: K.special(info), scale };
   b.noLink = K.reach(s) < K.LINK_OPEN || undefined; b.noDoodle = K.reach(s) < K.DOODLE_OPEN || undefined;
   spawn(b);
   return b;
@@ -677,6 +686,7 @@ K.origin = id => { const c = D.charById(id); if (!c) return null;
   if (D.SUN_ONLY.includes(id)) return { k: 'day', t: '曜日召喚', d: '曜日の召喚で出る' };
   if (D.SEASON_ONLY.includes(id)) return { k: 'lim', t: '季節限定', d: '季節の頁の報酬' };
   if (D.FEST_ONLY.includes(id)) return { k: 'lim', t: 'おまつり限定', d: 'おまつりの報酬' };
+  if ((D.MO_ONLY || []).includes(id)) return { k: 'lim', t: '月例限定', d: '毎月13〜19日の月例召喚だけで出る' };
   const g = D.GACHAS.find(x => x.chars.includes(id)); if (g) return { k: 'lim', t: '限定', d: g.name + 'の召喚（交換所でも）' };
   return { k: 'nor', t: '通常', d: '召喚で出る' }; };
 // 次の催しの予告（ホーム）
@@ -1319,7 +1329,7 @@ K.day = now => { const d = new Date(now); return `${d.getFullYear()}-${d.getMont
 K.repeatLeft = (s, now) => s.rep.day === K.day(now) ? Math.max(0, K.REPEAT_DAILY - s.rep.n) : K.REPEAT_DAILY;
 
 // 「戦いに勝つ」に数えるのは、初めての勝利と、1日30回までの再勝利だけ
-const loot0 = b => 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
+const loot0 = b => (1 + b.units.reduce((a, u) => a + (u.loot || 0), 0)) * (b.mo || 1);
 K.finish = (s, b, now = Date.now()) => {
   if (b.over !== 1) return null;
   if (b.material && b.material.startsWith('ss:')) {
@@ -1418,7 +1428,7 @@ K.finish = (s, b, now = Date.now()) => {
     m.n--; got[kind] = K.matGain(s, kind); s[kind] = K.num(s[kind] + got[kind]);
     return got;
   }
-  const loot = 1 + b.units.reduce((a, u) => a + (u.loot || 0), 0);
+  const loot = loot0(b);
   if (b.swarm) {
     const tier = b.swarm, r = K.reward(K.TIERS[tier - 1]), first = tier > (s.swarm.cleared || 0), sec = Math.round(b.t * 10) / 10;
     const best = s.swarm['t' + tier], record = !best || sec < best; if (record) s.swarm['t' + tier] = sec; if (first) s.swarm.cleared = tier;
